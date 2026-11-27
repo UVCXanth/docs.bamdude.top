@@ -81,6 +81,8 @@ CSV headers are case- and spacing-tolerant, so a column titled `Label Weight`, `
 
 The file carries the `material_number` and `last_dried_at` columns as well; `last_dried_at` is an ISO date/time. A blank `material_number` cell means "no number" — an imported spool does not inherit one from its filament.
 
+Each spool's number travels in the first column, `id`, and its label identity in `label_identity`: together they are what a printed label's QR code names its spool by. Importing keeps both when this install has never handed that number out — moving the inventory to a fresh install keeps every number, so a label printed before the move still opens its spool when scanned in BamDude. A number already used here, also by a deleted spool, or named twice in the file gets a new one; the preview shows the number each spool keeps (**#**) and says how many get a new one. Leave `id` empty to add a spool as new.
+
 Spool exports list the cells protected as spreadsheet text in the final `__bamdude_text_escapes_v1` column. Keep this column when re-importing a BamDude export. It lets the importer preserve apostrophes you typed into notes and other text fields. Earlier CSV files still import using their original quoting rules.
 
 CSV import/export is **local-inventory only**. In **Spoolman mode** both buttons are disabled, with a hint pointing you at Spoolman's own CSV tools instead.
@@ -282,7 +284,7 @@ A few extra niceties:
     Auto-creation of a fresh row for an unrecognised RFID is governed by **Settings → Filament → Auto-add unknown RFID spools** (`auto_add_unknown_rfid`, default **on**). Switch it off and an unknown tag instead surfaces a **confirmation card** — material and colour pre-filled from the AMS read — so nothing is written to inventory until you approve it. Handy if you pre-create spools by hand and don't want duplicates.
 
 !!! tip "Look up a spool by its tag"
-    NFC integrations can resolve a single spool without listing the whole inventory: `GET /api/v1/inventory/spools/by-tag?tray_uuid=<uuid>` (or `&tag_uid=<uid>`). Matching is hex-normalised and case-insensitive; archived spools are excluded unless you pass `include_archived=true`. It's readable with either `inventory:read` or `inventory:update`, so a Manage-Inventory API key can dedupe a scan without the global read scope.
+    NFC integrations can resolve a single spool without listing the whole inventory: `GET /api/v1/inventory/spools/by-tag?tray_uuid=<uuid>` (or `&tag_uid=<uid>`). Matching is hex-normalised and case-insensitive; archived spools are excluded unless you pass `include_archived=true`. It's readable with either `inventory:read` or `inventory:update`, so a Manage-Inventory API key can dedupe a scan without the global read scope. A `tray_uuid` no Bambu tag carries — a real one is a version-4 UUID; a reader that took the wrong tag blocks sends the filament type instead — is ignored, and the lookup goes by `tag_uid`. Linking such a value to a spool (`PATCH /api/v1/inventory/spools/{id}/link-tag`, and the Spoolman tag link) is refused, or only the `tag_uid` sent with it is linked.
 
 ### Stable assignments on startup
 
