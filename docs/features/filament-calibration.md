@@ -183,7 +183,9 @@ flow must be those of the hotend the chosen slot feeds: the calibration is
 refused before it starts otherwise, and a queued calibration waits if that
 hotend is swapped in the meantime. The manual modes print; their result is not
 saved yet — the finish step says so, and the value read off the plate is
-entered on the printer. The automatic modes are refused on these printers.
+entered on the printer. The automatic modes are refused on these printers. A
+TPU285 hotend (by default the H3C's PrintTool 8) cannot be calibrated yet: the
+wizard offers no TPU285 flow, so a slot that feeds one is refused.
 
 ---
 
