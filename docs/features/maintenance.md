@@ -57,7 +57,7 @@ Defaults seed once on first boot. Hidden defaults can be restored later via **Re
 
 Create your own maintenance tasks on the **Maintenance** page, under **Maintenance Types** → **Add Custom Type**.
 
-Deleting a custom type removes it from every printer, together with its maintenance history. The confirmation says so before you delete.
+Deleting a custom type removes it from every printer. Its maintenance history stays, under the task's name at each reset.
 
 ### One item per printer and type
 
@@ -87,8 +87,10 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 1. Go to **Maintenance** page
 2. Find the due/overdue item
 3. Click **Reset** on the task
-4. Add notes (what you did, parts replaced)
+4. The dialog asks first; add an optional comment (what you did, parts replaced — up to 10 000 characters) and confirm with **Reset**
 5. Counter resets
+
+**Esc** closes the dialog while the comment is empty; once you have typed one it stays open, so the text is not lost — **Cancel** still closes it. A reset from Telegram is logged the same way, without a comment. A reset made with an API key is logged under the key's owner.
 
 ---
 
@@ -104,16 +106,22 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 
 ## :material-history: Maintenance History
 
-View detailed history for each printer:
+The **History** tab lists every reset, per printer or for all printers:
 
 | Field | Description |
 |-------|-------------|
 | **Date** | When performed |
-| **Type** | Maintenance task type |
-| **Notes** | What was done |
-| **Parts** | Any parts replaced |
+| **Printer** | The printer, by the name it had at the reset |
+| **Type** | The task, by the name it had at the reset |
+| **Hours** | The printer's print hours at the reset |
+| **Performed by** | The user, or the Telegram chat, at the reset |
+| **Notes** | The comment given with the reset |
 
-Export history to **Excel (.xlsx)** with date range selection, per-printer or all printers. The export includes operator, date, hours-at-performance, and notes — useful for warranty / service records.
+The history outlives what it records: deleting a printer, removing a task from a printer or deleting a custom type keeps its entries, with the names as they were. Renaming a printer or a task later does not rewrite them. Entries of a deleted printer appear under **All printers**; a user whose groups are limited to some printers sees only those printers' entries.
+
+**Cleaning up** needs the `maintenance:delete` permission. **Clear** deletes the entries older than a number of days (at least 1) — of the printer the tab is filtered to, or of every printer you can see — and the bin on a row deletes that one entry, each after a confirmation. The tasks stay as they are: their last reset does not change.
+
+Export the history to **Excel (.xlsx)** or **CSV**, for the printer the tab is filtered to or for all printers. Both include the date, printer, task, hours, who performed it and the notes — useful for warranty / service records. The CSV opens in Excel with the names intact.
 
 ---
 
