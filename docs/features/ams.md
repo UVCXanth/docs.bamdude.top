@@ -502,7 +502,7 @@ The AMS card then shows a grey **Drying not running** bar instead of the **Dryin
 
 - **The queue does not wait for it** — a parked timer never reaches zero by itself, so it holds no job even with **Wait for drying to complete** on.
 - **A scheduled run** is stopped and reported as **did not happen** — or counted as done when it had already run nearly its whole time (the last tenth). Under a running print it yields like any other scheduled cycle and comes back after the print.
-- **Auto-drying** stops a cycle of its own that parked and tries again later. After two in a row it pauses auto-drying for that unit and sends a notification; a humidity reading back at or below the threshold resumes it. A timer somebody else set is left as it is.
+- **Auto-drying** stops a cycle of its own that parked and tries again later. After two in a row it pauses auto-drying for that unit and sends a notification that says the unit did not heat and points to **Stop Drying** and the AMS power, not to the threshold (template **AMS Auto-Drying Not Heating**, on the same **Auto-Drying Suspended** switch); a humidity reading back at or below the threshold resumes it. Such cycles are counted apart from cycles that dried nothing, so one of each does not pause the unit. A timer somebody else set is left as it is.
 
 ### Queue Auto-Drying
 
