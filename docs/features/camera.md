@@ -63,7 +63,10 @@ frontend budget, so it is not a browser-wide connection guarantee.
 
 Snapshots share a two-request queue, cancel on exit and keep the last decoded
 image while a replacement arrives. The bottom-right time is when this tab last
-successfully updated the snapshot, not the printer's capture time. Failed refreshes
+successfully updated the snapshot, not the printer's capture time. On a printer's
+tile it is the clock alone, left of the card button — hovering it says when the tab
+received the frame — and a narrow tile (size **S** on most screens) leaves it out so
+the printer's name keeps its room. Failed refreshes
 retain the previous frame and retry. Live streams keep the LIVE badge.
 
 ### Per-tile
