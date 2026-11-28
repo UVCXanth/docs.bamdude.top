@@ -127,6 +127,12 @@ Each profile shows one of three sync states:
 
 After firmware updates or factory resets the printer's stored K may diverge from BamDude's view — re-Fetch to re-establish ground truth.
 
+### Direct rack (H3C, P3C) {#direct-rack}
+
+An H3C or P3C keeps one K-profile table for all its hotends, and BamDude reads it whole, as Bambu Studio does. A K value belongs to the hotend's kind — filament, nozzle size and flow — not to a dock: a slot is offered the K values of the hotend it feeds, and a K measured on PrintTool 6 serves every hotend of the same kind, as the printer applies it.
+
+Each profile still names the PrintTool whose hotend measured it. The K-Profiles tab has a **PrintTool** filter (**All PrintTools**, PrintTool 1 … *n*), and under **All PrintTools** each profile shows its **Nozzle ID** — the PrintTool, `R` for a nozzle the printer reported on the toolhead, `N/A` when it is not known. The hotend number follows the holder: when a hotend is moved to another holder, its number follows. In a slot's settings the K values are listed as `3 | PLA Basic`, PrintTool first. Deleting a profile tells the printer which hotend's row it was.
+
 ---
 
 ## :material-pencil: Editing K-profiles & value guidelines

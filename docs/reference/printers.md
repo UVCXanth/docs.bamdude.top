@@ -48,12 +48,14 @@ PrintTool, so a job goes to slots whose hotend has the nozzle size and flow the
 file was sliced for — see
 [Direct-connected rack](../features/filament-routing.md#direct-rack). Their
 slots and external inputs are configured from the card and by assigning a
-spool, and a manual filament calibration prints (its result is entered on the
-printer). Not yet: automatic calibration, saving a calibration result,
-K-profiles, load and unload, RFID re-read and drying on the rack slots and
-inputs — those are refused with *Loading, unloading, RFID, drying, K-profiles
-and automatic calibration on H3C and P3C printers are not supported yet*. The
-printer's other controls — stop, pause, light, fans, temperatures, G-code —
+spool. From the card they load and unload, re-read RFID and dry — see
+[AMS 3H and AMS 3P](../features/ams.md#rack-ams); K-profiles are read and set
+per hotend — see [K-Profiles](../features/kprofiles.md#direct-rack); a filament
+calibration, manual or automatic flow, is saved like on any printer — see
+[Filament Calibration](../features/filament-calibration.md#h3c-and-p3c). On the
+H3C a chamber target that switches the printer to heating asks first, and the
+chamber target is not changed while printing in cooling mode. The printer's
+other controls — stop, pause, light, fans, temperatures, G-code —
 work as on any printer, and the camera streams over RTSP. Nothing about them
 has been verified on a printer, so they are not in the tables either.
 

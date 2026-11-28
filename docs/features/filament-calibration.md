@@ -176,16 +176,21 @@ Tower results appear here too, shown with the mode-derived unit (VFA in mm/s, Vo
 
 On H2D / H2D Pro the wizard exposes **per-extruder tabs**. Each extruder calibrates independently — its own modes, its own results, its own 5-tuple identity (the extruder is part of the key). Calibrating the left extruder never touches the right.
 
-## :material-printer-3d: H3C and P3C
+## :material-printer-3d: H3C and P3C {#h3c-and-p3c}
 
 On an H3C or P3C the slot decides the hotend, so the wizard's nozzle size and
 flow must be those of the hotend the chosen slot feeds: the calibration is
 refused before it starts otherwise, and a queued calibration waits if that
-hotend is swapped in the meantime. The manual modes print; their result is not
-saved yet — the finish step says so, and the value read off the plate is
-entered on the printer. The automatic modes are refused on these printers. A
-TPU285 hotend (by default the H3C's PrintTool 8) cannot be calibrated yet: the
-wizard offers no TPU285 flow, so a slot that feeds one is refused.
+hotend is swapped in the meantime. A TPU285 hotend (by default the H3C's
+PrintTool 8) is calibrated like the others.
+
+The manual modes print and their result is saved as on any printer: to the
+printer's K-profile table under the hotend that measured it, and selected on
+the calibrated slot. Automatic flow calibration runs where the printer offers
+it; its review page names each result by its PrintTool and hotend —
+`3 | 0.4 mm Standard Flow`. Automatic pressure advance stays off, as on every
+printer. A calibration printed before this support keeps its earlier finish
+page.
 
 ---
 

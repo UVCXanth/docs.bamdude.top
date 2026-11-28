@@ -95,6 +95,13 @@ moves, and is refused when there is no hotend, a tool is detached, no dock is
 calibrated, no hotend matches the file, or the file was sliced with a dynamic
 nozzle map. Material and colour rules are the same as on every printer.
 
+The dialog also warns, as Bambu Studio does, without refusing: when a hotend in
+the rack may not have been fed properly (with a link to Bambu's wiki), when TPU
+in a slot may slip out during a PrintTool change (H3C PrintTool 6, P3C
+PrintTool 4, with two or more filaments), when a filament that needs a warm
+chamber prints with the door open, and when the unknown filament on the
+toolhead may soften in the chamber.
+
 ## How an automatic mapping is chosen {#selection}
 
 Compatibility comes before preference. BamDude first filters every source by source policy, material rule, variant rule where applicable, nozzle binding, and required colour. It then searches for a **complete, distinct-source mapping** across all used channels. This is not a greedy first-slot assignment: a flexible channel is not allowed to consume the only source that a pinned or colour-strict channel needs. A manually pinned source is never re-ranked.

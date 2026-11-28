@@ -330,9 +330,27 @@ L / R badges: these printers have one toolhead.
 
 Spools can be assigned to these slots — from the built-in inventory or
 Spoolman — and BamDude configures the slot on the printer as Bambu Studio does,
-the external inputs included; *Configure slot* on the card does the same. A
-K-profile is not set on these slots yet (the dialog says it was not sent), and
-the slot has no load, unload or RFID re-read menu and no drying button. A
+the external inputs included; *Configure slot* on the card does the same, the
+slot's K-profile included (the K values offered are those of the slot's hotend
+— see [K-Profiles](kprofiles.md#direct-rack)).
+
+The slot menu and an input's menu load, unload and re-read RFID as Bambu Studio
+sends it, for a slot of an AMS bound to a hotend too. Each action is offered
+when the printer can take it and otherwise shows why (no hotend in the dock, the
+rack reading or moving the hotend, a filament change running, an unknown
+filament to load). The AMS 3H feeds a slot by itself but does not pull filament
+back, and the AMS 3P and the inputs do neither: while a change runs the card
+shows **Filament change in progress** with the step the printer waits for —
+*Please manually pull out the filament from slot 3.*, *…insert the filament into
+the loading port of hotend 3…* — and **Retry** (when the change stopped on an
+error) and **Stop** (not while printing or calibrating). A load into a chamber
+warm enough to soften that filament asks first (**The chamber is warm**,
+**Continue loading**). An input re-reads RFID only for a TPU285 hotend, with its
+rack slot empty; an AMS 3P has **Read all slots (RFID)**.
+
+The AMS 3H dries the slots of its drying zone, and an AMS 3P its drying module
+when one is fitted (slots 1 and 3) — see
+[Remote AMS Drying](#remote-ams-drying). A
 finished print is charged to the slots it used; PrintTool 1's input counts once
 the toolhead reports it as the slot in use. How a print is matched to these
 slots: [Direct-connected rack](filament-routing.md#direct-rack).
@@ -403,6 +421,8 @@ Remote drying needs an AMS with an internal heater. The original AMS (no heater)
 |---|:---:|:---:|:---:|
 | AMS 2 Pro | `n3f` | 65 °C | :material-check: |
 | AMS-HT | `n3s` | 85 °C | :material-check: (recommended for PA / PC / PVA) |
+| AMS 3H (H3C) | — | 85 °C | :material-check: its two-slot drying zone |
+| AMS 3P (P3C) | — | 75 °C | :material-check: with the drying module fitted, slots 1 and 3 |
 | AMS (original) | `ams` | — | :material-close: monitoring only |
 
 ### Printer firmware requirements
@@ -417,6 +437,7 @@ Remote drying needs an AMS with an internal heater. The original AMS (no heater)
 | X1E | any | No version gate |
 | P2S, A1, A1 mini | — | :material-close: not supported |
 | H2S | — | :material-close: not supported |
+| H3C, P3C | any | Not while printing |
 
 For models not listed above (future hardware), BamDude lets the drying command through. If the printer's firmware doesn't support it, the call fails gracefully without side effects.
 
@@ -480,7 +501,7 @@ Power-related issues also surface as HMS (Health Management System) errors in th
 ### Starting a Drying Session
 
 1. Click the :material-fire: flame icon in the AMS card header
-2. Select filament type, temperature, and duration
+2. Select filament type, temperature, and duration (1–72 hours)
 3. Optionally enable spool rotation
 4. Click **Start**
 
