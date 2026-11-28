@@ -329,12 +329,13 @@ external input, shown as `Ext-1` … `Ext-9` in PrintTool order. There are no
 L / R badges: these printers have one toolhead.
 
 Spools can be assigned to these slots — from the built-in inventory or
-Spoolman — and a finished print is charged to the slots it used. BamDude does
-not yet configure them on the printer: an assignment there is kept and waits,
-as on an empty slot, and the slot has no menu (configure, RFID re-read, load,
-unload) and no drying button. Printing and filament calibration on these
-printers are not supported yet either — see
-[Supported Printers](../reference/printers.md).
+Spoolman — and BamDude configures the slot on the printer as Bambu Studio does,
+the external inputs included; *Configure slot* on the card does the same. A
+K-profile is not set on these slots yet (the dialog says it was not sent), and
+the slot has no load, unload or RFID re-read menu and no drying button. A
+finished print is charged to the slots it used; PrintTool 1's input counts once
+the toolhead reports it as the slot in use. How a print is matched to these
+slots: [Direct-connected rack](filament-routing.md#direct-rack).
 
 ### Dual-nozzle wiring {#dual-nozzle-wiring-h2d-h2d-pro}
 

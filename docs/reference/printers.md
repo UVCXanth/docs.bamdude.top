@@ -43,14 +43,19 @@ slot in use and the toolhead temperature — see
 [AMS 3H and AMS 3P](../features/ams.md#rack-ams). Spools can be assigned to
 those slots, and a finished print is charged to the slots it used.
 
-BamDude does not print on these printers yet, and sends no command to a rack
-slot or a PrintTool's input. A print or a filament calibration is refused with
-*Printing on H3C and P3C printers is not supported yet* (a queued job waits
-with that reason), and slot configuration, load and unload, RFID re-read and
-drying are not offered on their rack slots and external inputs. The printer's
-other controls — stop, pause, light, fans, temperatures, G-code — work as on
-any printer, and the camera streams over RTSP. Nothing about them has been
-verified on a printer, so they are not in the tables either.
+BamDude prints on them as Bambu Studio sends a print: the slot decides the
+PrintTool, so a job goes to slots whose hotend has the nozzle size and flow the
+file was sliced for — see
+[Direct-connected rack](../features/filament-routing.md#direct-rack). Their
+slots and external inputs are configured from the card and by assigning a
+spool, and a manual filament calibration prints (its result is entered on the
+printer). Not yet: automatic calibration, saving a calibration result,
+K-profiles, load and unload, RFID re-read and drying on the rack slots and
+inputs — those are refused with *Loading, unloading, RFID, drying, K-profiles
+and automatic calibration on H3C and P3C printers are not supported yet*. The
+printer's other controls — stop, pause, light, fans, temperatures, G-code —
+work as on any printer, and the camera streams over RTSP. Nothing about them
+has been verified on a printer, so they are not in the tables either.
 
 ---
 

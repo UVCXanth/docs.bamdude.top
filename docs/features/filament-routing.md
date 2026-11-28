@@ -55,7 +55,7 @@ The number of copies never changes these rules. A batch of one and a batch of on
 
 ## Multiple channels and nozzles {#channels}
 
-**Multicolor jobs can use Auto-Queue.** Every used channel needs a distinct physical source, even if two channels have the same material and color. Turning off exact color matching does not combine them into one channel.
+**Multicolor jobs can use Auto-Queue.** Every used channel needs a distinct physical source, even if two channels have the same material and color — except on a [direct-connected rack](#direct-rack). Turning off exact color matching does not combine them into one channel.
 
 | Plate and available printer | Result |
 |---|---|
@@ -69,6 +69,31 @@ The number of copies never changes these rules. A batch of one and a batch of on
 Dual-nozzle support follows the printer's capabilities; it is not limited to one model. Two available spools do not help if they feed the wrong nozzle. Missing nozzle or feed information causes a wait or a source error, depending on which information is missing.
 
 Only channels actually used by the selected plate count. An unused color in the 3MF does not add a requirement, but a channel with a very small positive usage still counts.
+
+### Direct-connected rack (H3C, P3C) {#direct-rack}
+
+An H3C or P3C has one toolhead and a rack of hotends, and the slot decides which
+hotend prints: AMS 3H / 3P slot *n* feeds PrintTool *n*, `Ext-n` feeds PrintTool
+*n*, and a slot of an AMS bound to a hotend feeds that hotend. So BamDude does
+not pick a nozzle — it picks slots whose hotend has the nozzle size and flow the
+file was sliced for, as Bambu Studio does:
+
+- each hotend offers the slot bound to it (the one it is fed from now, else its
+  rack slot, else its input; a TPU285 hotend on an H3C its input) and the slots
+  of the AMS bound to it;
+- an automatic mapping skips a slot the printer will not feed by itself — an
+  unloaded input, an AMS 3P slot, a slot whose hotend already holds filament it
+  cannot unload; picked by hand in the dialog it is used, and the dialog says
+  the PrintTool needs a hand;
+- two channels may take the same slot;
+- two different sources on one PrintTool (its rack slot or input and a slot of
+  its bound AMS) are allowed, with a warning: the print will stop for a manual
+  change.
+
+The dialog names the slots `AMS-3H 5`, `Ext-3`. A job waits while the rack
+moves, and is refused when there is no hotend, a tool is detached, no dock is
+calibrated, no hotend matches the file, or the file was sliced with a dynamic
+nozzle map. Material and colour rules are the same as on every printer.
 
 ## How an automatic mapping is chosen {#selection}
 

@@ -176,6 +176,15 @@ Tower results appear here too, shown with the mode-derived unit (VFA in mm/s, Vo
 
 On H2D / H2D Pro the wizard exposes **per-extruder tabs**. Each extruder calibrates independently — its own modes, its own results, its own 5-tuple identity (the extruder is part of the key). Calibrating the left extruder never touches the right.
 
+## :material-printer-3d: H3C and P3C
+
+On an H3C or P3C the slot decides the hotend, so the wizard's nozzle size and
+flow must be those of the hotend the chosen slot feeds: the calibration is
+refused before it starts otherwise, and a queued calibration waits if that
+hotend is swapped in the meantime. The manual modes print; their result is not
+saved yet — the finish step says so, and the value read off the plate is
+entered on the printer. The automatic modes are refused on these printers.
+
 ---
 
 ## :material-account-multiple: Permissions
