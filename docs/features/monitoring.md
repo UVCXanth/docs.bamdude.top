@@ -283,8 +283,9 @@ A fault of severity *Fatal* or *Serious* is sent through the `printer_error` not
 
 ### Where the descriptions come from
 
-Descriptions are Bambu's own — the whole catalogue, around 5 000 codes, not a
-selection — and they are looked up **per printer model**. The same code can name
+Descriptions are Bambu's own — the whole catalogue, around 8 400 codes across
+sixteen models, the H3C and the P3C from Bambu Studio 02.09, not a selection —
+and they are looked up **per printer model**. The same code can name
 a different mechanism on a different machine: on an X2D `0300_401F` says the
 *right* hotend is missing, and that machine has two.
 
@@ -293,12 +294,13 @@ HMS reference, so a fault the printer's own
 screen is showing is never invisible here.
 
 Ukrainian is ours: Bambu ships sixteen languages and Ukrainian is not one of
-them, so the descriptions are being translated a batch at a time. Anything not
-yet translated appears in English rather than blank.
+them, so BamDude translates the catalogue itself — every model is translated in
+full. A code Bambu adds later appears in English until it is translated, never
+blank.
 
 ### Remediation actions
 
-The HMS error dialog surfaces the same remediation buttons the printer's own screen offers — **Resume**, **Stop**, **Ignore & Resume**, "**Filament extruded, continue**", **Stop Drying**, **Turn off Fire Alarm**, and so on. Which buttons appear is driven per model and per error code from Bambu's catalog, so a filament-runout fault offers different choices than a chamber-temperature fault.
+The HMS error dialog surfaces the same remediation buttons the printer's own screen offers — **Resume**, **Stop**, **Ignore & Resume**, "**Filament extruded, continue**", **Stop Drying**, **Turn off Fire Alarm**, and so on. Which buttons appear is driven per model and per error code from Bambu's catalog, so a filament-runout fault offers different choices than a chamber-temperature fault. A model with no buttons of its own for a code gets the ones every model shares; a button Bambu Studio itself does not draw is not shown either.
 
 Click a button and BamDude sends the matching MQTT command, then waits for the printer to actually act on it before confirming — a QoS-1 publish is acked by the broker even when the firmware silently drops a malformed HMS command, so BamDude samples the printer state after ~2.5 s and reports a failure if nothing changed. Needs `printers:control`; a Viewer sees the errors but not the buttons.
 
@@ -307,12 +309,14 @@ Click a button and BamDude sends the matching MQTT command, then waits for the p
 !!! note "Refreshing the descriptions"
     The description catalogue ships as JSON under `backend/app/data/hms/`, one
     file per printer model. Re-import it from a fresh BambuStudio checkout with
-    `python scripts/import_hms_catalogue.py`, then run
+    `python scripts/import_hms_catalogue.py --bs-checkout <dir>`, then run
     `python scripts/translate_hms_catalogue.py --export` to collect any new
-    strings for translation.
+    strings for translation, and `--import` to lay them out. `--import` writes
+    `uk/` from the work file alone — seed it from the existing translations
+    first (see `backend/app/data/hms/README.md`).
 
 !!! note "Refreshing the catalog"
-    The action catalog ships bundled as JSON (`data/hms_actions.json`). When Bambu adds codes in a firmware update, regenerate it with `python scripts/update_hms_actions.py`.
+    The action catalog ships bundled as JSON (`data/hms_actions.json`). When Bambu adds codes in a firmware update, regenerate it with `python scripts/update_hms_actions.py`, or refresh one model with `--device <serial prefix>` — as Bambu Studio does, it asks Bambu for that model alone and keeps only that model's rows.
 
 ---
 

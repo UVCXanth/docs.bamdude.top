@@ -385,6 +385,8 @@ The deduction pipeline is more nuanced than a flat "subtract slicer estimate at 
 | **G-code-only print, no 3MF** | AMS `remain%` delta between print start and end (integer-precision, ~10 g per 1 % step on a 1 kg spool) | — |
 | **External print, fallback archive recovered later** | Re-uses the 3MF source the moment recovery completes, retroactively reconciling the deduction | — |
 
+On an **H3C** the completion ratio of a stopped print is its layers, not the printer's percentage: the H3C's progress counts its start sequence (about 20 % before the first layer), so a print stopped before layer 1 is charged nothing, and one stopped at layer 50 of 200 is charged a quarter.
+
 #### What the slicer's grams include {#slicer-grams}
 
 The per-filament grams BamDude books (and shows as the print's estimate) are the slicer's **whole consumption** of each filament, not just the model. Bambu Studio adds up, per filament:

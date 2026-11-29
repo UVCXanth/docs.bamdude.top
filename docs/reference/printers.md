@@ -54,7 +54,13 @@ per hotend — see [K-Profiles](../features/kprofiles.md#direct-rack); a filamen
 calibration, manual or automatic flow, is saved like on any printer — see
 [Filament Calibration](../features/filament-calibration.md#h3c-and-p3c). On the
 H3C a chamber target that switches the printer to heating asks first, and the
-chamber target is not changed while printing in cooling mode. The printer's
+chamber target is not changed while printing in cooling mode. Their faults are
+described in English and Ukrainian, with Bambu's buttons — see
+[HMS Error Monitoring](../features/monitoring.md#hms-error-monitoring); a spool
+that runs out in a rack slot or input is booked on it, and a print stopped on an
+H3C is charged by its layers — see [Inventory](../features/inventory.md); both
+have their own maintenance tasks — see
+[Maintenance](../features/maintenance.md#h3c-p3c). The printer's
 other controls — stop, pause, light, fans, temperatures, G-code —
 work as on any printer, and the camera streams over RTSP. Nothing about them
 has been verified on a printer, so they are not in the tables either.

@@ -38,6 +38,7 @@ BamDude includes nine bundled maintenance task types with **model-aware filterin
 | **Steel rods** | P2S, X2D | Clean / Lubricate Steel Rods |
 | **Linear rails** | A1, A1 Mini, H2D, H2D Pro, H2C, H2S | Clean / Lubricate Linear Rails |
 | **Universal** | every model | Clean Build Plate / Clean Nozzle / Check Belt Tension / Check PTFE Tube |
+| **Own task list** | H3C, P3C | their own tasks ([below](#h3c-p3c)), Clean Build Plate, Check Belt Tension |
 
 | Type | Default interval | Applies to |
 |---|---|---|
@@ -52,6 +53,41 @@ BamDude includes nine bundled maintenance task types with **model-aware filterin
 | **Clean Linear Rails** | Every 100 hours | A1, A1 Mini, H2 series |
 
 Defaults seed once on first boot. Hidden defaults can be restored later via **Restore Default Tasks**.
+
+### H3C and P3C {#h3c-p3c}
+
+The H3C and the P3C have their own task lists, each linked to Bambu's guide for it. They are added once the first printer of that model is added, and the task types page lists them only while one exists. They replace the generic tasks they cover — Clean / Lubricate Linear Rails, Clean Nozzle / Hotend and Check PTFE Tube, and on the P3C every rod task — so neither shows a carbon-rod task.
+
+| H3C | Interval |
+|---|---|
+| Lubricate X/Y Rails | 30 days |
+| Grease Z Screws | 90 days |
+| Oil XY Idler Pulleys | 90 days |
+| Grease Toolhead | 90 days |
+| Oil SwapTek Rack | 30 days |
+| Clean Hotends | 100 hours |
+| Clean Extruder Wheel | 7 days |
+| Clean Cameras | 90 days |
+| Clean Fans | 90 days |
+| Replace Air Filter | 1440 hours |
+| Check Filament Tubes | 500 hours |
+| AMS 3H: Check Desiccant | 30 days |
+| AMS 3H: Inlets & Gears | 90 days |
+| AMS 3H: Clean Dryer Fans | 180 days |
+
+| P3C | Interval |
+|---|---|
+| Clean & Lubricate XYZ Axes | 30 days |
+| Grease Toolhead | 90 days |
+| Clean Extruder Wheel | 7 days |
+| Clean Hotends | 100 hours |
+| Oil SwapTek Rack | 30 days |
+| Clean Cameras | 90 days |
+| Clean Fans | 90 days |
+| Replace Air Filter | 1440 hours |
+| Check Filament Tubes | 500 hours |
+
+Bambu's guides give an interval only for the air filter (1440 hours of printing); the others are defaults, editable per printer. The P3C tasks follow the sections of Bambu's P3C maintenance page, which has no AMS 3P section. A calendar task never performed counts from the day the printer was added, so a new printer does not open with every one overdue; an hours-based one counts from hour 0, so a printer that arrives with many hours on it (an import, say) sees the filter due at once.
 
 ### Custom Types
 
