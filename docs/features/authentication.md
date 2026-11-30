@@ -33,7 +33,7 @@ BamDude ships with always-on authentication: every API endpoint is protected, th
 ## :material-lock: Overview
 
 - **User accounts** -- multiple users with unique credentials and per-user MFA settings.
-- **Group-based permissions** -- 80+ granular `resource:action` permissions, three default groups (Administrators / Operators / Viewers), arbitrary custom groups.
+- **Group-based permissions** -- 130+ granular `resource:action` permissions, three default groups (Administrators / Operators / Viewers), arbitrary custom groups.
 - **Sliding-session JWTs** -- 1 hour access tokens, transparently refreshed via an HttpOnly rotating cookie so users don't get bounced mid-session.
 - **Multi-factor authentication** -- TOTP (authenticator apps), email OTP, and 10 single-use backup codes.
 - **OIDC / SSO** -- authorization-code flow with PKCE for any standards-compliant provider (Authentik, Keycloak, Pocket-ID, Google Workspace, ...).

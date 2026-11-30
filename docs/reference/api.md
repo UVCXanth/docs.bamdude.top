@@ -136,7 +136,7 @@ Once setup completes the gate disables itself in-process; you don't need to rest
 
 ## :material-lock-check: Permissions
 
-Every endpoint is gated by `RequirePermission(Permission.X)` where `X` follows the `resource:action` pattern. There are **80+ permissions** defined in `backend/app/core/permissions.py`. Common ones:
+Every endpoint is gated by `RequirePermission(Permission.X)` where `X` follows the `resource:action` pattern. There are **130+ permissions** defined in `backend/app/core/permissions.py`. Common ones:
 
 | Resource | Examples |
 |----------|----------|

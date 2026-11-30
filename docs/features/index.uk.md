@@ -160,7 +160,7 @@ G-code макроси, що активуються подіями друку, з
 
 <div class="feature-card" markdown>
 ### [:material-lock: Автентифікація](authentication.uk.md)
-Завжди-увімкнена автентифікація з рольовим контролем доступу, 80+ гранульованими дозволами, MFA (TOTP / email OTP / backup-коди), OIDC SSO та LDAP.
+Завжди-увімкнена автентифікація з рольовим контролем доступу, 130+ гранульованими дозволами, MFA (TOTP / email OTP / backup-коди), OIDC SSO та LDAP.
 </div>
 
 <div class="feature-card" markdown>

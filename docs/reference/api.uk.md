@@ -136,7 +136,7 @@ BamDude обмежує частоту запитів на endpoint-ах авте
 
 ## :material-lock-check: Права
 
-Кожен endpoint захищено через `RequirePermission(Permission.X)`, де `X` слідує шаблону `resource:action`. У `backend/app/core/permissions.py` визначено **80+ прав**. Поширені:
+Кожен endpoint захищено через `RequirePermission(Permission.X)`, де `X` слідує шаблону `resource:action`. У `backend/app/core/permissions.py` визначено **130+ прав**. Поширені:
 
 | Ресурс | Приклади |
 |--------|----------|

@@ -160,7 +160,7 @@ Schedule and track maintenance tasks with interval reminders and detailed histor
 
 <div class="feature-card" markdown>
 ### [:material-lock: Authentication](authentication.md)
-Always-on authentication with role-based access control, 80+ granular permissions, MFA (TOTP / email OTP / backup codes), OIDC SSO, and LDAP.
+Always-on authentication with role-based access control, 130+ granular permissions, MFA (TOTP / email OTP / backup codes), OIDC SSO, and LDAP.
 </div>
 
 <div class="feature-card" markdown>
