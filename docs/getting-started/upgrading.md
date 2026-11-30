@@ -114,7 +114,7 @@ sudo -u bamdude git fetch
 sudo -u bamdude git checkout v0.7.0     # or whatever tag
 
 # Python deps
-sudo -u bamdude ./venv/bin/pip install -r requirements.txt --upgrade
+sudo -u bamdude ./venv/bin/pip install -r requirements.lock
 
 # Frontend bundle (regenerates the tracked static/ directory).
 # Skip this step if you only ever pull pre-built tags — the bundle ships
@@ -358,7 +358,7 @@ Because the schema advances forward only, the rollback plan is always **restore 
     sudo rm -rf data
     sudo tar xzf ~/bamdude-data-YYYYMMDD.tar.gz
     sudo -u bamdude git checkout v0.4.0       # or your prior tag
-    sudo -u bamdude ./venv/bin/pip install -r requirements.txt
+    sudo -u bamdude ./venv/bin/pip install -r requirements.lock   # requirements.txt on a tag without the lock
     sudo systemctl start bamdude
     ```
 
@@ -467,7 +467,7 @@ Back these up together with the rest of `data/` — the cluster is just files in
     A future major ships as its own release with an explicit migration step. Routine BamDude upgrades within the same major need nothing from you.
 
 !!! tip "Upgrade with the server stopped"
-    On a native install, `pip install -r requirements.txt` cannot replace the bundled PostgreSQL package while a server from it is still running — stop BamDude (which stops the server) before updating dependencies. `install/update.sh` already stops the service first.
+    On a native install, `pip install -r requirements.lock` cannot replace the bundled PostgreSQL package while a server from it is still running — stop BamDude (which stops the server) before updating dependencies. `install/update.sh` already stops the service first.
 
 ### Windows: the two service layouts
 

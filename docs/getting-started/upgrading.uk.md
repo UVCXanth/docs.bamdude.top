@@ -114,7 +114,7 @@ sudo -u bamdude git fetch
 sudo -u bamdude git checkout v0.7.0     # або який там тег
 
 # Python-залежності
-sudo -u bamdude ./venv/bin/pip install -r requirements.txt --upgrade
+sudo -u bamdude ./venv/bin/pip install -r requirements.lock
 
 # Frontend-бандл (регенерує треканий каталог static/).
 # Пропустіть цей крок, якщо завжди тягнете pre-built теги -- бандл їде
@@ -358,7 +358,7 @@ sqlite3.OperationalError: no such column: ...
     sudo rm -rf data
     sudo tar xzf ~/bamdude-data-YYYYMMDD.tar.gz
     sudo -u bamdude git checkout v0.4.0       # або ваш попередній тег
-    sudo -u bamdude ./venv/bin/pip install -r requirements.txt
+    sudo -u bamdude ./venv/bin/pip install -r requirements.lock   # requirements.txt на тезі без lock-файлу
     sudo systemctl start bamdude
     ```
 
@@ -467,7 +467,7 @@ mv data/bamdude.db.migrated data/bamdude.db
     Новий мажор вийде окремим релізом із явним кроком міграції. Звичайні оновлення BamDude у межах того самого мажора не потребують від вас нічого.
 
 !!! tip "Оновлюйтесь при зупиненому сервері"
-    На нативній інсталяції `pip install -r requirements.txt` не зможе замінити пакет вбудованого PostgreSQL, поки з нього працює сервер — зупиніть BamDude (він зупинить і сервер) перед оновленням залежностей. `install/update.sh` уже зупиняє службу першим кроком.
+    На нативній інсталяції `pip install -r requirements.lock` не зможе замінити пакет вбудованого PostgreSQL, поки з нього працює сервер — зупиніть BamDude (він зупинить і сервер) перед оновленням залежностей. `install/update.sh` уже зупиняє службу першим кроком.
 
 ### Windows: дві схеми служб
 

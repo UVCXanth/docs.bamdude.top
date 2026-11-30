@@ -224,7 +224,7 @@ Check-response несе `is_prerelease`, `is_docker`, `latest_version` — UI р
 - Приймає опційний `tag_name` body field — frontend передає те, що тільки що отримав з `/check`, щоб apply ударив exact-реліз який юзер бачив.
 - Резолвить у `vX.Y.Z[bN]` git-ref через `_resolve_git_ref()` (працює і з `v`-prefixed і з bare формами).
 - Виконує `git fetch origin --tags --prune --force` потім `git reset --hard refs/tags/<ref>`. Працює для **будь-якого tag незалежно від гілки** — бета-теги живуть на `dev`, не `main`.
-- Встановлює Python-deps (`pip install -r requirements.txt`) і ребілдить frontend-бандл (`npm install && npm run build`) коли npm доступний.
+- Встановлює Python-deps (`pip install -r requirements.lock`) і ребілдить frontend-бандл (`npm install && npm run build`) коли npm доступний.
 
 Endpoint потребує `settings:update`. Запуск з **Налаштування → Загальне → Оновлення → Встановити оновлення**, коли оновлення показано як доступне.
 

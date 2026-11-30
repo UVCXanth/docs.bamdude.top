@@ -236,7 +236,7 @@ For [API keys](api-keys.md), `manyfold:view` belongs to the **Can read status** 
 | *Imports are busy right now. Try again in a minute.* | Both download slots of the installation stayed taken. | Try again when the other imports are done. |
 | *The server has no space left for this file.* | The disk of BamDude's data directory is full. | Free space on the server. |
 | *The Manyfold connection changed during the import. Try again.* | The connection was edited or switched off while a file was downloading; that file was not saved. | Start the import again. |
-| *The safety check of the Manyfold connection failed. Manyfold is switched off until BamDude restarts.* | BamDude could not prove that its connections go only to the addresses it checked, so it uses none. The tab shows *Manyfold is unavailable*. | Restart BamDude. If it comes back, reinstall BamDude's Python packages from `requirements.txt`. |
+| *The safety check of the Manyfold connection failed. Manyfold is switched off until BamDude restarts.* | BamDude could not prove that its connections go only to the addresses it checked, so it uses none. The tab shows *Manyfold is unavailable*. | Restart BamDude. If it comes back, reinstall BamDude's Python packages from `requirements.lock`. |
 | *BamDude did not answer. Check your connection and try again.* | The browser got no answer from BamDude itself. | Check the connection between the browser and BamDude. |
 
 Manyfold's API is version `v0`: Manyfold may change it in a later release, and a change BamDude does not know shows up as one of the messages above.

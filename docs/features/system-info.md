@@ -224,7 +224,7 @@ The check response carries `is_prerelease`, `is_docker`, and `latest_version` so
 - Accepts an optional `tag_name` body field — the frontend passes back what it just got from `/check` so apply hits the exact release the user saw.
 - Resolves to a `vX.Y.Z[bN]` git ref via `_resolve_git_ref()` (handles both `v`-prefixed and bare forms).
 - Runs `git fetch origin --tags --prune --force` followed by `git reset --hard refs/tags/<ref>`. This works for **any tag regardless of branch** — beta tags live on `dev`, not `main`.
-- Installs Python deps (`pip install -r requirements.txt`) and rebuilds the frontend bundle (`npm install && npm run build`) when npm is available.
+- Installs Python deps (`pip install -r requirements.lock`) and rebuilds the frontend bundle (`npm install && npm run build`) when npm is available.
 
 The endpoint requires `settings:update`. Trigger from **Settings → General → Updates → Install Update** when an update is shown as available.
 

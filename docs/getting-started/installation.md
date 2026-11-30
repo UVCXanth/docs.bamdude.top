@@ -27,7 +27,7 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
 ## :material-download: Manual Install
 
 !!! note "Optional STEP thumbnails"
-    `git clone`, creating a Python venv and `pip install -r requirements.txt` do **not** install the CAD component. For STEP thumbnails, complete the separate [STEP component setup](#step-previews) below. Starting BamDude does not download this optional component either.
+    `git clone`, creating a Python venv and `pip install -r requirements.lock` do **not** install the CAD component. For STEP thumbnails, complete the separate [STEP component setup](#step-previews) below. Starting BamDude does not download this optional component either.
 
 === ":material-ubuntu: Ubuntu/Debian"
 
@@ -41,7 +41,7 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
     # The pinned Node.js part thumbnails render with (downloaded once)
     python -m backend.app.services.render_runtime provision --runtime runtime
@@ -61,7 +61,7 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
     # The pinned Node.js part thumbnails render with (downloaded once)
     python -m backend.app.services.render_runtime provision --runtime runtime

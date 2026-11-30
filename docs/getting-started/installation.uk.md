@@ -27,7 +27,7 @@ description: Встановлення BamDude на вашу систему, вк
 ## :material-download: Ручна інсталяція
 
 !!! note "Необов’язкові мініатюри STEP"
-    `git clone`, створення Python venv і `pip install -r requirements.txt` **не встановлюють** CAD-компонент. Для мініатюр STEP виконайте окремий [крок встановлення компонента STEP](#step-previews) нижче. Запуск BamDude також не завантажує цей необов’язковий компонент.
+    `git clone`, створення Python venv і `pip install -r requirements.lock` **не встановлюють** CAD-компонент. Для мініатюр STEP виконайте окремий [крок встановлення компонента STEP](#step-previews) нижче. Запуск BamDude також не завантажує цей необов’язковий компонент.
 
 === ":material-ubuntu: Ubuntu/Debian"
 
@@ -41,7 +41,7 @@ description: Встановлення BamDude на вашу систему, вк
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
     # Закріплений Node.js для мініатюр деталей (завантажується раз)
     python -m backend.app.services.render_runtime provision --runtime runtime
@@ -61,7 +61,7 @@ description: Встановлення BamDude на вашу систему, вк
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
     # Закріплений Node.js для мініатюр деталей (завантажується раз)
     python -m backend.app.services.render_runtime provision --runtime runtime
