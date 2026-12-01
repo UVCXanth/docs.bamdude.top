@@ -117,13 +117,15 @@ The detection panel under **Settings → Failure Detection** is split into a Sta
 - For each currently-printing monitored printer:
     - Live classification — `safe` / `warning` (alert level) / `failure` (pause level)
     - Score (the smoothed value minus the printer's background — the number that's compared against the thresholds; never shown below zero)
-    - Frames seen so far this print (so you can see the warmup countdown)
+    - **checked: N** — frames checked so far this print (so you can see the warmup countdown). This counts checks, not saved frames; hover it for the reminder.
 
-**Recent signals** — the last events held in memory, with date/time, printer, classification and score. Restarting BamDude clears this list. A frame is available only when it was successfully saved; BamDude never substitutes a newer camera image.
+**Recent signals** — the last events held in memory, with date/time, printer, classification and score. Only a check where the ML model found something, or whose verdict was `warning` / `failure`, becomes an event; a check that found nothing does not, so the list can stay empty for a whole print while detection runs — the empty list says so, and it is not a verdict on the print. Restarting BamDude clears this list. A frame is available only when it was successfully saved; BamDude never substitutes a newer camera image.
 
 ### Saved detection frames
 
-Turn on **Save detection frames** to keep evidence locally. This separate switch is **off by default**. The **Saved frames** tab survives restarts, and **View detection** opens the exact original JPEG sent to ML, with optional boxes and each detection's confidence. Turning recording off keeps existing evidence and does not stop live detection or its actions. Old recent signals cannot recover their missing frames.
+Turn on **Save detection frames** to keep evidence locally. This separate switch is **off by default**. The **Saved frames** tab survives restarts, and **View detection** opens the exact original JPEG sent to ML, with optional boxes and each detection's confidence. Turning recording off keeps existing evidence and does not stop live detection or its actions; while it is off, the **Saved frames** tab says so. Old recent signals cannot recover their missing frames.
+
+Not every checked frame is saved — only the same events that reach **Recent signals**. An empty **Saved frames** tab with recording on means no such event is kept — none happened within the retention limits below, or the history was cleared; it is not a verdict on the prints or on the storage.
 
 - Saved observations include `warning`/`failure` even when no boxes were returned, and `safe` when detections were returned. An ML/camera error is not a safe or failed print verdict.
 - The displayed score is a sum/smoothed value, **not a probability**; it can exceed 1. Box percentages are confidence for individual detections, not confirmation of physical defects.
