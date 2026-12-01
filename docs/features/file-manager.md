@@ -807,7 +807,7 @@ External folders are indexed on creation. To pick up new or removed files:
 2. Click **Scan / Refresh** in the info bar
 3. New files are added to the index, files removed on disk are dropped from the index
 
-An entry whose file is gone from the share does not wait for the scan when something new is written to its place: an upload, a slice or an assembly saved there under the same name first removes that entry, the way a scan would, and the new file becomes an entry of its own. If the share cannot be read at that moment, nothing is removed and the new file is not written.
+An entry whose file is gone from the share keeps its name until you scan the folder. Until then an upload under that name is refused with a hint to scan, a slice or an assembly saved there takes the next free name, and moving a file there under that name is skipped — so a new file never lands on an old entry.
 
 A scan reads 3MF contents, including every plate, using the same file preparation service as local uploads. A file with sliced G-code inside is marked sliced and gets **Print**, whatever it is called. Existing indexed files gain full metadata on the next scan; changed files are refreshed in place, including their plate list and preview. Unchanged files with complete metadata are skipped. The scan runs in the background in small batches, so a large or slow network share does not hold up the File Manager. Scans still start when you link a folder or click **Scan / Refresh**.
 
