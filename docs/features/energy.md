@@ -70,18 +70,19 @@ Some plugs keep reporting their watts while their lifetime energy counter stands
 **What you see.**
 
 - The plug's card says the counter is suspected stalled, since when, and roughly how much energy the history shows it missed — whether or not anyone subscribed to the warning.
-- One **in-app** warning (*Plug energy counter stalled*, group *Sensors*) per episode — not per print or per check — with a link to the smart plugs. External channels (Telegram, email, …) are not offered for it.
+- An **in-app** warning (*Plug energy counter stalled*, group *Sensors*) when the episode opens — not per print or per check — with a link to the smart plugs. While the counter stays stalled it comes back every **24 hours**; *Repeat the stalled-plug warning every* on **Settings → Smart Plugs** changes that, and `0` keeps one warning per episode. External channels (Telegram, email, …) are not offered for it.
 - The episode closes when the counter moves up again. A drop is a counter reset: a new baseline, never a recovery. Changing what the plug measures closes it as *source changed*, not as repaired.
 
 **What happens to a print's energy.**
 
 | Archive shows | When | `energy_kwh` |
 |---------------|------|--------------|
-| `≈ $0.04`, tooltip *estimated from the plug's power history* with the coverage | The print's measured window meets a suspected stall and the power history covers it well | The whole window integrated **once** from the power history — never the counter's part plus an integral on top |
-| *Energy unknown* with the reason | The history does not cover the window, the end of the print was not observed (a print closed after a restart), the plug was reconfigured during the print, the server clock went back before the plug's measurement began, or there was too much history to evaluate | empty — **not** zero |
+| `≈ $0.04` in amber, tooltip *estimated from the plug's power history* with the coverage | The print's measured window meets a suspected stall and the power history covers it well | The whole window integrated **once** from the power history — never the counter's part plus an integral on top |
+| `≈ $0.04` in amber, tooltip *approximate* | A Zigbee plug did not answer the fresh read at the end of the print in time, so its last report was used | the counter's difference, marked approximate |
+| *Energy unknown* with the reason | The history does not cover the window, the end of the print was not observed (a print closed after a restart), the plug gave no reading at the end, the plug was reconfigured during the print, the server clock went back before the plug's measurement began, or there was too much history to evaluate | empty — **not** zero |
 | the figure as before | The counter moved normally | the counter's difference, as always |
 
-Estimated and unknown prints are counted where print energy is shown: the Statistics page says how many prints are estimated from the power history and how many have no reliable figure (and are not counted as zero), and an order's cost line marks its electricity *≈* when it contains estimates. The plug totals, *Energy At The Plug* and date-range totals never contain an estimate — they are what the counters said. Once BamDude has written a print's energy — measured, estimated or unknown — that figure is final: a later callback reads a later counter (idle draw, the next job) and never replaces it, and a figure you reconstructed yourself is kept as it is.
+Estimated and unknown prints are counted where print energy is shown: the Statistics page says how many prints are estimated from the power history and how many have no reliable figure (and are not counted as zero), and an order's cost line marks its electricity *≈* when it contains estimates. The plug totals, *Energy At The Plug* and date-range totals never contain an estimate — they are what the counters said. Once BamDude has written a print's energy — measured, estimated or unknown — that figure is final (except *unknown* because the plug gave no reading at the end, which a later write for the print may still replace): a later callback reads a later counter (idle draw, the next job) and never replaces it, and a figure you reconstructed yourself is kept as it is.
 
 **Measurement source.** When you change what a plug measures — its address, entity, topic, JSON path, multiplier, Zigbee device, printer, or the phantom-watts setting below — BamDude starts a new measurement source. Readings and counter snapshots from before the change never feed an estimate made after it; a print that spans the change gets *Energy unknown — source changed*. Renaming a plug changes nothing.
 
