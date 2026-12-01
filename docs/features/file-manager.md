@@ -493,6 +493,8 @@ Every file in the library is a row in the `library_files` table. The row carries
 
 - **Hash dedup, on every path a file can arrive by** — the content is SHA-256'd and matched against the active rows before anything is written, so a file BamDude already holds is never stored twice. This covers uploading, the API, dropping a file on the file manager or on a printer, importing a project, slicing the same model again and Send-to-Printer from a slicer. Whatever you were doing carries on with the row that already exists, and you are told which of your files was used instead of the one you sent.
 
+    **Only files you can see take part.** If your account sees only its own files and another user keeps the same content (or an import of the same address) privately, what you send becomes a file of your own, with its own copy of the bytes; their file is not shown to you, changed or repaired, and restoring your own file from the trash does not ask about it.
+
     **Linked folders join in too.** A scan reads each external file once and remembers its fingerprint next to the size and modification time it stores, so later scans re-read only what actually changed.
 
     **A row whose bytes went missing gets them back.** If the library still lists a file but the file is gone from disk, sending the same content again restores it in place — keeping the name, folder, notes, tags, projects and print history — rather than starting a fresh entry with none of that.
