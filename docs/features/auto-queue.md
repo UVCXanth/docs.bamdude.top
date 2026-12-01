@@ -19,6 +19,8 @@ When BamDude accepts a job it takes one verified immutable copy of the actual by
 
 A row that has no captured copy of its own is a legacy row until a later operation captures it. A missing or checksum-mismatched snapshot, or a vanished legacy source, produces **File error** and is skipped. Other jobs continue; the printer queue is not paused and no failed physical print is counted. Failed AutoQueue jobs remain visible with **Retry** and removal actions; printer queues show them under Issues. Restore access only for a legacy row, then retry explicitly. A ready snapshot never retries an old NAS path.
 
+A file that is only **slow** is not a file error. When a check of a job's file does not answer within 5 seconds, the job waits with *The source file did not answer in time* and is checked again on the next pass — every copy of the same file alike. It becomes a failure with **Retry** only once the file has kept not answering for 10 minutes. **Retry** on a job whose file is only slow puts it back in the queue under that reason. Jobs stopped until Retry light the red dot next to **Queue** in the menu; its tooltip gives their number. Each slow or unanswered check is written to the log with the file and how long the check itself took.
+
 ### Assignment
 
 1. On submission, BamDude validates the selected plate in the sliced 3MF, its matching G-code, model, and used channels. A source error blocks adding the job; a temporary lack of compatible printers does not.
