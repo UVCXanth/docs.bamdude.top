@@ -21,6 +21,8 @@ A plate swapper is a hardware accessory (most commonly for the A1 Mini) that han
 
 The cycle continues until the queue is empty.
 
+Before the **`swap_mode_start`** macro is sent, the start is checked once: that it was not cancelled, that the queue still holds the printer for this job, and that the job's filament plan matches the loaded slots. A problem found then puts the job back in the queue before the plate moves. The same checks run again just before the print starts, together with the plate photo when plate detection is on. A problem that appears only during the swap stops the job and the printer's queue until **Resume**, because the macro may already have run and is never repeated by itself.
+
 ---
 
 ## :material-cog: Configuration
