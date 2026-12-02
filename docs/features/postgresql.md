@@ -92,7 +92,7 @@ The server listens on `127.0.0.1` only — it is not exposed to your network.
 
 ## :material-download: Choosing the backend in the installers
 
-Every installer now asks which backend you want, and an upgrade keeps whatever you already use.
+Every installer asks which backend you want, and an upgrade keeps whatever you already use.
 
 === "Linux / macOS (`install.sh`)"
 
@@ -256,7 +256,7 @@ ORDER BY total_exec_time DESC
 LIMIT 5;
 ```
 
-The extension query must return a version, and the final query must succeed; a fresh statistics table can be empty. Other roles' query text may be hidden, which is expected without additional monitoring privileges. Refresh **System → Database Health** after verification.
+The extension query must return a version, and the final query must succeed; a fresh statistics table can be empty. Other roles' query text may be hidden, which is expected without additional monitoring privileges. Refresh **Information → Database health** after verification.
 
 | Error or symptom | What to check |
 |---|---|
@@ -282,11 +282,22 @@ Switching to either PostgreSQL (bundled or external) does the migration for you,
 !!! info "No manual steps required"
     All tables, settings, archives, spools, queues and user accounts move across. Type conversion (SQLite `0/1` → boolean, datetime strings → timestamps), auto-increment sequences and the full-text index are all handled.
 
+    BamDude keeps the SQLite database's migration history, applies pending migrations in PostgreSQL, and verifies the resulting schema before opening the farm.
+
+    Spool numbers are never handed out again. PostgreSQL starts above the highest number the SQLite database remembers, including numbers that only the usage history, label jobs or slot records of deleted spools still carry.
+
+    Printer numbers are never handed out again either. PostgreSQL starts above the highest printer number the SQLite database remembers, including numbers that only the queues, records, API keys, order plans, AMS names or settings of deleted printers still carry.
+
+    This holds for every move that completes, within the same line of data, and for numbers up to 2,147,483,647. If the SQLite file holds a value PostgreSQL cannot store in its column, the move is refused and rolled back, and the PostgreSQL database stays as it was before the attempt.
+
 ### What does NOT migrate
 
 - FTS5 virtual tables (replaced by PostgreSQL `tsvector`)
 - WAL/SHM files (SQLite-specific)
-- The internal migrations bookkeeping (recreated fresh)
+- Usage history of spools deleted in older versions, before a used spool had to be archived. Their numbers stay reserved. The log names how many such rows the SQLite database held.
+
+!!! note "An existing PostgreSQL database"
+    The upgrade raises the spool and printer number sequences only when they are plain ones: increment 1, cache 1, no cycle. BamDude always creates them that way. If someone has changed one, the upgrade stops and the log names the setting to put back. It also stops, before changing anything, if no printer number up to 2,147,483,647 is left to hand out.
 
 !!! tip "Reverting to SQLite"
     Remove `DATABASE_URL` (or set it empty) and restart. Your original data is still in `bamdude.db.migrated` — rename it back to `bamdude.db`.
@@ -302,6 +313,8 @@ Backups are **always in a portable SQLite format**, whatever backend you run:
 - no dependency on `pg_dump`.
 
 Create and restore from **Settings → Backup**. On backup, BamDude exports every table to a temporary SQLite file and packages it with your archives and other data into a ZIP; on restore it imports that SQLite back into the active backend with type conversion.
+
+The copy keeps the counters of tables whose numbers must never repeat, such as spools, printers and stock items, so a number deleted before the backup is not handed out again after a restore. Restoring an **older** backup brings back that backup's counters: numbers created after it can be handed out again. A v2 QR label still matches only its original spool record. If that record is absent from the restored backup, the scan is refused even if another spool receives the same number.
 
 For a native PostgreSQL dump of an external server, use `pg_dump` directly — the web UI always produces the portable format.
 
@@ -325,17 +338,24 @@ Ranking needs a database that folds Unicode case itself (a UTF-8 locale). On a `
 
 | Setting | SQLite | PostgreSQL |
 |---------|--------|------------|
-| Pool size | 20 | 20 |
-| Max overflow | 200 | 80 |
+| Pool size | 10 | 20 |
+| Max overflow | 90 | 60 |
 | Pre-ping / recycle | — | on / 1800 s |
 
-Large farms can raise these with `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE` and `DB_POOL_USE_LIFO`. If you use an external PostgreSQL, make sure its own `max_connections` comfortably exceeds `(pool_size + max_overflow) × workers` — the bundled server is configured with a generous `max_connections` for exactly this.
+Large farms can raise these with `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE` and `DB_POOL_USE_LIFO`. On PostgreSQL, `DB_POOL_PRE_PING=false` skips the connection check at checkout: a connection the server has already closed then fails on its first use instead of being replaced. SQLite ignores it. If you use an external PostgreSQL, make sure its own `max_connections` comfortably exceeds `(pool_size + max_overflow) × workers` — the bundled server is configured with a generous `max_connections` for exactly this.
+
+
+PostgreSQL therefore permits 80 connections per engine by default; SQLite permits 100. Explicit environment overrides are retained. SQLite requests wait for a free connection up to the pool timeout (30 seconds by default), then fail rather than opening another connection. A larger pool is a trade-off: SQLite WAL can retain database file descriptors up to the peak concurrent connection count. BamDude does not record that peak.
+
+`DB_POOL_PRE_PING` applies only to PostgreSQL. Unset or `true` checks a pooled connection before handing it out; `false` skips that check. With `false`, the first request using a dead connection can fail; a later fresh connection can work. Interrupted transactions are never replayed. Restart BamDude after changing a pool environment variable.
+
+On supported Unix hosts BamDude tries to raise its own soft open-file limit, without lowering it or changing the hard limit. Support bundles report that process's descriptors and limits; they do not count the bundled database child's descriptors. The startup log records the limit result.
 
 ---
 
 ## :material-clock-alert: Slow first-boot migrations
 
-Some migrations are slow whatever the backend, because the bottleneck is opening 3MFs on disk, not database writes. **m022** (0.4.1), for example, reads one config file from inside every existing 3MF; a library of thousands can spend a few minutes there before the API comes up — the same wall-clock cost on PostgreSQL and SQLite. Watch for `m022 … progress` lines if a boot looks stuck.
+Some migrations are slow whatever the backend, because the bottleneck is opening 3MFs on disk, not database writes. **m022**, for example, reads one config file from inside every existing 3MF; a library of thousands can spend a few minutes there before the API comes up — the same wall-clock cost on PostgreSQL and SQLite. Watch for `m022 … progress` lines if a boot looks stuck.
 
 ---
 
@@ -343,7 +363,7 @@ Some migrations are slow whatever the backend, because the bottleneck is opening
 
 ## :material-heart-pulse: Checking that it is healthy
 
-**System → Database health** answers «is this database well, and if not, which part» on either backend. Note the page: it is the top-level **System** entry in the sidebar, not a Settings tab.
+**Information → Database health** answers «is this database well, and if not, which part» on either backend. Note the page: it is the top-level **Information** entry in the sidebar, not a Settings tab.
 
 | What it shows | What to look at |
 |---|---|

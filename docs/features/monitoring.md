@@ -65,6 +65,34 @@ When a print is active:
 - **Current layer** -- Layer X of Y
 - **Time remaining** -- Estimated time to completion
 - **Filament used** -- Grams consumed so far
+- **Next pause** -- Where the next pause added in the slicer is, when there is one ahead — see [below](#next-pause)
+
+### Next slicer pause { #next-pause }
+
+A print with pauses added in the slicer shows where the next one is, as a line with a pause icon on the printer card, in every card size:
+
+| The line reads | When |
+|---|---|
+| **Pause in ~12 min (layer 48)** | The printer runs at **Standard** speed, the file carries the slicer's time markers and the printer reports its remaining time. |
+| **Pause in less than a minute (layer 48)** | The same, during the last minute — and when the printer runs behind the slicer's estimate. |
+| **Pause at layer 48** | Otherwise: another speed mode, or a file without time markers. Only the layer is known. |
+
+The minutes are the printer's own remaining time minus the time the slicer says is left at the pause, so they are an **estimate** — the tooltip says so. The slicer's times are for Standard speed; in any other speed mode the printer rescales its remaining time, and the line falls back to the layer alone rather than show a number nobody can vouch for.
+
+**What counts as a pause.** A pause added at a layer in Bambu Studio or OrcaSlicer, read from the print's own file for the plate that is printing. Not counted: a filament change, a pause in the start sequence before the first layer, and G-code that BamDude adds to the copy sent to the printer ([G-code injection](gcode-injection.md)) — the pauses are read from the file as it was sliced. Two pauses on one layer are one. When a pause has been reached, the line moves on to the next one; while the printer waits on a pause's layer, that pause is already behind it.
+
+**When nothing is shown:**
+
+- the print has no pause ahead of it;
+- BamDude has no file for the print yet — a print started from the printer's screen or a slicer shows the line once its 3MF has been fetched, and never when no 3MF could be fetched;
+- the plate is printed **object by object** — its layer numbers start over for every object and cannot be compared with the printer's layer counter;
+- the print is paused, or the printer is disconnected;
+- the total number of layers of the print is not known yet;
+- after BamDude restarts, until it has recognised the running print as the one it knows.
+
+The API carries the same answer as the `next_pause` field of the printer status — `{"layer": 48, "minutes": 12}`, `minutes` being `null` when only the layer is known, or `null` as a whole when there is nothing to show.
+
+To be told about a pause before it happens, subscribe to the [Pause coming up](notifications.md#pause-coming-up) notification.
 
 ### Connection Status
 
@@ -80,9 +108,9 @@ H2 printers expose extended nozzle metadata on hover:
 
 | Printer | Card | What you see |
 |---------|------|--------------|
-| **H2D / H2D Pro** | L/R nozzle hover card | Side-by-side detail for both nozzles — diameter, type, flow, wear, max temp, serial. The active nozzle is highlighted **Active** vs **Idle**. |
+| **H2D / H2D Pro** | L/R nozzle hover card | Side-by-side detail for both nozzles — diameter, type, flow, wear, used time and switch count (when the firmware reports them), max temp, serial. The active nozzle is highlighted **Active** vs **Idle**. |
 | **H2S** | Single-nozzle hover card | Wear, serial, max temp on hover over the nozzle temp tile. |
-| **H2C** | Nozzle rack card | 6-position tool-changer dock — every slot with diameter + filament colour, and its position number 1–6 underneath (the **R1**–**R6** the print dialog's rack picker names). Empty slots are placeholder tiles and keep their number; hover for full detail. The card takes only the width its six slots need. |
+| **H2C** | Nozzle rack card | 6-position tool-changer dock — every slot with diameter + filament colour, and its position number 1–6 underneath (the **R1**–**R6** the print dialog's rack picker names). Empty slots are placeholder tiles and keep their number; hover for full detail, including how long the nozzle has printed and how many times it has been switched in, when the firmware reports them. The card takes only the width its six slots need. |
 
 !!! info "L/R semantics — Active vs mounted"
     The L/R card flags the nozzle the printer is **currently using**, not just which one is mounted. On dual-extruder jobs that swap mid-print the highlighting follows the live state.
@@ -199,18 +227,18 @@ Both orders are also offered on the [queue page](print-queue.md), under the same
 
 Above the grid, group printers by **location** — the place picked on each printer card. Useful when the farm spans rooms / floors — collapse the room you're not watching.
 
-A location is a real entity, not text typed per printer: you pick it from a list, and printers, sensors and auto-queue targets all point at the same row. That is what stops `Shelf 2` and `shelf 2` from becoming two different places — which used to send auto-queue items to a location no printer had, silently and permanently.
+A location is a real entity, not text typed per printer: you pick it from a list, and printers, sensors and auto-queue targets all point at the same row. That is what stops `Shelf 2` and `shelf 2` from becoming two different places — which would send auto-queue items to a location no printer has, silently and permanently.
 
-The list itself lives under **Settings → Printing → Locations** — its own card, under the permission that governs locations rather than the one for permanently deleting a printer. (It used to be nested inside the archived-printers card, which meant anyone who could manage places but not delete printers never saw it at all.)
+The list itself lives under **Settings → Printing → Locations** — its own card, under the permission that governs locations rather than the one for permanently deleting a printer.
 
 !!! note "Location lists are in alphabetical order"
     Everywhere: the filters on the printers, queues and maintenance pages, the
     picker in the printer and auto-queue dialogs, and the list under Settings.
 
-    They used to be ordered by character code, which is not the alphabet — Ґ, Є, І
-    and Ї sort before А, and anything typed in lower case fell to the very end, so
-    a farm with places called *Ірпінь* and *Ангар* saw what looked like no order at
-    all. Numbered halls also count properly now: **Цех 2** comes before **Цех 10**,
+    The order is the alphabet, not character code — where Ґ, Є, І
+    and Ї sort before А, and anything typed in lower case falls to the very end, so
+    a farm with places called *Ірпінь* and *Ангар* would see what looks like no order at
+    all. Numbered halls also count properly: **Цех 2** comes before **Цех 10**,
     not after it.
 
 ### Search + filters
@@ -244,36 +272,51 @@ Click the HMS indicator to see error descriptions, codes, and recommended action
 
 A **Clear Errors** button sends a `clean_print_error` command to dismiss stale errors without power-cycling.
 
+### HMS notifications
+
+A fault of severity *Fatal* or *Serious* is sent through the `printer_error` notification event:
+
+- **Once per appearance.** Each fault is announced on its own — two faults on the same part of the printer are two notifications.
+- **A flicker is not repeated.** A fault that disappears and comes back within 10 minutes is not announced again — unless the print state changed in between (the print was resumed, for example), or the fault was gone for 10 minutes or longer.
+- **After a restart of BamDude**, faults it already announced stay quiet if the printer is still reporting them. A partial status update leaves the record in place until the printer reports the fault source. A report can confirm that a fault cleared even if the rest of the printer card looks the same, including when a new print starts. The clear still counts when another report brings back the same code immediately afterward.
+- **The code is the one on the printer's screen.** A fault from the printer's HMS list is named by its full four-group code — `0500-0600-0002-0070` — in the notification title and in a queue job's failure reason. A `print_error` keeps its short `XXXX_XXXX` form.
+
 ### Where the descriptions come from
 
-Descriptions are Bambu's own — the whole catalogue, around 5 000 codes, not a
-selection — and they are looked up **per printer model**. The same code can name
+Descriptions are Bambu's own — the whole catalogue, around 8 400 codes across
+sixteen models, the H3C and the P3C from Bambu Studio 02.09, not a selection —
+and they are looked up **per printer model**. The same code can name
 a different mechanism on a different machine: on an X2D `0300_401F` says the
 *right* hotend is missing, and that machine has two.
 
 An error with no description is still shown, with its code and a link to Bambu's
-HMS reference. BamDude used to hide those, which meant a fault the printer's own
-screen was showing about was invisible here.
+HMS reference, so a fault the printer's own
+screen is showing is never invisible here.
 
 Ukrainian is ours: Bambu ships sixteen languages and Ukrainian is not one of
-them, so the descriptions are being translated a batch at a time. Anything not
-yet translated appears in English rather than blank.
+them, so BamDude translates the catalogue itself — every model is translated in
+full. A code Bambu adds later appears in English until it is translated, never
+blank.
 
 ### Remediation actions
 
-The HMS error dialog surfaces the same remediation buttons the printer's own screen offers — **Resume**, **Stop**, **Ignore & Resume**, "**Filament extruded, continue**", **Stop Drying**, **Turn off Fire Alarm**, and so on. Which buttons appear is driven per model and per error code from Bambu's catalog, so a filament-runout fault offers different choices than a chamber-temperature fault.
+The HMS error dialog surfaces the same remediation buttons the printer's own screen offers — **Resume**, **Stop**, **Ignore & Resume**, "**Filament extruded, continue**", **Stop Drying**, **Turn off Fire Alarm**, and so on. Which buttons appear is driven per model and per error code from Bambu's catalog, so a filament-runout fault offers different choices than a chamber-temperature fault. A model with no buttons of its own for a code gets the ones every model shares; a button Bambu Studio itself does not draw is not shown either.
 
 Click a button and BamDude sends the matching MQTT command, then waits for the printer to actually act on it before confirming — a QoS-1 publish is acked by the broker even when the firmware silently drops a malformed HMS command, so BamDude samples the printer state after ~2.5 s and reports a failure if nothing changed. Needs `printers:control`; a Viewer sees the errors but not the buttons.
+
+**Stop Printing** in this dialog is a person's stop like the one on the printer card: the print ends as cancelled, not failed — no *print failed* notification, and the queue is paused rather than put in error.
 
 !!! note "Refreshing the descriptions"
     The description catalogue ships as JSON under `backend/app/data/hms/`, one
     file per printer model. Re-import it from a fresh BambuStudio checkout with
-    `python scripts/import_hms_catalogue.py`, then run
+    `python scripts/import_hms_catalogue.py --bs-checkout <dir>`, then run
     `python scripts/translate_hms_catalogue.py --export` to collect any new
-    strings for translation.
+    strings for translation, and `--import` to lay them out. `--import` writes
+    `uk/` from the work file alone — seed it from the existing translations
+    first (see `backend/app/data/hms/README.md`).
 
 !!! note "Refreshing the catalog"
-    The action catalog ships bundled as JSON (`data/hms_actions.json`). When Bambu adds codes in a firmware update, regenerate it with `python scripts/update_hms_actions.py`.
+    The action catalog ships bundled as JSON (`data/hms_actions.json`). When Bambu adds codes in a firmware update, regenerate it with `python scripts/update_hms_actions.py`, or refresh one model with `--device <serial prefix>` — as Bambu Studio does, it asks Bambu for that model alone and keeps only that model's rows.
 
 ---
 
@@ -312,11 +355,13 @@ Each card surfaces a WiFi-strength glyph from the printer's MQTT report:
 
 Weak signal is the most common cause of "printer drops mid-print" + intermittent FTP errors — fix the WiFi before chasing dispatch bugs.
 
+A printer with an Ethernet port (X1E, X2D, the H2 family) that is wired with Wi-Fi off shows an **Ethernet** badge instead of the glyph. The X1 Carbon, P1S and P2S have no Ethernet port and always show their Wi-Fi signal.
+
 ---
 
 ## :material-timer-sand: Total print hours
 
-The card carries a cumulative print-time counter (sourced from `print_archives` rows for that printer). Useful for:
+The expanded card shows the printer's total print hours. The figure is the printer's own runtime counter plus its hours offset — the correction you set when you edit the total print time of a machine that arrived with hours on it. It is not summed from the archive, and it is the same figure hours-based maintenance counts from. The runtime counter grows only while BamDude sees the printer connected and printing; paused and offline time are not counted — see [Maintenance → Interval Types](maintenance.md#interval-types). Useful for:
 
 - maintenance scheduling — pair with the [Maintenance](maintenance.md) feature to flag rod / nozzle / belt jobs at the right hour mark
 - spotting heavily-used machines when you're load-balancing the farm
@@ -337,7 +382,7 @@ Click the **folder icon** (:material-folder:) on any printer card → modal open
 **X2D, P2S and the H2 family (H2C, H2D, H2D Pro, H2S)** keep files in built-in storage as well as on a card. On those printers the modal shows a **SD card / Internal storage** switch, and everything below works on both: listing, download, plate previews, Save to Library and delete.
 
 - A printer with **no card inserted** opens on its internal storage rather than on an empty list.
-- Printers with only a card — every A1 and P1 — show **no switch** and behave exactly as before.
+- Printers with only a card — every A1 and P1 — show **no switch**: the card is their only storage.
 
 !!! note "Why the switch is not on every printer"
     Internal storage is reached over a second, printer-native file channel that only the newer generation speaks. BamDude decides by what the printer reports about itself, not by model name.
@@ -360,15 +405,76 @@ Click the **folder icon** (:material-folder:) on any printer card → modal open
 
 The **Timelapses** button appears only on printers that actually keep recordings internally. That is a separate capability from keeping models: a machine can do one and not the other.
 
+### When a folder can't be listed
+
+An empty panel is not the only answer: the modal tells a folder that is empty from one the printer did not list completely.
+
+| The panel says | What happened |
+|---|---|
+| **No files in this directory** | The printer listed the folder completely, and it is empty. |
+| **This folder is not on the printer.** | The printer refused the folder, and the folder above it — listed completely — does not contain it. |
+| **The printer refused to list this folder.** … | The printer refused the folder, and BamDude could not tell whether it exists. |
+| **The printer's file service did not answer, so this folder could not be listed.** … | No connection, a transfer that failed, or an answer with a line BamDude could not read. |
+| **The printer is taking longer than usual to list this folder.** … | The listing is still running. The refresh button (:material-refresh:) joins it instead of starting another one. |
+
+A yellow banner at the top explains a slow or failed listing. If a complete listing is available from before, its entries stay below the banner, with the note **Showing the last complete listing of this folder.** The empty-folder message appears after a complete listing confirms the folder is empty.
+
+!!! note "One transfer at a time"
+    A printer's file service handles one session at a time, and BamDude sends it one at a time: a long download — a large timelapse, a 3MF being recovered — makes a listing wait until it has finished. The SD card and built-in storage each have a channel of their own.
+
 ### Selection + bulk operations
 
 | Action | Single | Multiple |
 |--------|--------|----------|
-| **Download** | Direct download | ZIP archive of selection |
+| **Download** | The file itself | One ZIP archive of the selection |
 | **Save to Library** | Lands the 3MF as a Library file (BamDude-only) — folder picker prompts for destination | Same, batched |
 | **Delete** | Confirm + delete | Bulk-delete with confirm |
 
 The **Save to Library** path also auto-promotes bare `.3mf` filenames to `.gcode.3mf` when the bytes are sliced (probes the zip for `Metadata/plate_*.gcode`), so the Library's tag/parser pipeline classifies it correctly.
+
+Click a file's checkbox to select it. **Shift**-click selects every file shown between the last file you clicked and this one, in the order and under the filter on screen; files the filter hides are never included. **Select All** and **Deselect All** do the same without a keyboard.
+
+A selection follows what the printer says. A file leaves the selection when a complete listing no longer has it. While the printer has not answered — the list on screen is then the last complete one — the selection is kept and marked **list not confirmed**, and **Download** asks for a fresh listing first instead of acting on the old one.
+
+### Downloading files
+
+**Download** does not hold the file in the browser. BamDude prepares it on the server's disk and your browser then saves it like any other download, so a folder of timelapses does not have to fit in memory.
+
+A strip above the buttons shows what is happening:
+
+| The strip says | What it means |
+|---|---|
+| **Waiting for a free download slot…** | Two downloads are prepared at a time on the whole server; yours is next. |
+| **Preparing the download…** / **Preparing file 3 of 12…** | Files are being read from the printer, with the amount received so far. **Cancel** stops it. |
+| **Stopping the download…** | You cancelled; the transfer from the printer is being stopped. It reads **The download was cancelled.** only once it really has. |
+| ***name* is ready** | The browser has started saving it. **Save** saves it again; **Discard** frees the space on the server. |
+| ***N* of *M* files could not be downloaded** | The printer did not give some files; each is listed with the reason. **Save the rest** takes the archive without them. Nothing is saved until you choose. |
+
+If no file at all could be read, the download fails and says so — you never get an empty archive.
+
+You can close the window while a download is being prepared. BamDude asks whether to **Keep downloading** in the background or **Cancel the download**; open the file manager for that printer again to find it and save it. A download is visible only to the sign-in that started it: it is not listed in another browser, or after you sign in again. A prepared download is kept for an hour.
+
+A download stops by itself, and nothing is handed out, when:
+
+- your access to the printer's files is removed, your session is ended or your account is deactivated while it is being prepared;
+- the selection grows past 10 GB, or the server would be left with less than its reserve of free space (5 % of the volume, at least 512 MB);
+- it has been preparing for 45 minutes;
+- a backup is restored.
+
+One download takes at most 1000 files, from the storage you are looking at.
+
+### Files a print is using
+
+A printer reads the running job from its own storage, so deleting that file ends the print. BamDude refuses to delete:
+
+- the file of the print in progress — running, paused or still being prepared — and the working copies the printer keeps of it in `cache`, on the card and in built-in storage alike;
+- the file of a print that BamDude is about to start.
+
+Other files are deleted as usual while a print runs. When several files are selected, each one is answered on its own: the files that stay are named with the reason and remain selected, and the rest are deleted.
+
+**Clear SD card** works only on a printer that is connected and idle with no print about to start. If a print starts while the card is being cleared, the clear stops and reports how many files it had removed.
+
+Nothing is deleted from a printer whose current state BamDude does not know — one that is disconnected or has stopped reporting. Wait for it to reconnect and try again.
 
 ### Sort + filter
 
@@ -383,12 +489,14 @@ When the printer reports it, used / free space appears in the modal header. It i
 
 ### What BamDude leaves on the printer after a print
 
-Set per printer, in its settings: **Clean up after print**. Printers added from now on have it **on**; printers you already have keep whatever they are set to today.
+Set per printer, in its settings: **Clean up after print**. A newly added printer has it **on**; a printer added before the setting existed keeps whatever it is set to.
 
 | | SD card | Built-in storage |
 |---|---|---|
 | **Clean up on** | The file BamDude sent is deleted, and so is the copy the printer made in `cache` | The copy the printer keeps is deleted |
 | **Clean up off** | The file is moved out of the card's root into `cache`, and the saved print-parameters file is rewritten to match | The file is left exactly where the printer put it |
+
+This clean-up never removes a file that a newer print is using, even when that print was started from the slicer or the printer's screen under the same name. It has two minutes; when they run out, the step in progress finishes and the rest is left on the printer.
 
 The move on the card is not tidiness — it is protection. A printer will re-start whatever is sitting in the **root** of its card after a power cut, so a finished job left there can print itself again unattended. Nothing auto-starts from built-in storage, so there is nothing to move it away from.
 
@@ -416,10 +524,11 @@ Wire any of these state changes to your notification channels:
 | Event | Fires when |
 |-------|------------|
 | **Printer offline** | MQTT connection drops past the offline threshold |
-| **Printer error** | New HMS entry, severity ≥ Error |
+| **Printer error** | A new HMS fault of severity Fatal or Serious — once per appearance, see [HMS notifications](#hms-notifications) |
 | **Print complete** | Job finishes (printed-percentage = 100) |
 | **Print failed** | Job ends with a non-success status |
 | **First layer complete** | First layer finishes (early-fail catch) |
+| **Pause coming up** | Shortly before a [pause added in the slicer](#next-pause) |
 
 Configure under **Settings → Notifications** — see [Notifications](notifications.md).
 

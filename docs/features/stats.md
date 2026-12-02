@@ -16,13 +16,13 @@ The header bar shows four lifetime counters:
 | **Prints completed** | `print_archives` rows with `status='completed'`. |
 | **Filament consumed** | Sum of `filament_used_grams` across all archives in range (not just completed), grouped by material/colour. Failed / cancelled prints contribute the filament **actually** extruded, not the full slicer estimate, so the total matches what inventory was deducted. |
 | **Print time** | Measured, not estimated: for each archive with both a start and an end timestamp it's the elapsed time between them, and only archives missing one falls back to the slicer's `print_time_seconds`. A print BamDude had to recover after a disconnect is credited with its *expected* duration rather than the whole offline gap — otherwise a weekend outage would add days of phantom print time. |
-| **Energy used** | Sum of `energy_kwh` (the per-print delta the dispatcher computed at completion) over completed archives that had a smart-plug bound at print start. Falls back to a ranged sum from `smart_plug_energy_snapshots` when individual-print captures are missing. |
+| **Energy** | Two pairs of tiles, always both. **Energy While Printing** / **Cost While Printing** — the sum of `energy_kwh` and `energy_cost` (the per-print figures recorded at completion) over the prints in range: what the jobs themselves drew. **Energy At The Plug** / **Cost At The Plug** — everything the smart plugs counted, idle included: the plugs' lifetime counters for all time, hourly snapshots for a date range. The gap between the pairs is what standing still costs. See [Energy → Two Energy Figures](energy.md#two-energy-figures-printing-and-at-the-plug). |
 
-Each KPI also shows the matching cost when `default_filament_cost` and `energy_cost_per_kwh` are configured under Settings → System.
+The cost figures use `default_filament_cost` and the electricity price, both set in **Settings → Printing → Cost Tracking**.
 
 ## :material-calendar-range: Time-range filter
 
-A range picker above the KPIs scopes everything below — last 7 days / last 30 / last quarter / custom range. The KPIs become the same metrics over the chosen range; the per-printer breakdown re-renders to match.
+A range picker above the KPIs scopes everything below — **Today**, **This Week**, **This Month**, **Last 7 Days**, **Last 30 Days**, **Last 90 Days**, **This Year**, **All Time** or a **Custom Range**. The presets follow your calendar day: **Today** is today in your time zone from its first minute, a week starts on Monday, and the last day of a range is included. The KPIs become the same metrics over the chosen range; the per-printer breakdown re-renders to match.
 
 ## :material-chart-line: Time-series charts
 
@@ -35,7 +35,7 @@ Hover any bar to see the breakdown for that day.
 
 ## :material-printer-3d-nozzle: Per-printer breakdown
 
-A table at the bottom rolls every printer's contribution: prints, filament, time, energy, cost. Click a row to drill into the archive list pre-filtered to that printer.
+**Prints by Printer** is a bar chart with one bar per printer and a switch for what the bar measures — **Weight** (filament), **Prints** or **Time** (print hours). Energy and cost are not broken down per printer — the energy tiles are farm-wide figures.
 
 **Defects by printer** — printed, defective and the rate per machine over the selected timeframe, worst rate first; completed prints only.
 
@@ -53,21 +53,21 @@ On each print:
 - At `print_complete` it reads the plug again, computes `current - energy_start_kwh`, and stores **the delta directly** in `print_archives.energy_kwh`. There is no separate `energy_end_kwh` column — the end reading is consumed during the subtraction and discarded.
 - The reads are restart-resilient — values come from a fresh DB session each time, never an in-memory dict, so a backend restart between start and complete doesn't break the capture.
 
-If a plug isn't bound, or the plug is offline at one of the two boundaries, `energy_kwh` stays null and that print is excluded from the energy KPI.
+If a plug isn't bound, or the plug is offline at one of the two boundaries, `energy_kwh` stays null and that print is left out of the printing figures.
 
-### Hourly snapshot fallback
+### Hourly snapshots
 
-Per-print capture relies on the plug being responsive at exactly the right two moments. To smooth over plug outages, BamDude also takes an **hourly snapshot** of every plug's cumulative kWh into `smart_plug_energy_snapshots`. For date-range "total energy" queries the stats page falls back to this table when individual-print fields are missing — `_sum_snapshot_deltas()` computes per-plug `max(0, last_in_range - baseline)` and sums across plugs.
+Independently of the prints, BamDude takes an **hourly snapshot** of every plug's cumulative kWh into `smart_plug_energy_snapshots`. They are what **Energy At The Plug** is read from for a date range: per plug `max(0, last_in_range - baseline)`, summed across plugs. They do not fill in a print whose own capture is missing.
 
-The snapshot table is bounded — old rows are pruned after a configurable retention window so it doesn't grow forever.
+Snapshots are kept: there is no retention setting for them and nothing prunes them, so a date range of any age can still be answered. The table grows by one row per plug per hour, plus one at each print start.
 
 ## :material-trophy: Records
 
 A **Records** panel picks out the extremes of the selected range: **Longest Print**, **Heaviest Print**, **Most Expensive**, **Busiest Day** and the current **Success Streak**.
 
-**Most Expensive counts the electricity, not just the filament.** It ranks prints on filament **plus** the power the print actually drew, and shows the split (`filament` / `power`) so the figure can be checked against the print's own page. A long print that ran a printer for ten hours no longer loses the podium to a short one on pricier filament while having cost more to run.
+**Most Expensive counts the electricity, not just the filament.** It ranks prints on filament **plus** the power the print actually drew **plus** the [printer wear](#printer-wear) charged to it, and shows the split (`filament` / `power` / `wear`) so the figure can be checked against the print's own page. A long print that ran a printer for ten hours does not lose the podium to a short one on pricier filament while having cost more to run.
 
-!!! info "A print with no smart plug is ranked on its filament, as before"
+!!! info "A print with no smart plug is ranked on its filament alone"
     Its power was never measured, and putting a made-up number on the podium would
     be worse than leaving it out. Prints measured at **zero** and prints **never
     measured** stay distinguishable.
@@ -79,24 +79,34 @@ A **Records** panel picks out the extremes of the selected range: **Longest Prin
 | Cost | Formula |
 |---|---|
 | **Per-print filament cost** | Sum of each tracked spool's share (`grams_from_spool × spool.cost / spool.weight`). Any grams **not** covered by an assigned spool are topped up at `default_filament_cost / 1000` per gram, **when a default is set**. So a multi-colour print with only some AMS slots mapped to inventory still reflects the whole print, not just the tracked slots. |
-| **Per-print energy cost** | `energy_kwh × energy_cost_per_kwh`. Zero when no plug capture (`energy_kwh IS NULL`). |
-| **Total** | Filament + energy. |
+| **Per-print energy cost** | The print's energy costed along the plug's counter, each step at the electricity price in effect then — not the whole print at one price. Zero when no plug capture (`energy_kwh IS NULL`). See [Energy → Cost Calculation](energy.md#cost-calculation). |
+| **Cost At The Plug** | What the plugs counted — for all time or for the selected range — costed the same way, along each plug's hourly snapshots. Changing the electricity price does not re-cost the past. |
+| **Per-print wear** | The print's measured duration × the printer's **Wear cost per printing hour**, stamped when the print ends. Empty when the printer has no rate or the duration was not measured. See [Printer wear](#printer-wear). |
+| **Total** | Filament + energy + wear. |
 
 !!! warning "A rate you have not set is no rate"
     With no `default_filament_cost` configured, untracked filament is **not**
     costed — a print with no rate carries **no cost** at all, rather than a cost of
     zero, which reads as free.
 
-    BamDude used to quietly assume **25 per kg** here, in the initial archive
-    estimate, in the cost recalculation and in project print plans — pricing prints
-    with a number nobody had entered, and disagreeing with itself between paths, so
-    one print could carry two different totals depending on which wrote last.
+    The same rule holds in the initial archive estimate, in the cost
+    recalculation and in project print plans — no path prices a print with a
+    number nobody entered, so one print never carries two different totals.
 
     Nothing changes if you *have* set a price: a spool's own cost per kg still wins
     over the default, and the default still covers filament from spools that are
     not in your inventory.
 
 These feed the per-archive cost line in the archive detail card and the project / print-plan totals.
+
+### Printer wear
+
+A printer can carry an hourly rate for its own wear — nozzles, belts, the machine paying itself off. Set it in the printer's settings (**Edit Printer** → **Wear cost per printing hour**); an empty field or `0` turns it off for that printer.
+
+- **Which prints get a figure.** Every print that ends on a printer with a rate — completed, failed or cancelled — is charged for the time it actually ran: the measured time from its start to its end, at the rate the printer had at that moment.
+- **Which do not.** A print whose duration was not measured gets no figure, rather than a guessed one: a print closed after a restart of BamDude or closed by an operator, and a print BamDude joined when it was already running. A printer without a rate charges nothing.
+- **A changed rate applies to new prints only.** The figure is stored with the print when it ends. Changing or clearing the rate later does not touch prints that have already ended, and prints that ended before a rate was set are not charged afterwards.
+- **Where it shows.** On the archive card, next to the print's other costs (the tooltip names the rate); on this page as the **Printer Wear** tile, shown when the selected period has any wear charged, and as `wear` in the **Most Expensive** split; and in an order's cost in the [Workshop](projects.md#the-figures), as its own `wear` component — so the order's margin counts it too.
 
 ## :material-database-export: Exporting
 
@@ -111,7 +121,7 @@ The Maintenance page has a similar Excel export for service intervals — see [M
 | **CSV** | Spreadsheets, ad-hoc analysis, scripts | One row per archive: printer, file, status, start time, duration, filament grams, filament details, energy kWh, costs |
 | **Excel** | Reports with formatting, sharing with non-technical stakeholders | Same columns as CSV plus formatting, frozen header, per-column types |
 
-Both exports respect the **currently active filters** — date range, printer-selection chips, per-user filter. Reset filters first to export the full dataset.
+Both exports respect the **currently active filters** — date range and per-user filter. Reset filters first to export the full dataset.
 
 ---
 
@@ -119,35 +129,32 @@ Both exports respect the **currently active filters** — date range, printer-se
 
 The Stats page is a customisable grid of widgets, not a fixed report. You can:
 
-- **Drag** any widget by its header to reorder
-- **Resize** via the corner handle — cycles through Small → Medium → Large → Full Width
-- **Hide** widgets you don't need with the eye icon — restore them from the **Hidden** menu in the dashboard header
-- **Reset to default** — the header has a button that restores the original layout
+- **Drag** any widget by the handle in its header to reorder
+- **Resize** with the size button in the header — it cycles through a quarter, a half and the full width
+- **Hide** widgets you don't need — the **N Hidden** button in the page header lists them and brings them back
+- **Reset Layout** — the button in the page header restores the original arrangement
 
-Layout is **persisted per-user** in the backend, so the same login on a different device sees the same arrangement.
+The layout is kept **in the browser**: another browser or device starts from the default arrangement.
 
 ### Available widgets
 
 | Widget | What it shows |
 |---|---|
-| **Print Success Rate** | Donut gauge with a completed / failed / **Cancelled** split. Per-printer filterable. See the note below on how cancelled prints are counted. |
-| **Filament by Type** | Pie chart of material distribution (PLA / PETG / ABS / ...). Click segments to filter. |
-| **Print Activity Calendar** | GitHub-style heatmap, daily print count, click any day to drill into that day's archives. |
-| **Print Duration Distribution** | Bucket bar chart: `<30m`, `30m–1h`, `1–2h`, `2–4h`, `4–8h`, `8–12h`, `12–24h`, `24h+`. Surfaces your typical print length. |
-| **Time Accuracy** | Predicted-vs-actual print times. Per-printer averages and trend — answers "is calibration drifting?" Prints that BamDude had to recover after a disconnect are excluded: their end time is reconstructed from the estimate, so they'd score a perfect 100% nobody measured. |
-| **Printer Utilization** | Hours of active printing per printer; idle-time percentage. |
-| **Recent Activity** | Feed of the last 10 completed prints; click to open the archive card. |
-| **Quick Stats** | KPI tiles (prints, filament, time, cost, energy) for the active range. |
+| **Quick Stats** | Four tiles for the active range: **Total Prints**, **Print Time**, **Filament Used**, **Filament Cost**. |
+| **Energy** | The four energy tiles — **Energy While Printing**, **Energy At The Plug**, **Cost While Printing**, **Cost At The Plug** — and **Printer Wear** when any wear was charged in the range. |
+| **Success Rate** | A ring gauge with the **Successful**, **Failed** and **Cancelled** counts beside it, and dispatch errors on their own line. At half width or wider it also lists the prints per printer. See the note below on how cancelled prints are counted. |
+| **Time Accuracy** | A gauge of how close actual print times were to the estimates (100 % is a perfect estimate), with the per-printer averages at half width or wider. Prints that BamDude had to recover after a disconnect are excluded: their end time is reconstructed from the estimate, so they'd score a perfect 100% nobody measured. |
+| **Failure Analysis** | The failure rate for the range and the top failure reasons — see [Failure Analysis](failure-analysis.md). |
+| **Print Activity** | A calendar heatmap of prints per day; for a range of a week or less, an hour-by-hour heatmap instead. |
+| **Records** | The extremes of the range — see [Records](#records). |
+| **Printer Stats** | **Prints by Printer** (a bar per printer, switchable between **Weight**, **Prints** and **Time**), **Print Duration**, **Print Habits**, **Print Time of Day** and **Defects by Printer**. |
+| **Filament Trends** | **Usage Over Time**, **By Material** and **Color Distribution**, with the [By material number](#by-material-number) table below them. |
 
-### Printer Selection
+### By material number {#by-material-number}
 
-Multi-select chips above the widgets scope the **entire dashboard** to a subset of printers:
+The **Filament Trends** widget ends with a **By material number** table: the filament drawn from the spools that carry each [material number](inventory.md#material-number) in the selected range, and what it cost. Its columns are **Material number**, **Spools** (how many different spools were printed from), **Consumed** and **Cost**; the heaviest consumer is listed first.
 
-- Click a chip to toggle that printer on/off
-- All widgets re-render against the filtered set immediately
-- The export button respects the same filter
-
-Useful for "show me just my MakerSpace's row of A1s" or "compare X1C-A vs X1C-B side by side".
+The table is read from the built-in inventory's usage records, so it counts prints only — AMS weight corrections and runout close-outs are left out — and spools without a material number are not listed. It appears once at least one numbered spool was printed from in the range, and stays empty in Spoolman mode.
 
 ### Cancelled prints have their own bucket
 
@@ -176,9 +183,9 @@ When you hold the `stats:filter_by_user` permission (Administrators only by defa
 
 ### Energy "warming-up" indicator
 
-In **Total Consumption** energy mode, date-range energy is computed from hourly snapshots of each smart plug's lifetime counter (see [Smart Plugs](smart-plugs.md)). On a brand-new install — or shortly after upgrading — the first snapshot before your selected range may not exist yet. The Energy Used / Energy Cost tiles show a small yellow warning icon with a tooltip explaining the situation.
+For a date range, the plug figures are computed from hourly snapshots of each smart plug's lifetime counter (see [Smart Plugs](smart-plugs.md)). On a brand-new install, or for a plug added after the range began, a snapshot from before your selected range may not exist yet. The **Energy At The Plug** and **Cost At The Plug** tiles then show a small yellow warning icon with a tooltip explaining the situation. The printing pair is not affected.
 
-After ~1 hour of runtime the indicator disappears for any range that starts after the first snapshot. The KPI value during the warming-up window is computed against `0` baseline, which over-counts by whatever the plug was at install time — wait the hour before reading the number.
+The indicator disappears for any range that starts after every plug's first snapshot. While it shows, a plug without a baseline is measured from its earliest snapshot, so the figure leaves out the beginning of the range and may undercount.
 
 ---
 
@@ -186,17 +193,33 @@ After ~1 hour of runtime the indicator disappears for any range that starts afte
 
 Cost tiles only show numbers when the underlying inputs are configured.
 
-1. **Settings → System** — set **Currency** (`USD`, `EUR`, `UAH`, etc.) and **`energy_cost_per_kwh`**
+1. **Settings → Printing → Cost Tracking** — set **Currency** (`USD`, `EUR`, `UAH`, etc.) and the electricity price: a fixed **Electricity cost per kWh** (`energy_cost_per_kwh`), or a Home Assistant sensor as the **Electricity price source** — see [Energy → Cost Calculation](energy.md#cost-calculation)
 2. **Settings → Filaments / Spoolman** — set per-spool `cost` + `weight` (or a global `default_filament_cost` per kg)
-3. Stats picks up the rates immediately; new prints store them on the archive at completion time
+3. Optionally, a **Wear cost per printing hour** on each printer — see [Printer wear](#printer-wear)
+4. New prints store their costs on the archive at completion time. A changed electricity price applies to energy used from that moment on; energy used earlier keeps the price of its own time
 
 ### Recalculate Costs
 
-Existing archives keep the prices that were active when they completed — historical data isn't auto-rewritten when you bump rates. To bring everything up to current pricing:
+Existing archives keep the prices that were active when they completed — historical data isn't auto-rewritten when you bump rates. **Recalculate Costs** rebuilds every print's filament cost from its recorded usage:
 
 1. Click **Recalculate Costs** in the dashboard header
-2. Every archive's filament + energy costs are recomputed against current spool / config rates
+2. Every archive's filament cost is summed again from its usage records. The prices recorded with those records are kept; filament no spool covered — or recorded without a price — is priced at today's default rate
 3. The dashboard re-renders against the new totals
+
+To change what past prints cost because a spool's price was wrong, use **Re-price usage** below.
+
+### Re-price usage {#re-price-usage}
+
+A print keeps the cost it was booked with. When a spool's price was entered wrong — 200 per kg typed for 20 — every print from that spool carries the wrong cost, and recalculating does not fix it, because the recorded prices are kept. **Re-price usage** in the dashboard header is the correction for that case:
+
+1. Correct the spool's **Cost per kg** in the [inventory](inventory.md#cost-tracking).
+2. Click **Re-price usage**. In the **Re-price recorded usage** dialog choose a **Spool number**, a period (**From** / **To**), or both. Leaving the spool number empty takes every spool in the period; a period needs both its first and its last day.
+3. Click **Preview**. Nothing is written yet: the dialog shows how many usage records would change, how many prints would get a new cost, how many orders would move, and the filament cost of the selection before and after.
+4. Click **Re-price** to apply. The button stays unavailable until a preview has been made and has something to change.
+
+The recorded usage in the selection is priced again at each spool's current price, and each print's cost moves by exactly the difference — another spool's share of the same print stays as it was recorded. Filament weights and energy are never touched. Usage records whose spool has been deleted keep their cost.
+
+Re-pricing needs the same permission as **Recalculate Costs** (`archives:update_all`) and works with the built-in inventory only; it is not available in Spoolman mode.
 
 !!! info "Reprint cost behaviour"
     Reprints are **additive** — a reprint cost adds to the original archive's total instead of overwriting it, so the per-archive total reflects the cumulative spend across every run of that file. This means stats numbers track real money spent, not "what the original print would cost at today's rate."
@@ -221,6 +244,7 @@ Everything this page reads lives under `/api/v1/statistics/`:
 | `GET /statistics/aggregate` | The time series, breakdowns and records the charts and the archive calendar fold |
 | `GET /statistics/failures` | Failure analysis — see [Failure analysis](failure-analysis.md) |
 | `GET /statistics/export` | The failure-analysis summary as CSV, or `?format=xlsx` — see [Export](export.md) |
-| `POST /statistics/recalculate-costs` | Recalculate every archive's filament cost at current prices |
+| `POST /statistics/recalculate-costs` | Rebuild every archive's filament cost from its recorded usage |
+| `POST /statistics/reprice-usage` | Re-price the recorded usage of one spool and / or one period at the spools' current prices; a preview unless asked to apply |
 
-Earlier releases answered under `/api/v1/archives/…` (`/archives/stats`, `/archives/aggregate`, `/archives/analysis/failures`, `/archives/stats/export`, `/archives/recalculate-costs`). Those paths are gone, not redirected. `/api/v1/statistics/reports` is reserved for the reports that will be built here.
+These endpoints are not served under `/api/v1/archives/…`: `/archives/stats`, `/archives/aggregate`, `/archives/analysis/failures`, `/archives/stats/export` and `/archives/recalculate-costs` do not exist and are not redirected. `/api/v1/statistics/reports` is reserved for the reports that will be built here.

@@ -50,9 +50,19 @@ A line is **`product × quantity`**, plus three optional fields:
 
 Lines are ordered, and the order matters: it decides which line gets a shared plate's parts first (see [Which order a print belongs to](#which-order-a-print-belongs-to)).
 
+### Saved parts
+
+When you add a line, BamDude records the parts and their quantities for that line. Later catalog edits apply to new lines. Lines that already existed when BamDude was upgraded show **Captured during upgrade** and retain the parts visible at that time.
+
+To add a part to an active order, open the line menu and choose **Add part to line…**. The picker opens with parts for the saved variant. Select **All product parts** to include parts from other variants. Check the quantity and total before confirming. If only the order quantity changes, your entered quantity per unit stays in the dialog. Review the new total before confirming. If the selected part leaves the catalog, choose its replacement explicitly and check its suggested quantity. The dialog shows the saved variant used to select the available parts. It shows how adding the part affects any reservations you can view, including the name and quantity of each printed part that will be released. Adding a purchased part keeps individually reserved printed parts. If the reservation impact changes during review, check the refreshed values before confirming again. Reopen a closed order before changing its parts.
+
+Use the part configuration to edit saved quantities, including for parts removed from the catalog. Other saved parts keep their quantities and descriptions. A parts-only line must retain at least one part. When you change the variant, BamDude carries over manual additions and applies the quantities you enter. Review and confirm the proposed changes before saving a variant change or removing a part that has left the catalog. If the order or catalog changes during review, the editor refreshes the proposal and asks you to confirm again. A replacement catalog part starts with its own quantity.
+
+Finished stock tracks each physical kit separately. If two units have the same variant and different parts, the order can reserve the unit with the matching kit.
+
 ### Statuses and closing
 
-An order is `active`, `completed` or `cancelled`, and **only you close it**. When every line is covered by printed kits or kits allocated from stock, the page raises an *All lines are covered — close the order?* banner and stops there. A completed order can be reopened; a cancelled one keeps its whole history and is excluded from a customer's "done".
+An order is `active`, `completed` or `cancelled`, and **only you close it**. When every line is covered by printed kits or kits allocated from stock, the page raises an *All lines are covered — close the order?* banner and stops there. A completed or cancelled order must be reopened before you can change its saved parts. A cancelled order keeps its whole history and is excluded from a customer's "done".
 
 !!! tip "Pickers offer open orders"
     Anywhere an order is picked — the print dialog, the archive editor, the bulk archive action — the list is the **active** orders plus whatever is already bound, so an existing link is never hidden and never silently cleared by saving a dialog.
@@ -69,8 +79,8 @@ The strip above the lines is computed by the server on every read; the browser n
 | **Covered** | Printed kits plus kits allocated from stock, capped separately on every line before the order is added up. This is the bar's numerator and the quantity left to make is derived from it. An overprint of one product cannot cover another product's shortage. |
 | **Can assemble** | The covered printed kits, limited by the purchased parts actually acquired. This does not mean the order was shipped or closed. |
 | **Left to cover** | What is still to be made after prints *and* kits from stock, summed from the deficits of individual lines. |
-| **Print time · Filament · Cost · Defective** | Summed over the order's prints. Time is the measured duration where one was recorded, else the slicer's estimate; filament is summed as it stands, including prints that never finished. |
-| **Margin** | Price minus cost, shown when a price is set. |
+| **Print time · Filament · Cost · Defective** | Summed over the order's prints. Time is the measured duration where one was recorded, else the slicer's estimate; filament is summed as it stands, including prints that never finished. **Cost** names its components: `filament`, `electricity` — each print's energy at the [electricity price of its own time](energy.md#cost-calculation) — and `wear`, the [printer wear](stats.md#printer-wear) charged to the order's prints, shown when any of them carries a figure. |
+| **Margin** | Price minus cost, shown when a price is set. The cost here includes printer wear. |
 | **Other prints** | How many prints belong to the order but to none of its lines. |
 
 Each line expands into a row per printed part:
@@ -121,11 +131,11 @@ To file many prints at once, select them on the [Archives](archiving.md) page an
 
 ## :material-package-variant: Products
 
-A product is a **catalog entity** reused across orders. The product *is* the template — separate project templates no longer exist.
+A product is a **catalog entity** reused across orders. The product *is* the template — there are no separate project templates.
 
 A product can have a SKU, version and category. It stays a **draft** until marked **ready to print**, which requires a part and a printable plate; if those disappear later, it is shown as incomplete. Variant groups let one product describe choices such as straight or angled parts. Each order line stores its chosen options and part counts, so changing the product's default later does not rewrite an existing order. A line may also request selected parts without ordering a whole kit.
 
-The catalog carries an **In catalog** flag. A product outside it is not offered when adding an order line, unless the line already points at it; a catalog grows forever, and without the flag the product picker would become the pain the project picker used to be.
+The catalog carries an **In catalog** flag. A product outside it is not offered when adding an order line, unless the line already points at it; a catalog grows forever, and without the flag the product picker would become a pain.
 
 | Action | What it does |
 |---|---|
@@ -150,9 +160,6 @@ Purchased parts are tracked **per order**, not per product: the order's procurem
 Parts belong to a product, not to a global catalog: the same bracket in two products is two rows with two independent quantities. Within a product, merging one part into another moves its aliases across and the historical prints resolve to the survivor through the union — nothing is rewritten. Removing an alias makes that name its own part again on the next sync; renaming changes only the name.
 
 ### Additional printed parts
-
-!!! info "After 0.7.0"
-    Saved extra percentages are available in the current development branch after 0.7.0. They are not in the `0.7.0` release image.
 
 In a printed part's editor, set an **additional percentage** to include spare parts in new order lines. For ten products containing three A parts each, 10% adds three A parts: the plan needs 33 A parts in total. The extra quantity rounds up once for the whole order line. Purchased parts and lines ordered in **parts mode** do not receive implicit extras.
 
@@ -189,9 +196,6 @@ The product page also reports **Printed for orders** — units of this product m
 
 ### Part pictures
 
-!!! info "After 0.7.0"
-    Part pictures are available in the current development branch after 0.7.0. They are not in the `0.7.0` release image.
-
 Every printed part gets its **own picture**, rendered by the server in the background from the sliced G-code of the plates that give it, in that part's filament colours. Nothing is rendered in the browser. While its plate waits in the queue the part shows **being prepared**. When the G-code cannot tell the part apart — several objects on a plate sliced without object labels, say — the picture is cut out of the plate's own top view by the part's mask from the 3MF.
 
 The **Picture** section of a part's editor decides what is shown:
@@ -210,7 +214,7 @@ A finished render, a new or removed photo or another picture chosen in the edito
 
 **Export** carries each part's choice and photo; **import** restores them, re-pinning an instance to the imported file. Rendered pictures are a cache under `DATA_DIR/part-renders`, deliberately left out of backups: after a restore they are rendered again.
 
-On a machine with no official Node.js build — 32-bit ARM, for example — parts get only the fallback picture a 3MF can give, and a raw `.gcode` gets none. The System page says so; see [Part thumbnail worker](../reference/troubleshooting.md#part-thumbnail-worker).
+On a machine with no official Node.js build — 32-bit ARM, for example — parts get only the fallback picture a 3MF can give, and a raw `.gcode` gets none. The **Information** page says so; see [Part thumbnail worker](../reference/troubleshooting.md#part-thumbnail-worker).
 
 ### Export and import
 
@@ -235,7 +239,7 @@ Under the lines, each line carries a plan: the plates that would cover what it s
 A plan that stops at its safety limit says so, instead of looking exactly like a finished one.
 
 !!! warning "The plan sees capacity; dispatch still decides readiness"
-    A read-only farm snapshot supplies active, unpaused, AutoQueue-eligible lanes and their current work. An offline printer is not discarded merely for being offline; archived, maintenance, paused and AutoQueue-disabled printers receive no new planned work. Filament, live connectivity and every final queue gate remain dispatch-time checks. If no usable lane matches the only recipe, BamDude keeps that recipe visible so the forecast can say why it cannot run yet. See [Auto-Queue → Routing is not dispatching](auto-queue.md#routing-is-not-dispatching).
+    A read-only farm snapshot supplies active, unpaused, AutoQueue-eligible lanes and their current work. An offline printer is not discarded merely for being offline; archived, maintenance and AutoQueue-disabled printers receive no new planned work. Paused queues are excluded by default; an order can explicitly include them as described below. Filament, live connectivity and every final queue gate remain dispatch-time checks. If no usable lane matches the only recipe, BamDude keeps that recipe visible so the forecast can say why it cannot run yet. See [Auto-Queue → Routing is not dispatching](auto-queue.md#routing-is-not-dispatching).
 
 A closed order plans nothing, and the block says so rather than disappearing — a section that is simply absent reads as "this order has nothing to print", which is the one thing a failed or closed plan must not say.
 
@@ -246,6 +250,9 @@ A closed order plans nothing, and the block says so rather than disappearing —
 Saving restrictions keeps existing jobs and files. New planning and assignments use the selection, and a pending job already on an excluded printer waits rather than starting there. Work already claimed for dispatch continues normally.
 
 To move the remaining work, review the proposed replacement first. It lists the replaceable jobs from AutoQueue and printer queues, preserves started and protected work, and shows the new draft. Applying removes only the reviewed replaceable jobs and replaces the working draft; it does not send that draft to print. Review it, then use **Whole plan to queue**. This action requires permission to read and delete all queue jobs as well as edit the order. Orders with restrictions are excluded from automatic cross-model rebalancing; use this reviewed replan instead.
+
+!!! info "Paused printers in the plan"
+    **Include paused printers in the print plan** in the same card is off by default. Enable it to plan for eligible printers after their queues resume, including the work already waiting on them. Rebuild an existing draft to apply the choice. Maintenance, queue errors and AutoQueue opt-outs still exclude printers. The completion forecast uses the actual queue state; this setting neither resumes queues nor starts prints.
 
 ### Shared working draft and saved comparison
 
@@ -288,13 +295,13 @@ Each row therefore carries a **File** switch listing the other candidate plates 
 
 - **To printer…** on such a row asks which machine first, then opens the usual print dialog already holding the file that machine was sliced for, with the printer pinned. A printer in maintenance mode is not offered; an archived one never appears.
 - **Split across files** lets you divide one row's count manually. The auto-queue routes each item by the model its file names. The numbers must add up to the row's count, or that row and the whole plan refuse to be sent rather than quietly sending the wrong number.
-- A file a row already offers this way is no longer listed under **Add a plate…**, where it would put the same work on screen twice.
+- A file a row already offers this way is not listed under **Add a plate…**, where it would put the same work on screen twice.
 
 For orders without printer restrictions, **Rebalance across printer models** (Settings → Printing → Auto-Queue Routing) makes the split a starting point: still-pending copies can later move to a free printer of another model that can print them — see [Rebalancing across printer models](auto-queue.md#rebalancing-across-printer-models).
 
 ### Quantities that fit whole plates
 
-**Adjust without surplus** in a line's plan proposes the nearest quantities the line's plates make exactly, without spare parts, given what the order already has. It searches for six seconds; *After 0.7.1*, **Extended search — up to 30 seconds** gives a large order more time, for that one calculation only. An unfinished search says so — *the calculation reached its limit* — and that does not mean no such quantity exists. Applying a proposal checks it again against the farm as it is then, more briefly than the search: if it can no longer be checked in time, or the farm or the order changed, the dialog drops it and asks you to calculate again.
+**Adjust without surplus** in a line's plan proposes the nearest quantities the line's plates make exactly, without spare parts, given what the order already has. It searches for six seconds; **Extended search — up to 30 seconds** gives a large order more time, for that one calculation only. An unfinished search says so — *the calculation reached its limit* — and that does not mean no such quantity exists. Applying a proposal checks it again against the farm as it is then, more briefly than the search: if it can no longer be checked in time, or the farm or the order changed, the dialog drops it and asks you to calculate again.
 
 ### Sending the plan to the queue
 
@@ -362,12 +369,11 @@ It is deliberately not automatic. A surplus is sometimes shipped with the order 
 
 A print that completes filed under **no** order is credited to stock automatically, good parts only — printed minus defective. The accounting then follows you if you change your mind: file that print under an order afterwards and the credit is taken back; take it back out and it returns. A reversal that would push a part below zero is refused, but the print is still filed — those parts were already spent, and refusing the filing would punish you for the books not balancing.
 
+Changing such a print's status by hand in the archive editor moves the shelf the same way: leaving **Completed** takes the print's parts back, and entering it counts the good ones in; the stock journal notes that the print's status was changed by hand. If those parts were already used, the status still changes and the editor says the stock needs correcting by hand on the product page.
+
 Prints from before this existed are **not** swept up: a farm with years of history would grow a shelf nobody has ever seen. The archive editor offers **Count into stock** for a print that **finished successfully** and belongs to no order, one at a time, when you say so — a failed or cancelled print made nothing there is anything to count.
 
 ### Taking individual parts from stock
-
-!!! info "After 0.7.0"
-    Reserving incomplete kits by individual component is available after 0.7.0. The `0.7.0` release supports finished goods and complete stock kits; it does not implement the loose-component flow below.
 
 **Take from stock** can reserve incomplete kits as well as finished products and complete kits. If ten products need A×3 and B×1, taking A30 from stock leaves only B10 to print. When B10 is printed, the receipt uses the reserved A parts to complete the ten products.
 
@@ -380,6 +386,8 @@ A line for a product with something on its shelf offers **From stock** under the
 The request is trimmed to what is actually there at the moment you save, and you are told when it was: a neighbouring order may have taken the last two while the dialog was open.
 
 The reservation comes back on its own when the line is deleted, when its quantity drops below the reservation, when the order is cancelled, and when the order is deleted. Deleting an order does one thing more: its finished prints stop belonging anywhere, so they are credited back onto the shelf as order-less prints. Both movements are marked *the order was deleted* in the table.
+
+Deleting an order or one of its lines takes its waiting jobs out of the order; they stay in their queues. When one of those jobs is being added to another printer, started or changed at that very moment, the deletion answers *The selected jobs changed. Refresh the queue and try again.* and changes nothing.
 
 Three things it deliberately does **not** do:
 
@@ -397,7 +405,7 @@ Deleting a part removes its ledger; **merging** two parts moves the movements on
 
 ### The Stock section
 
-**Projects → Stock** opens on **Finished goods**. Each stock position represents one product configuration, with its location, minimum, on-hand, reserved and available quantities. The list marks positions below their minimum. Open a position to see its reservations, other configurations and the parts its kit needs. Receive finished units, take stock, reserve them or issue them to a customer. **Assemble** uses free printed parts and adds finished units in one recorded movement.
+**Projects → Stock** opens on **Finished goods**. Each stock position represents one physical kit of a product variant and shows its location, minimum, on-hand, reserved and available quantities. Positions with the same variant can hold different kits. An order can reserve only a kit that matches its saved parts. The list marks positions below their minimum. Open a position to see its reservations, other configurations and the parts its kit needs. Receive finished units, take stock, reserve them or issue them to a customer. **Assemble** uses free printed parts and adds finished units in one recorded movement.
 
 **Free parts** shows the balance of each part, active order reservations and how many kits each configuration could make. A part with zero units per kit remains visible as *Out of kit*. The **Journal** pages through movements in both ledgers, with filters for product and operation.
 
@@ -421,7 +429,7 @@ Calibrate the empty-plate detector for the actual camera and the plate's positio
 
 The order can adjust the image-difference threshold. It is not a probability of an empty plate, and raising it may miss a retained part. **Skip OpenCV plate check** is an explicit opt-out behind two warnings; jobs then display a red no-check badge, and BamDude cannot verify ejection. Camera errors never enable this option automatically.
 
-Mode and camera policy are copied into each new job. Later order edits do not change existing jobs; copies and repeats retain their saved policy. Details and the operator-supplied reference setup: [prepared-file auto-eject guide](https://github.com/kainpl/bamdude/blob/feature/v0.7.0-fixes/docs/order-auto-eject-mvp.md).
+Mode and camera policy are copied into each new job. Later order edits do not change existing jobs; copies and repeats retain their saved policy. Details and the operator-supplied reference setup: [prepared-file auto-eject guide](https://github.com/kainpl/bamdude/blob/main/docs/order-auto-eject-mvp.md).
 
 ## :material-shield-key: Permissions
 

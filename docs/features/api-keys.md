@@ -5,7 +5,16 @@ description: Service-account tokens for headless scripting, integrations, and we
 
 # API Keys
 
+!!! warning "Credential upgrade"
+    The upgrade retires **every legacy key**, including old `bb_` keys and keys without an owner. Sign in again, issue replacements for specific active owners, and update each integration. Retired secrets cannot be re-enabled. Follow the [authentication upgrade checklist](authentication.md) before updating.
+
+!!! info "Printer scope and administrator-only routes"
+    A deleted printer is removed from a key's allowed-printer list; an empty restricted list allows **no printers**, rather than becoming unrestricted. For an authorized key manager's PATCH, omitted `printer_ids` preserves the scope, `[]` permits none, and explicit `null` permits all printers. Administrator-only routes remain unavailable to API keys, including keys owned by administrators.
+
 For the optional MCP connection and its separate diagnostic preset, use the [AI assistant setup guide](../addons/ai-assistants/setup.md). Existing keys have MCP and MCP log access disabled; enabling either never increases the owner's permissions.
+
+!!! info "Slicer connector"
+    The server API for OrcaBamDude accepts uploads into the library and named submissions to a printer queue or Auto-Queue. Repeating the same operation after a lost response does not queue another copy. The key's owner, permissions and printer scope apply; restricted keys cannot use Auto-Queue. For an Auto-Queue submission the timelapse, bed levelling, flow calibration and first-layer inspection chosen in the plugin apply when the job is handed to a printer, ahead of the key owner's saved print profile; swap macros and G-code injection stay off, as for a printer target. Use a new operation when changing keys, since a new key does not inherit the previous key's submission journal. Client packaging and platform support are separate from this server API.
 
 API keys are the way you let a non-human caller talk to BamDude — Home Assistant, Node-RED, a CI script, your own dashboards. Each key is a long random `bd_…` token that satisfies the same permission gates as a human session, so a key that can read printers cannot suddenly start a print just because it asked nicely.
 
@@ -17,7 +26,7 @@ The auth stack is **always on** (see [Authentication](authentication.md)) — a 
 
 | Field | Value |
 |---|---|
-| **Prefix** | `bd_` (literal). Keys created before this change start with `bb_` — Bambuddy's prefix — and keep working unchanged |
+| **Prefix** | `bd_` (literal). The legacy `bb_` prefix is still recognized, but recognition does not exempt an old key from the retirement described above |
 | **Body** | 32 random bytes, base64-url-encoded — 43 chars |
 | **Full length** | 46 characters |
 | **At rest** | Hashed (`get_password_hash`); only the prefix + name are stored in clear |
@@ -44,7 +53,7 @@ prefix              random body
 | **Can queue** | Allow this key to add jobs to the print queue (`POST /queue`) |
 | **Can control printer** | Allow start / pause / stop / cancel commands |
 | **Can read status** | Allow live printer state, archive lists, statistics — the read surface |
-| **Manage Library** | Optional. Upload / rename / move / delete library files — **any owner**, not just the key creator's — plus notes and MakerWorld import (`can_manage_library`). Read-only library access stays under **Can read status** |
+| **Manage Library** | Optional. Upload / rename / move / delete library files — **any owner**, not just the key creator's — plus notes and MakerWorld and Manyfold import (`can_manage_library`). Read-only library access stays under **Can read status** |
 | **Manage Inventory** | Optional. Create / edit / delete spools, catalogue entries, and forecast settings (`can_manage_inventory`). Read-only inventory stays under **Can read status** |
 | **Manage Projects** | Optional. Every workshop write — orders, products, customers, stock — filing prints under orders, and reading customers' contacts (`can_manage_projects`). Reading orders, products and stock stays under **Can read status** |
 | **Manage Archives** | Optional. Create / edit / delete print archives (`can_manage_archives`) — **excluding** the destructive purge, which stays admin-only. Read-only archive access stays under **Can read status** |
@@ -56,10 +65,10 @@ prefix              random body
 The create response carries the full `key` field — **copy it before closing the dialog**. Subsequent reads of the row will only show the `bd_…` prefix.
 
 !!! info "Cloud / Legacy badges"
-    UI-created keys are stamped with the creating user's id, so a key shown with the **Cloud** badge can spend that user's Bambu Cloud token. Pre-0.4.3 keys imported from older installs are ownerless and surface a **Legacy** badge — they cannot be promoted to `Use Bambu Cloud` (the toggle is rejected at save time without an owner). Re-create such keys under your user account to enable cloud spend.
+    UI-created keys are stamped with the creating user's id, so a key shown with the **Cloud** badge can spend that user's Bambu Cloud token. Keys carried over from an old installation without an owner surface a **Legacy** badge — they cannot be promoted to `Use Bambu Cloud` (the toggle is rejected at save time without an owner). Re-create such keys under your user account to enable cloud spend.
 
 !!! tip "Principle of least privilege"
-    Don't blanket-tick every scope. A Home Assistant dashboard usually needs only `can_read_status`. A queue-poster from your slicer needs `can_queue` + `can_read_status` and *not* `can_control_printer`. A file-uploader integration can now get `can_manage_library` without `can_queue`. Separate keys per consumer make rotation painless and the audit trail readable.
+    Don't blanket-tick every scope. A Home Assistant dashboard usually needs only `can_read_status`. A queue-poster from your slicer needs `can_queue` + `can_read_status` and *not* `can_control_printer`. A file-uploader integration can get `can_manage_library` without `can_queue`. Separate keys per consumer make rotation painless and the audit trail readable.
 
 ---
 
@@ -84,27 +93,30 @@ Both reach the same code path. The `bd_` prefix on a `Bearer` token — or `bb_`
 
 Two layers gate every API-keyed call:
 
-1. **The endpoint's required permission** is checked. API keys bypass *user* permission checks (they have no group membership), but…
+1. **The endpoint's required permission** is checked. A key with an owner is limited by that active owner's permissions as well as the key's scopes.
 2. **The key's own flags** are evaluated:
     - `can_queue` — required for `POST /queue` and queue-mutation endpoints (+ archive reprint, which enqueues an existing archive)
     - `can_control_printer` — required for start / pause / stop / cancel (+ smart-plug control)
     - `can_read_status` — required for printer-state, archive, stats, monitoring reads (and read-only library / inventory / settings-language)
-    - `can_manage_library` — required for library upload / rename / move / delete + notes + MakerWorld import. A key rides the **all-ownership** variants (`library:update_all` / `library:delete_all`): API keys carry no per-row ownership identity, so a Manage-Library key can curate **any** file regardless of owner. Only `library:purge` (hard-delete past the trash window) stays admin-only
+    - `can_manage_library` — required for library upload / rename / move / delete + notes + MakerWorld and Manyfold import. A key rides the **all-ownership** variants (`library:update_all` / `library:delete_all`): API keys carry no per-row ownership identity, so a Manage-Library key can curate **any** file regardless of owner. Only `library:purge` (hard-delete past the trash window) stays admin-only
     - `can_manage_inventory` — required for spool / catalogue / forecast **writes** (read-only inventory stays under `can_read_status`)
     - `can_manage_projects` — required for every workshop write (orders, products, customers, stock), filing prints under orders and reading customers (reading orders, products and stock stays under `can_read_status`)
     - `can_manage_archives` — required for print-archive create / edit / delete. `archives:purge` — the destructive hard-delete that bypasses the recycle bin — **stays admin-only** and is never granted by this scope
     - `can_manage_maintenance` — required for logging maintenance, resetting counters, editing intervals, and managing the maintenance-type catalog (read-only maintenance stays under `can_read_status`)
     - `can_access_cloud` — required for cloud-token-backed endpoints (slicer presets, MakerWorld)
-    - `can_update_energy_cost` — required for `POST /settings/electricity-price` (the narrowly-scoped Home-Assistant dynamic-tariff endpoint — see [Energy → Tibber / Octopus / Dynamic Tariff Integration](energy.md#tibber-octopus-dynamic-tariff-integration)). Does NOT grant general `SETTINGS_UPDATE`.
-3. **`printer_ids` scope** narrows printer-bound calls. A key with `printer_ids = [3, 7]` returns 403 on `/printers/5/status` even if `can_read_status` is on.
+    - `can_update_energy_cost` — required for `POST /settings/electricity-price` (the narrowly-scoped Home-Assistant dynamic-tariff endpoint — see [Energy → Tibber / Octopus / Dynamic Tariff Integration](energy.md#tibber-octopus-dynamic-tariff-integration)). Does NOT grant general `SETTINGS_UPDATE`; ticked as **Update the electricity price** when the key is created; off by default.
+    - `can_print_labels` — required for direct-to-device label printing: what a BamDude Bridge on a desk authenticates with to fetch queued labels and report on them ([Labels](labels.md)). Reaches nothing else; off by default
+    - `can_access_mcp` / `can_read_mcp_logs` — the MCP connection for AI assistants, and its diagnostic logs ([AI assistants](../addons/ai-assistants/index.md)); off by default
+    - `can_send_notifications` — required for `POST /notifications/external-message`: the key's program sends the farm a message, always under the key's name and its owner, who also needs `notifications:update` ([Notifications → Messages from external apps](notifications.md#external-app-messages)); and for `PUT /external-links/badge`, the count the program shows on the sidebar link pointing at it ([External Links → A count on the link](external-links.md#external-link-badge)); off by default
+3. **`printer_ids` scope** narrows everything bound to a printer: the calls that name one, the lists, and the print history — archives, statistics, their files and videos. A key never reaches a printer its owner cannot: it reaches the printers on its list that its owner reaches ([Printer access](authentication.md#printer-access)). A key with `printer_ids = [3, 7]` returns 403 on `/printers/5/status` even if `can_read_status` is on.
 
 !!! warning "Strict scope confinement"
-    A key now reaches **only** the endpoints its granted scopes cover. Anything outside them — settings writes, user / group / API-key administration, resource deletion that no manage-scope covers (printer deletion, archive **purge**), and network discovery scans — is refused with `403`, even for an otherwise-valid, enabled key. Previously any valid key could reach almost every endpoint (start/stop prints, reorder the queue, reprint archives, delete another user's library files, read every resource) *regardless* of which scope checkboxes were ticked on it — upstream advisory **GHSA-r2qv-8222-hqg3** (CVSS 9.9 critical). The mapping is an allowlist: a permission with no scope entry is denied by default, so a newly-added admin endpoint is never silently reachable by a key.
+    A key reaches **only** the endpoints its granted scopes cover. Anything outside them — settings writes, user / group / API-key administration, resource deletion that no manage-scope covers (printer deletion, archive **purge**), and network discovery scans — is refused with `403`, even for an otherwise-valid, enabled key. The mapping is an allowlist: a permission with no scope entry is denied by default, so a newly-added admin endpoint is never silently reachable by a key.
 
 !!! info "Upgrade inheritance"
     The two library / inventory scopes — `can_manage_library` and `can_manage_inventory` — are backfilled from each key's existing **Manage Queue** (`can_queue`) setting on upgrade. A queue-enabled key keeps its prior upload + inventory-write workflow, while a hardened read-only key (`can_queue = false`) gains nothing. Adjust either scope afterwards with `PATCH /api-keys/{id}`.
 
-    The three newer scopes — `can_manage_projects`, `can_manage_archives`, and `can_manage_maintenance` — were previously **denied for every API key**, so existing keys keep them **off** on upgrade (no silent scope widening). Grant them per key under **Settings → API Keys** (or `PATCH /api-keys/{id}`) when you want a key to drive projects, archive curation, or maintenance logging.
+    The scopes `can_manage_projects`, `can_manage_archives`, and `can_manage_maintenance` are never granted implicitly — a key has them only when they are ticked on it (no silent scope widening). Grant them per key under **Settings → API Keys** (or `PATCH /api-keys/{id}`) when you want a key to drive projects, archive curation, or maintenance logging.
 
 The permissions that gate the **management** of the keys themselves (who can list / create / revoke) are normal user-group permissions:
 
@@ -249,7 +261,7 @@ After any of those, in-flight requests already past the validator finish (the va
     Some queue mutations also touch the library; a payload that uploads a file needs the separate **Manage Library** (`can_manage_library`) scope — it isn't covered by `can_queue`.
 
 ??? question "403 Forbidden writing library / inventory with a queue-enabled key"
-    Since strict-scope confinement, library writes need `can_manage_library` and inventory writes need `can_manage_inventory` — they're no longer implied by `can_queue`. On upgrade these were backfilled from `can_queue`, but a key edited to read-only, or created after the split, needs them ticked explicitly. `PATCH /api-keys/{id}` with the scope, then retry.
+    Library writes need `can_manage_library` and inventory writes need `can_manage_inventory` — `can_queue` does not imply them, so they have to be ticked on the key explicitly. `PATCH /api-keys/{id}` with the scope, then retry.
 
 ??? question "Key works for status but not for `/control/start`"
     `can_control_printer` is off. Toggle it on with `PATCH`, then retry — no need to recreate the key.

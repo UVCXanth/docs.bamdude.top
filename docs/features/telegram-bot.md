@@ -46,7 +46,7 @@ The Telegram bot provides:
 5. The bot starts polling automatically
 
 !!! note "Bot-level config is intentionally minimal (m045)"
-    The Telegram provider row only stores `name`, bot token, `enabled`, and the optional **daily-digest schedule** (`daily_digest_enabled` + `daily_digest_time`). Per-event opt-ins, quiet hours, and the per-chat digest opt-in all live on each `TelegramChat` — see **Per-Chat Notification Preferences** below. The 24 `on_*` event toggles and `quiet_hours_*` columns that the provider row shares with email / ntfy / pushover / discord / webhook / homeassistant / callmebot are normalised to dispatch-transparent values for telegram (`on_*=True`, `quiet_hours_enabled=False`) — they no longer drive any behaviour for the bot.
+    The Telegram provider row only stores `name`, bot token, `enabled`, and the optional **daily-digest schedule** (`daily_digest_enabled` + `daily_digest_time`). Per-event opt-ins, quiet hours, and the per-chat digest opt-in all live on each `TelegramChat` — see **Per-Chat Notification Preferences** below. The 24 `on_*` event toggles and `quiet_hours_*` columns that the provider row shares with email / ntfy / pushover / discord / webhook / homeassistant / callmebot are normalised to dispatch-transparent values for telegram (`on_*=True`, `quiet_hours_enabled=False`) — they do not drive any behaviour for the bot.
 
 ### Step 3: Authorize Your Chat
 
@@ -85,7 +85,7 @@ The bot uses inline keyboard buttons for navigation instead of text commands:
 - **Speed presets** -- Quick speed adjustment buttons
 - **Camera** -- Request a live snapshot
 - **Calibration** -- Start bed leveling, vibration compensation, etc.
-- **Queue** -- Paginated queue view with status indicators
+- **Queue** -- Paginated queue view with status indicators; **Up** / **Down** move a waiting job (with its batch) one place among the waiting jobs of the same printer's queue
 
 ---
 
@@ -118,6 +118,11 @@ A chat with view-only access gets a plain photo, and so does an idle printer.
     **Stop** ends the print and discards every part on the plate, and here it
     sits right under a picture you have just glanced at. It asks for
     confirmation -- in the bot generally, not only under the photo.
+
+A print stopped from the bot is recorded as stopped by a person, like one
+stopped from the printer card. It ends as cancelled, not failed: no *print
+failed* notification goes out, the printer's queue is paused rather than put in
+error, and the job's owner gets the *stopped* e-mail.
 
 ---
 
@@ -178,6 +183,8 @@ Start a print from your file library using an interactive flow:
 4. Choose target printer
 5. Confirm to print or add to queue
 
+Print now and both paths for adding to a printer's queue use the linked account's saved profile for the selected model. If that account has no profile for the model, BamDude uses the system profile. AutoQueue resolves the profile when it selects a printer.
+
 The flow uses aiogram's FSM (Finite State Machine) for multi-step interactions.
 
 ---
@@ -202,12 +209,21 @@ Notifications sent to Telegram include inline action buttons:
 
 | Notification | Actions |
 |-------------|---------|
-| **Print Complete** | Clear plate / Repeat print / Defects… |
+| **Print Complete** | Clear plate / Repeat print / Defects… / No defects |
+| **Result Not Checked** | Defects… / No defects |
 | **Print Failed** | Clear plate / Repeat print when a held run is known |
 | **Maintenance Due** | Mark done |
 | **Print Progress** | Pause / Stop |
 
 Every completion control is bound to the exact completed run shown on its card. An old button cannot clear or repeat a newer print on the same printer; open the current printer card if Telegram says the card is stale. **Defects…** names the printer, print and run in every prompt. It offers one message per part with buttons 0–5 (*other…* opens a reply-only number prompt); reply to that exact prompt so a late number cannot land on another print. Needs the plate-clear permission and the printer in the chat's scope.
+
+**No defects** marks the print's result as [checked](archiving.md#checking-a-prints-result) without recording anything else: the message gains a line *✅ Checked, no defects — name*, and the **Defects…** / **No defects** pair leaves it while the plate buttons stay. It is not a verdict — the defect count stays what it is — and it asks the same permission and scope as **Defects…**. Both buttons also come with the optional [Result Not Checked](notifications.md#result-not-checked) reminder.
+
+**Reactions answer too.** On a print-complete or reminder message, 👍 marks the print as checked, exactly like **No defects**, and the bot replies who confirmed; 👎 records nothing and opens the same prompt **Defects…** opens. Three things to know:
+
+- **In a group the bot must be an administrator** — Telegram delivers reactions in groups only to administrator bots. In a private chat nothing needs setting up.
+- **A reaction on a message sent before BamDude was last restarted does nothing.** The buttons on that message still work.
+- A reaction that does not apply — from a chat without the permission, an anonymous group administrator, or on any other message — is ignored without an answer.
 
 ---
 
@@ -241,15 +257,18 @@ preferences leak between chats — set them once per chat.
 
 ### Event filter
 
-Pick which of the 23 event types (`backend/app/models/telegram_chat.py::ALL_NOTIFY_EVENTS`) this chat should receive. After m045 this is the **sole** authority for telegram per-event filtering — the bot-level provider row no longer gates events. The defaults mirror what most operators care about:
+Pick which of the 42 event types (`backend/app/models/telegram_chat.py::ALL_NOTIFY_EVENTS`) this chat should receive. This is the **sole** authority for telegram per-event filtering — the bot-level provider row does not gate events. The defaults mirror what most operators care about:
 
 | Default events ON |
 |---|
-| `print_complete`, `print_failed`, `print_stopped`, `plate_not_empty`, `queue_job_waiting`, `queue_job_skipped`, `queue_job_failed` |
+| `print_complete`, `print_failed`, `print_stopped`, `print_paused`, `plate_not_empty`, `filament_deficit`, `queue_job_waiting`, `queue_job_skipped`, `queue_job_failed`, `printer_queue_completed`, `ams_drying_suspended`, `scheduled_drying_failed` |
 
-Everything else (`print_start`, `print_progress`, `printer_offline`,
-`maintenance_due`, AMS humidity/temperature, queue lifecycle, etc.) is
-opt-in. A workshop chat can subscribe only to `print_failed`; an admin
+Everything else (`print_start`, `print_progress`, `pause_coming_up` — the
+[heads-up before a slicer pause](notifications.md#pause-coming-up) —
+`print_outcome_unchecked` — the
+[reminder about an unchecked result](notifications.md#result-not-checked) —
+`printer_offline`, `maintenance_due`, AMS humidity/temperature, queue
+lifecycle, etc.) is opt-in. A workshop chat can subscribe only to `print_failed`; an admin
 chat can subscribe to everything.
 
 `should_notify(event_type)` runs on every notification: the chat must be
@@ -272,7 +291,10 @@ only from the chat's printers, and the bot itself lists, snapshots and
 commands only them (printer list, cameras, queue view, controls; a button
 from an old message aimed at an out-of-scope printer is refused). Events
 that name no printer (test messages, farm-wide news) still reach every
-chat. This replaced the old provider-level printer filter — for telegram
+chat — with two exceptions that go only to chats left on all printers: the
+**AutoQueue needs attention** summary and alerts of a room or storage
+sensor (see [Notifications → Per-Printer Filtering](notifications.md#per-printer-filtering)).
+This replaced the old provider-level printer filter — for telegram
 the provider binding is migrated onto existing chats and then cleared, like
 every other provider-level knob.
 
@@ -302,6 +324,11 @@ on the provider row's `daily_digest_time`. The chat-card surfaces a
 opt in, or an amber `digest off` badge when the chat opted in but the
 bot has digest disabled (the chat-side toggle is then a no-op until
 the bot is on).
+
+The digest is sent at its configured time even when the chat is inside
+its quiet hours. If sending fails, its events are kept for the next
+attempt and dropped after 48 hours; events carried over from an earlier
+day show their date.
 
 Two safety rails on the dispatch path:
 

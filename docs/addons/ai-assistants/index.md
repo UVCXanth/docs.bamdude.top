@@ -6,11 +6,23 @@ description: Connect your own AI client to the optional read-only BamDude MCP se
 # AI assistants
 
 !!! warning "Development preview"
-    This describes the MCP implementation under development after v0.7.2. It is not a claim that the published v0.7.2 has these controls. The base module, diagnostic readers and skill workflows have passed independent acceptance; release integration remains separate. The [support matrix](clients.md) separates package validation from a verified client connection.
+    The base module, diagnostic readers and skill workflows have passed independent acceptance. The [support matrix](clients.md) separates package validation from a verified client connection.
 
 BamDude supplies an optional **MCP server** at `/mcp`. Your assistant supplies the model and its account. The **client connector** handles the connection; the **skill** teaches the assistant how to use the available tools. Installing a skill does not connect a server or grant access.
 
 The base module provides two operations: read capabilities and read the usage guide. It also provides the same guide as a resource and a short prompt. Diagnostics add **farm overview, printer inspection, local-service health, print timelines, opt-in application logs, persisted energy evidence, recovery explanations and period summaries**. The assistant must read capabilities: permissions can hide tools.
+
+## Orders and production progress
+
+When capabilities advertise `orders_contract=1`, use `bamdude_search_orders` to find a literal order name or its code (`OR-0042`), then `bamdude_get_order_progress` for compact line quantities. Add `include_parts=true` for the per-part split. `bamdude_get_order_work` lists running claims and pending work for one order, or for the farm when `order_id` is omitted. Explicit order/line IDs identify the work; filenames never identify an order. Handed-off auto-queue rows are counted through the printer queue only.
+
+The existing order UI includes completed output minus registered defects even before outcome checking. MCP separates checked good awards, unchecked net awards, signed recount adjustments and stock receipts; these are not additive counters. Product units, parts-line quantities and physical pieces retain their own units. A recount is not a per-print QC verdict. Unchecked outcomes are warnings, not a new completion gate; the existing stock/issue rules decide whether an order can close. Missing history is marked as a coverage gap and unknown quantities remain null. Full-order summaries repeat across line pages and must not be summed.
+
+Search requires order-read permission. Progress additionally requires product-read, all-archive-read and stock-read rights and an unrestricted printer scope, so an order-wide allocation cannot expose hidden printers. Work requires order, printer, all-queue and all-archive read rights; restricted keys cannot see unassigned auto-queue rows. Capabilities hide unavailable tools and direct calls enforce the same checks. Existing API-key status-read scope and owner permissions apply; no queue or stock write permissions are needed.
+
+Readers use the existing Workshop calculations, signed cursors, timestamps, stable IDs and normal UI links. They do not reserve free stock, recalculate with writes, accept QC or change queues. A persisted running claim is not physical print proof: compare its item ID with fresh farm/printer diagnostics. Refresh the client's tool list or allowlist after upgrading. The dev endpoint can stay disabled; isolated fixture tests exercise MCP transport separately.
+
+A missing part-row history marks only the parts that its explicit filing or linked plate could affect as unknown; unrelated lines keep their known QC counts. Unresolved pooled work stays conservative. Whole-order coverage still reports the gap. A printer-scoped running-only query does not report omitted pending AutoQueue work. Progress shares one attribution with fulfilment per request, but each line page still loads and calculates the whole order: pagination limits the response size, not that computation.
 
 ## Period summaries
 

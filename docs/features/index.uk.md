@@ -74,6 +74,21 @@ MJPEG потокове відео та знімки з вбудованої ка
 Перегляд, завантаження та керування локальною бібліотекою файлів друку. Друк напряму або додавання до черги.
 </div>
 
+<div class="feature-card" markdown>
+### [:material-view-grid-plus: Зібрати проєкт](assemble-project.md)
+Щільна розкладка моделей STL, OBJ і STEP — дрібні деталі всередині більших — і готові проєктні 3MF одразу для кількох принтерів.
+</div>
+
+<div class="feature-card" markdown>
+### [:material-cube-send: Імпорт із MakerWorld](makerworld.md)
+Вставте посилання на модель MakerWorld, виберіть плиту — і 3MF опиниться у файловому менеджері з посиланням на свою сторінку.
+</div>
+
+<div class="feature-card" markdown>
+### [:material-bookshelf: Бібліотека Manyfold](manyfold.md)
+Перегляд і пошук у бібліотеці моделей Manyfold на власному сервері та імпорт її файлів до файлового менеджера.
+</div>
+
 </div>
 
 ---
@@ -104,7 +119,7 @@ G-code макроси, що активуються подіями друку, з
 
 <div class="feature-card" markdown>
 ### [:material-bell-ring: Сповіщення](notifications.uk.md)
-Десять каналів доставки — Telegram, Discord, Email, Pushover, ntfy, Bark, CallMeBot (WhatsApp), Signal CLI API, Home Assistant, власні webhook. Тихі години, щоденний digest і шаблони — кожному провайдеру свої.
+Дванадцять каналів доставки — Telegram, Discord, Email, Pushover, ntfy, Bark, Gotify, Notify!, CallMeBot (WhatsApp), Signal CLI API, Home Assistant, власні webhook. Тихі години, щоденний digest і шаблони — кожному провайдеру свої.
 </div>
 
 <div class="feature-card" markdown>
@@ -145,7 +160,7 @@ G-code макроси, що активуються подіями друку, з
 
 <div class="feature-card" markdown>
 ### [:material-lock: Автентифікація](authentication.uk.md)
-Завжди-увімкнена автентифікація з рольовим контролем доступу, 80+ гранульованими дозволами, MFA (TOTP / email OTP / backup-коди), OIDC SSO та LDAP.
+Завжди-увімкнена автентифікація з рольовим контролем доступу, 130+ гранульованими дозволами, MFA (TOTP / email OTP / backup-коди), OIDC SSO та LDAP.
 </div>
 
 <div class="feature-card" markdown>

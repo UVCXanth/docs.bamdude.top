@@ -96,13 +96,12 @@ are then started at a limited pace; an inactive view refreshes when opened.
    tail -f logs/bamdude.log
    ```
 
-!!! info "A dropped printer now recovers itself"
+!!! info "A dropped printer recovers itself"
     BamDude checks every minute for a printer that **was** working, has been silent
     for five minutes, and **whose port still answers** — and rebuilds the connection
-    itself rather than waiting for the network library to get around to it. One
-    report had a printer offline from 02:19 to 11:24 with the page open the whole
-    time; the old check only ever looked at connections that were still up but had
-    gone quiet, so a fully dropped one fell outside it.
+    itself rather than waiting for the network library to get around to it. The
+    check covers a fully dropped connection as well as one that is still up but
+    has gone quiet.
 
     A printer that is simply **switched off** is left alone, so powering the farm
     down overnight causes no churn and no log noise. A printer whose connection
@@ -120,16 +119,15 @@ are then started at a limited pace; an inactive view refreshes when opened.
 1. On the printer's screen, enable **Developer Mode** (LAN Mode / Developer options, depending on firmware).
 2. **Restart the printer.**
 
-BamDude now recognises the code, shows it with the same four-group form the printer's own screen displays, and carries that remedy. (Bambu's own advice for this code is to update Bambu Studio or Handy, which is no help for a print sent from BamDude.)
+BamDude recognises the code, shows it with the same four-group form the printer's own screen displays, and carries that remedy. (Bambu's own advice for this code is to update Bambu Studio or Handy, which is no help for a print sent from BamDude.)
 
-!!! note "What else changed with it"
+!!! note "What goes with it"
     - Queueing a print onto such a printer **stops on the first attempt and names
-      the cause**, instead of spending four and a half minutes and three uploads
-      before failing with an unrelated message about SD cards.
+      the cause**.
     - The Developer Mode check in the support bundle and printer diagnostics has a
       third answer, **undetermined**, rather than treating any reply that was not an
       outright refusal as a pass.
-    - A healthy printer is no longer told to go check its serial number in the
+    - A healthy printer is not told to go check its serial number in the
       moment right after it reconnects.
 
 ---
@@ -150,6 +148,15 @@ BamDude now recognises the code, shows it with the same four-group form the prin
 - Try lowering FPS
 - Use snapshot mode instead
 
+### No Signal or a Frozen Picture
+
+- A camera view reconnects by itself: a Cam Wall live tile shows **Reconnecting…** and then the picture again. After several attempts in a row without a picture it shows **No signal** — press **Retry**
+- The stream overlay in OBS shows **No signal** the same way and keeps trying on its own; a revoked or expired token is not retried
+- A stream that keeps repeating one frame is redialled by BamDude, so a picture that stays frozen points at the camera or the network — run **Diagnose** from the camera viewer
+- A snapshot that answers *busy — try again in a moment* means a live view of that camera is still starting; ask again
+
+See [Cameras reconnect by themselves](../features/camera.md#cameras-reconnect).
+
 ---
 
 ## :material-archive: Archiving Issues
@@ -158,8 +165,8 @@ BamDude now recognises the code, shows it with the same four-group form the prin
 
 1. **SD card inserted?** Required for file downloads
 2. **Developer Mode enabled?** Required for FTP access
-3. **Auto-archive enabled?** Check per-printer setting
-4. **Calibration prints** are automatically skipped
+3. **Every print is archived** — there is no per-printer switch to turn archiving off. A print whose file could not be fetched still has its archive row, without a 3MF — see [3MF Download Recovery](../features/archiving.md#3mf-download-recovery)
+4. **The printer's own built-in calibration** is not a print and is not archived. Test prints of the Filament Calibration wizard are archived, as calibration prints
 
 ---
 
@@ -171,6 +178,8 @@ BamDude now recognises the code, shows it with the same four-group form the prin
 2. **Plate cleared?** Check if "Clear Plate & Start Next" button is showing
 3. **Scheduled time?** Check if print has a future schedule
 4. **Queue Only mode?** Check for purple "Staged" badge
+5. **Printer switching on?** A row reading *Printer powering on* starts once the printer has connected; see [Smart plug automation](../features/print-queue.md#smart-plug-automation)
+6. **Last print failed?** Jobs set to **Only run if the previous print succeeded** wait; the printer card says so and offers **Acknowledge failure** — see [Only after a successful previous print](../features/print-queue.md#previous-success)
 
 ### A queued print is deferred again and again {#dispatch-stalled}
 
@@ -180,7 +189,7 @@ BamDude now recognises the code, shows it with the same four-group form the prin
 
 **What to do.**
 
-1. Open **System → Print state diagnostics**. A stalled start is shown with its job, how many times it was deferred and for how long, and a link to the row that holds the printer.
+1. Open **Information → Print state diagnostics**. A stalled start is shown with its job, how many times it was deferred and for how long, and a link to the row that holds the printer.
 2. If that row offers **Release the finished context**, preview it and confirm. Only that finished run leaves memory; the archive and accounting stay; nothing is sent to the printer; the queue is paused. If the row explains why there is no button (a swap still owed, a layer timelapse of that print still open, a start or completion still running, a printer whose state is not fresh, …), deal with that first or wait and **Check again**.
 3. Check the printer and the plate — the release is not a plate confirmation — then **Resume queue**. The waiting job starts the ordinary way.
 4. If heating was left requested by a refused start, the row says so; the pause does not turn heaters off.
@@ -189,7 +198,7 @@ If the result reads *not recorded*, look at the printer's recovery history befor
 
 ### Second printer waits a few seconds before starting
 
-Not a bug — but the diagnostic changed. Since `c485db1`, BamDude's dispatch runs **in parallel across printers**; only the brief DB-insert phase is wrapped in a startup-lock. The two printers really do receive their jobs simultaneously, and the dispatch toast shows two FTP progress bars side-by-side. The earlier "one job at a time across the whole farm" gate that landed in mid-0.4.1 was scrapped once the startup-lock was in. See [Per-Printer Queues → Dispatch behaviour](../features/print-queue.md#dispatch-behaviour) for the full description.
+Not a bug. BamDude's dispatch runs **in parallel across printers**; only the brief DB-insert phase is wrapped in a startup-lock. The two printers really do receive their jobs simultaneously, and the dispatch toast shows two FTP progress bars side-by-side. See [Per-Printer Queues → Dispatch behaviour](../features/print-queue.md#dispatch-behaviour) for the full description.
 
 ---
 
@@ -206,25 +215,15 @@ OrcaSlicer ships with both `Label objects` and `Exclude objects` **off** in the 
 3. Both must be ticked **before slicing**. Re-sending an old 3MF without these flags doesn't help -- re-slice with both on, re-upload, and the button lights up.
 
 The flags are stored in the source 3MF's `Metadata/project_settings.config`; BamDude extracts them on upload (and backfills existing files via migration `m022`).
-
-### Skip-objects button "dies" 5 minutes into a print (old behaviour)
-
-Fixed in 0.4.1, no action needed. Earlier versions periodically swapped the printer's MQTT client for a fresh instance every ~5 minutes, which wiped the in-memory `printable_objects` state. The button is now repopulated whenever the duplicate-guard branch of `on_print_start` re-fires, so it stays alive for the whole print. Restart-resilient as well -- printer-started fallback prints get the same treatment via `archive_download_retry`.
-
 ---
 
 ## :material-arrow-up-bold-circle: Upgrade-Time Hangs
 
-### "Server takes minutes to come up" on first boot after 0.4.1
+### "Server takes minutes to come up" on the first boot after an upgrade
 
 Migrations `m022` and `m023` both open every existing 3MF on disk to backfill metadata. `m022` extracts the `gcode_label_objects` / `exclude_object` flags; `m023` extracts the full per-plate breakdown that powers the per-plate gallery in File Manager. Roughly 50-200 ms per file each, and they run sequentially — an install with thousands of archives can spend several minutes inside the migration step before the API responds. Watch for `m022 library_files: progress`, `m022 print_archives: progress`, then the matching `m023` lines — if they're advancing in batches of 100, the migrations are healthy and just need to finish.
 
 Both are one-shot — subsequent boots skip them via the `_migrations` table.
-
-### Browser console floods with 401s after a long-idle tab
-
-Fixed in `dd1d9eb`, no action needed on 0.4.1+. Earlier versions waited for a 401 to fire `/auth/refresh` reactively; when a backgrounded tab returned with five React-Query keys all firing simultaneously, the network panel briefly logged 20–40 401s before the first refresh response unblocked them. The client now decodes the JWT `exp` claim, schedules a one-shot refresh ~60 s before expiry, and a near-expiry pre-flight check awaits the same coalesced refresh promise. Result: the access token is fresh by the time the visibility-sync invalidates queries, and no 401 leaves the browser. The reactive path stays as a fallback for binary / streaming endpoints.
-
 ---
 
 ## :material-docker: Docker Issues
@@ -344,11 +343,13 @@ Your browser renders it in **DevTools → Network → the request → Timing**, 
 
 ## :material-stethoscope: Self-service diagnostics
 
-BamDude can triage most setup problems for you. On the **System** page, the **Connection Diagnostic** section probes each printer (ports, LAN developer mode, Docker network mode, subnet, credentials) and the **System Health** section scans recent logs against the known-issue catalog below. The in-app bug reporter runs both when you open it, so a fixable problem is surfaced before you file a report. The "How to fix" links on each finding point at the matching section here.
+BamDude can triage most setup problems for you. On the **Information** page, the **Connection Diagnostic** section probes each printer (ports, LAN developer mode, Docker network mode, subnet, credentials) and the **System Health** section scans recent logs against the known-issue catalog below. The in-app bug reporter runs both when you open it, so a fixable problem is surfaced before you file a report. The "How to fix" links on each finding point at the matching section here.
+
+The network-mode step passes a container with host networking and one on a **macvlan** or **ipvlan (L2)** network, which sits on the LAN with its own address. **ipvlan in L3 mode** gets a warning — it passes no broadcast or multicast, so printer discovery and the Virtual Printer's discovery cannot work there; use macvlan or ipvlan L2. If the container's link kind cannot be read, the step reports the mode as unknown instead of assuming bridge.
 
 ### Wrong access code
 
-The printer rejected the file-transfer login. The access code is wrong, or it changed after Developer Mode was toggled. Re-copy the access code from the printer screen (LAN settings) and update it in the printer's settings in BamDude. Note that the serial number is case-sensitive — BamDude now uppercases it for you on save.
+The printer rejected the file-transfer login. The access code is wrong, or it changed after Developer Mode was toggled. Re-copy the access code from the printer screen (LAN settings) and update it in the printer's settings in BamDude. Note that the serial number is case-sensitive — BamDude uppercases it for you on save.
 
 ### FTPS port 990 blocked
 
@@ -361,6 +362,12 @@ The printer answered its secure file-transfer port (990) in plain text instead o
 Close other programs that browse or send files to this printer and try again. If it keeps happening with nothing else connected, restart the printer. Right after the error BamDude asks the printer once what it said and logs it (`Printer … answered port 990 in cleartext with: …`) — include that line when you report the problem.
 
 The **Connection Diagnostic** sees this state too: it completes a TLS handshake on port 990 (no login, so it works before a printer is added), and an open port that turns the handshake away is reported as a warning of its own rather than a green port. While it lasts, BamDude does not walk the card's directories for a missing 3MF — the connection those listings need is the one that was just refused; the archive's recovery triggers come back for the file.
+
+### Printer file-transfer sessions exhausted { #ftp-421 }
+
+If the printer reports `421 Too many connections`, BamDude records `FTP 421` in the upload error, including when the printer sends its refusal after receiving the file data. Close other applications using the printer's file service and give the sessions time to expire. If the refusal persists, restart the printer when it is safe to do so.
+
+After a refusal or a listing timeout, including during a check of the parent directory, automatic timelapse scans wait before trying the card again. You can still request a manual scan or file transfer during that wait. A successful manual scan clears the wait, and a supported internal catalogue remains available to automatic scans.
 
 ### FTPS TLS failure
 
@@ -382,7 +389,7 @@ On some models this check is **skipped** rather than failed: the P1P, P1S, A2L a
 
 ### Printer is publishing status
 
-The MQTT broker accepted the connection, but no status reports arrived from the printer. The broker accepts a connection even when the serial number is wrong or mis-cased — the printer's report topic is case-sensitive — so control looks connected while the slicer side shows empty AMS, no filaments, and no K-profiles. The diagnostic waits up to 10 seconds for the printer's first status report, showing a live elapsed-seconds counter so the wait doesn't look hung. If it fails, re-check the serial number for typos and case (BamDude now uppercases it on save) and confirm the printer is powered on and reachable.
+The MQTT broker accepted the connection, but no status reports arrived from the printer. The broker accepts a connection even when the serial number is wrong or mis-cased — the printer's report topic is case-sensitive — so control looks connected while the slicer side shows empty AMS, no filaments, and no K-profiles. The diagnostic waits up to 10 seconds for the printer's first status report, showing a live elapsed-seconds counter so the wait doesn't look hung. If it fails, re-check the serial number for typos and case (BamDude uppercases it on save) and confirm the printer is powered on and reachable.
 
 ### Database is locked
 
@@ -394,7 +401,7 @@ The SQLite database is hitting "database is locked" errors under load — common
 
 ### Camera and 3MF analysis workers
 
-**Worker unavailable?** Open **System** and read that
+**Worker unavailable?** Open **Information** and read that
 worker's reason separately from preview health. The camera worker starts with
 the application (a failed first attempt and cleanup may add up to about 40
 seconds before HTTP is ready), then retries process failures with bounded
@@ -413,13 +420,13 @@ local disk permissions and free space before restarting the service.
 
 ### Uploads and folder scans fail together
 
-Check **System → Library file worker**, **3MF analysis worker** and **Local preview service**. They share the bundled broker, so several unavailable panels can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
+Check **Information → Library file worker**, **3MF analysis worker** and **Local preview service**. They share the bundled broker, so several unavailable panels can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
 
-After 0.7.0, the bundled broker manager restores private permissions (`0700` on POSIX) on its own service directories before startup, including directories previously created with `0755`. It does not repair a wrong owner or a read-only mount. Update to a version containing the fix and restart normally; do not recursively change permissions on the entire data directory or remove ownership records to force startup.
+The bundled broker manager restores private permissions (`0700` on POSIX) on its own service directories before startup, including directories previously created with `0755`. It does not repair a wrong owner or a read-only mount. Update to a version containing the fix and restart normally; do not recursively change permissions on the entire data directory or remove ownership records to force startup.
 
 ### Local preview service {#local-preview-service}
 
-Open **System → Local preview service** to see whether it is available,
+Open **Information → Local preview service** to see whether it is available,
 starting, restarting or unavailable. The panel gives the reason, error type
 and runtime directory when unavailable, with a link to this guide. A worker
 restart/backoff is distinct from an unresolved broker or process ownership;
@@ -458,7 +465,7 @@ is retained too, but only counted at INFO level; it needs no immediate action.
 After a confirmed crash of the **current** service, BamDude cleans only that
 service's abandoned attempts before relaunch. If an owned cleanup fails, look
 for `staging_cleanup_failed` with its path and error in the server log; the
-System page does not show per-file cleanup failures. A persistent disk or
+**Information** page does not show per-file cleanup failures. A persistent disk or
 permission error may require fixing the cause and restarting. Once BamDude and
 all its workers are stopped, old temporary staging may be removed manually
 after verifying ownership. Existing library/archive thumbnails and archive
@@ -477,10 +484,7 @@ explicitly; interrupted preview attempts are not replayed after restart.
 
 ### Part thumbnail worker {#part-thumbnail-worker}
 
-!!! info "After 0.7.0"
-    The part thumbnail worker is in the current development branch after 0.7.0. It is not in the `0.7.0` release image.
-
-Open **System → Part thumbnail worker**. It renders the [part pictures](../features/projects.md#part-pictures) with a pinned Node.js runtime, through the same bundled broker as the preview service. The panel shows its state, the reason as a sentence with its code, the pinned Node.js version, the queue and the last attempt.
+Open **Information → Part thumbnail worker**. It renders the [part pictures](../features/projects.md#part-pictures) with a pinned Node.js runtime, through the same bundled broker as the preview service. The panel shows its state, the reason as a sentence with its code, the pinned Node.js version, the queue and the last attempt.
 
 **While it is down, nothing else stops.** Products, orders and stock keep working; parts show **being prepared** or the picture they already had; queued plates wait, and attempts that could not start are not counted as failures. When the worker is back, the queue carries on by itself.
 
@@ -502,15 +506,12 @@ Rendered pictures are kept in `DATA_DIR/part-renders`. It is a cache: it is deli
 
 ### STEP thumbnails {#step-thumbnails}
 
-!!! info "After 0.7.0"
-    STEP thumbnails are in the current development branch after 0.7.0. They are not in the `0.7.0` release image.
-
 A STEP thumbnail that ends with **the STEP component is not available on this server** (`cad_unavailable`) means the Open CASCADE component that makes [STEP thumbnails](../features/file-manager.md#step-thumbnails) is missing. The file is kept in the library; it just gets no picture.
 
 - **Docker on 32-bit ARM:** the image has no build of the component for this architecture. There is nothing to repair; everything else keeps working.
 - **A native install that declined it** — at the installer's question, or with `--yes` on a fresh install: from the install directory run `sudo install/step-preview.sh enable` (without `sudo` on macOS). BamDude may keep running; the next STEP thumbnail uses the component. On Arch Linux and openSUSE install libGL, libX11 and expat yourself first; the script installs the system libraries only on Debian/Ubuntu and Fedora/RHEL.
 
-`sudo install/step-preview.sh status` checks that the component really renders and says what to do if not — the System page's **STEP preview component** line shows *Installed*, never *works*. Both commands exit `0` when done (or when the component works), `1` on a failure, with its reason, and `3` when the component is not available for this machine or its Python.
+`sudo install/step-preview.sh status` checks that the component really renders and says what to do if not — the **Information** page's **STEP preview component** line shows *Installed*, never *works*. Both commands exit `0` when done (or when the component works), `1` on a failure, with its reason, and `3` when the component is not available for this machine or its Python.
 
 | Reason | What to do |
 |---|---|

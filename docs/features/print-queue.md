@@ -57,19 +57,21 @@ Two different things carry a status here, and they are easy to confuse. The **qu
 |-------|---------|
 | `idle` | Nothing is dispatched here; the scheduler may pick this queue's next item. |
 | `printing` | A print is running or imminent on this printer. This is the **authoritative busy marker** — the scheduler builds its "busy" set straight from these rows, which is what keeps the queue claimed across the whole post-print swap macro no matter what the live MQTT says. |
-| `paused` | Set automatically after a **cancel during dispatch**. Nothing failed — the operator aborted one item, so the rest of the queue waits instead of racing on. |
-| `error` | Set automatically after a dispatch **failure**. |
+| `paused` | Set automatically when a print or a start ended without a failure but in a way somebody should look at: a print that ended **cancelled** (stopped by a person — card, queue, Telegram, webhook — or aborted by the printer itself), a **cancel during dispatch**, a **Stop** on a queue job that was still being sent or heated, and, on a swap-mode printer, a plate swap that failed or could not run after the print. Some recoveries after a restart or reconnect leave it too (see *Repairing an old stuck queue row* below), and it can be set through the API. The rest of the queue waits instead of racing on. |
+| `error` | Set automatically after a **failed** dispatch or a failed print. When another print has already taken that printer by then (started from its screen or the slicer), the queue is paused (`is_paused`) instead, so the running print keeps its claim; that print's end does not lift the pause on its own. |
 
-`is_paused` is a **separate column, orthogonal to `status`** — the operator's own pause toggle. A queue can be `printing` and `is_paused` at the same time (a pause taken mid-print): the running job finishes normally, the next item simply doesn't dispatch until you resume. The scheduler skips a queue when **either** signal is set, which is why one **Resume** control clears both at once.
+`is_paused` is a **separate column, orthogonal to `status`** — the operator's own pause toggle (**Pause queue**). BamDude sets it too where a print may still be running and nothing may start behind it: a **Stop** that could not be sent to an unreachable printer, the job that would print next when it wants a timelapse and the printer has no room for one, a print whose ownership cannot be proven (an external print that does not match the queue's current job, several jobs claiming one print, closing duplicate claims), and the actions under **Information → Print state diagnostics**. A queue can be `printing` and `is_paused` at the same time (a pause taken mid-print): the running job finishes normally, the next item simply doesn't dispatch until you resume. The scheduler skips a queue when **either** signal is set, which is why one **Resume** control clears both at once.
 
 !!! info "A paused queue still accepts work"
-    Neither `is_paused` nor a `paused` / `error` status stops you adding to the queue, from any dialog. Only the scheduler reads them — a job put on a parked printer just waits there, visibly.
+    Neither `is_paused` nor a `paused` / `error` status stops you adding to the queue, from any dialog. Only the scheduler and the Auto-Queue router read them — a job put on a parked printer just waits there, visibly, and the Auto-Queue hands such a printer no new work until it is resumed.
 
 ### One active start per printer
 
-Pending jobs are a backlog, so you can continue filling and ordering a queue. A **Print now** or **Reprint** request, however, is refused while that printer already has a running or preparing print, or while its queue is paused or in error; resume and inspect the queue first. Auto-Queue treats both a pending backlog and an active claim as unavailable capacity, then tries another eligible printer in the same pass.
+Pending jobs are a backlog, so you can continue filling and ordering a queue. A **Print now** or **Reprint** request, however, is refused while that printer already has a running or preparing print, or while its queue is paused or in error; resume and inspect the queue first. A printer that only waits for its plate to be cleared is a different case: the request is taken, nothing is uploaded yet, and the job goes to the **first place** of that printer's queue marked *Plate not cleared* — it starts as soon as you answer **Clear plate**, ahead of everything that was already waiting. Auto-Queue treats both a pending backlog and an active claim as unavailable capacity, then tries another eligible printer in the same pass.
 
 If BamDude observes a new external print whose archive does not identify the current claim, it keeps both records visible and pauses further automatic starts. It never guesses ownership from the newest row or a filename.
+
+A print whose filename matches a built-in firmware job, such as `auto_cali_for_user`, gets a distinct filename on the printer. Its name in the library and archives stays the same. The printer’s file manager and cover fallback use the recorded upload name to look up its archive. The recorded name takes precedence over archive matches based on a similar name or suffix.
 
 ### The items
 
@@ -81,19 +83,19 @@ Every queue item carries one of exactly six statuses (visible on the queue card 
 | `printing` | Dispatched. Set the moment the queue row is claimed, **before** the FTP upload begins. |
 | `completed` | The print finished. The row normally goes immediately — its history lives on in the archive — but where the plate-clear gate will arm, it stays until you answer: **Clear Plate** drops it, **Repeat print** re-arms the same row for another copy. |
 | `failed` | Dispatch or print failed; verbose `error_message` on hover. |
-| `skipped` | The `require_previous_success` gate refused it because the last print on that printer failed. `error_message` reads *"Previous print failed"*. **Unskip** clears the gate for it. |
-| `cancelled` | Cancelled before completion — by you, or automatically when the source disappears: trashing an archive cancels its still-`pending` items with the reason *"Source archive deleted"*, and trashing a library file does the same with *"Source file deleted"*. The row stays visible with its reason rather than vanishing, because a job that disappeared silently is indistinguishable from one that was never queued. |
+| `skipped` | Skipped by hand, or refused by the **Only run if the previous print succeeded** gate (`require_previous_success`): when the row was next to start, the newest finished print on that printer had failed and the failure had not been released. `error_message` reads *"Previous print failed"*. **Unskip** puts the row back and releases that failure, so the rows behind it are not held by it either. See [Only after a successful previous print](#previous-success). |
+| `cancelled` | Queue row cancelled — by you, or automatically when the source disappears: trashing an archive cancels its still-`pending` items with the reason *"Source archive deleted"*, and trashing a library file does the same with *"Source file deleted"*. The row stays visible with its reason rather than vanishing, because a job that disappeared silently is indistinguishable from one that was never queued. |
 
 There is **no `paused` item status.** A print paused *on the printer* — operator pause, filament runout, an AMS issue — is a printer state, read live off the machine; the queue item stays `printing` throughout.
 
-**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Drying in progress"*, *"Plate not cleared"*, a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
+**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Printer powering on"*, *"Drying in progress"*, *"Plate not cleared"*, a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
 
 The queue card header shows counters in two flavours. **Pending** and **Skipped** are cached on the queue row and recounted whenever it changes; **Total / Completed / Failed / Cancelled** are computed from `print_archives` through `archive.queue_id` at read time, so they stay right even after the live rows auto-clean.
 
 ---
 
 !!! warning "A previous print context is blocking a start"
-    The job stays pending before another upload or preheat begins. A direct send is refused before its source is copied. Use **Check print states** to open the System page for that printer; the link only reads diagnostics. If a safe release is offered, review and confirm it, inspect the printer, then resume its queue separately. A brief finishing race can also cause this refusal: retrying after the context ends is allowed.
+    The job stays pending before another upload or preheat begins. A direct send is refused before its source is copied. Use **Check print states** to open the **Information** page for that printer; the link only reads diagnostics. If a safe release is offered, review and confirm it, inspect the printer, then resume its queue separately. A brief finishing race can also cause this refusal: retrying after the context ends is allowed.
 
     A missing archive or unfinished work can make a safe release unavailable. Save a support bundle for the responsible operator. This warning does not automatically clear a print context or authorize deleting and re-adding the printer.
 
@@ -114,6 +116,8 @@ The queue card header shows counters in two flavours. **Pending** and **Skipped*
 4. Optionally configure filament mapping
 5. Print is added to queue
 
+The dialog opens on the plate that was printed. Queueing an archive — to a printer's queue or to the Auto-Queue — is a reprint of it: beside `queue:create` it needs `archives:reprint_own` for your own prints or `archives:reprint_all` for any. See [Archive Cards & Actions](archiving.md#archive-cards-actions).
+
 ### From File Manager
 
 1. Select sliced files in **File Manager**
@@ -124,7 +128,7 @@ The queue card header shows counters in two flavours. **Pending** and **Skipped*
 
 When an urgent job arrives, choose its printer in the **Schedule Print** dialog, leave **ASAP** selected, then tick **Run next**. The new job goes before the other **pending** jobs on that printer. It does not interrupt a print that has already started or been claimed for dispatch.
 
-For a multi-plate file, every selected plate and its requested copies are inserted together in the order shown in the dialog. If you selected several printers, each queue is handled independently: one unavailable printer does not undo work accepted by another.
+For a multi-plate file, every selected plate and its requested copies are inserted together in the order shown in the dialog. If you selected several printers, each queue is handled independently: one unavailable printer does not undo work accepted by another. Several files scheduled with **Run next** in one run keep the order they were chosen in: each file's jobs go behind the ones the run already placed with **Run next** on that printer.
 
 **Run next** is intentionally unavailable for **Queue Only**, scheduled work, and the **Auto-Queue**. Those modes have their own dispatch semantics; the option does not reserve a printer or choose the first printer that will become free.
 
@@ -140,7 +144,7 @@ Each file gets a **fresh** modal. Plate selection, filament mapping and per-prin
 |---|---|
 | not a `.3mf` at all | nothing else can be sent to a Bambu printer over the network |
 | a raw `.gcode` | Bambu firmware in LAN mode reads only the `.gcode.3mf` container; a raw `.gcode` fails at the printer half a minute after you press Print |
-| a `.3mf` with no sliced G-code inside | decided by **looking inside the file**, not by its name — a `.3mf` may hold a finished print or a bare model |
+| a `.3mf` with no sliced G-code inside | decided by **looking inside the file**, not by its name — a `.3mf` may hold a finished print or a bare model. The same rule guards every print door, the dispatcher included: a file known to hold no sliced G-code is not sent to a printer whatever it is called — a project saved as `Part.gcode.3mf` is refused with "slice it first" |
 | no recorded printer model | nothing about it can be verified: not the auto-queue target, not the match against this printer |
 | sliced for another model | the plate would not fit or the G-code would not run |
 
@@ -177,23 +181,25 @@ file, and letting the third go as a group again is an ordinary run.
 
 !!! warning "A multi-plate file contributes every plate"
     Each plate is a unit in its own right, so a single 3-plate file opens with
-    all three of its plates ticked and queues three items where it used to queue
-    one. The ticks are on screen and you can untick the plates you do not want,
-    but the dialog no longer starts on the first plate alone.
+    all three of its plates ticked and queues three items, not one. The ticks
+    are on screen and you can untick the plates you do not want, but the dialog
+    does not start on the first plate alone.
 
 ### AMS Filament Mapping
 
 Choose a source for every used channel of the selected plate: AMS or a supported external feed. Auto-matching considers material, colour, and nozzle. **Allow match by base material** is on by default: a resolvable family contributes its `filament_type` (such as `PETG`) rather than the profile name or vendor; with it off, a known profile variant remains a restriction. A manual physical slot choice is saved as a restriction and checked again before start. See [material matching](filament-routing.md#material).
 
-On supported dual-nozzle printers, **[L] / [R]** badges show nozzle bindings. Support is not limited to H2D or X2D: it follows the model's capabilities and current configuration. Mixed AMS + external feeds or two separate external feeds are allowed only with the selected plate's correct bindings.
+The slot picker of each filament lists every slot with a swatch of its colour (a multi-colour spool is drawn with all its colours), the slot label, what is in it — the assigned spool's name, otherwise material and colour name — the grams left and the colour's hex code, so two different reds that are both named "Red" can be told apart. The slot whose material and colour are exactly what the file asks for carries a tick. The chosen slot shows its swatch and hex code on the row. The list works from the keyboard — arrows, ++home++ / ++end++, ++enter++ to choose, ++esc++ closes the list and leaves the dialog open — and on a phone held upright it takes a line of its own under the filament, with entries tall enough to tap.
+
+On supported dual-nozzle printers, **[L] / [R]** badges show nozzle bindings. Support is not limited to H2D or X2D: it follows the model's capabilities and current configuration. For a multi-plate file the nozzle shown for a filament, and the trays offered for it, are those of the chosen plate; choosing another plate updates both. Mixed AMS + external feeds or two separate external feeds are allowed only with the selected plate's correct bindings.
 
 #### H2C nozzle rack
 
 On an **H2C**, every filament that prints from the rack gets a **rack position** picker (**R1**–**R6**, numbered as on the printer and on the printer card) beside its AMS slot; a filament on the fixed hotend shows **[L]**. Which of the six rack nozzles a colour uses is not stored in the 3MF — Bambu Studio sends it with the print — so the dialog asks. Every position is listed with the nozzle it holds; an empty position, or one holding the wrong diameter or flow type, is greyed out with the reason. The choice is per filament **group**: filaments the slicer grouped together share one hotend and move together.
 
-Nothing has to be picked. The dialog pre-selects what the dispatcher would assign: a position already loaded with that colour first, otherwise the lowest one that fits. The nozzle currently on the carriage — which the printer leaves out of its rack report — is offered at its own position. The pick is stored with a queued job and sent with a print started straight away, a reprint and every copy of a quantity; it applies to the one printer it was made for.
+Nothing has to be picked. The dialog pre-selects what the dispatcher would assign: a position already loaded with that colour first, otherwise the lowest one that fits. The nozzle currently on the carriage — which the printer leaves out of its rack report — is offered at its own position. The pick is stored with a queued job and sent with a print started straight away, a reprint and every copy of a quantity; it applies to the one printer it was made for. Moving the job to another printer's queue — by editing it, in bulk or as part of a batch — drops the pick, and the positions are assigned from the new printer's rack.
 
-It is checked again when the print is sent, because the rack can be reloaded in the meantime. A position **you chose** that no longer fits stops the print with a message saying what the position holds now, and the uploaded file is removed from the printer. Positions that were **assigned automatically** and can no longer be placed are left to the printer to choose, as before.
+It is checked again when the print is sent, because the rack can be reloaded in the meantime. A position **you chose** that no longer fits stops the print with a message saying what the position holds now, and the uploaded file is removed from the printer. Positions that were **assigned automatically** and can no longer be placed are left to the printer to choose.
 
 The job retains its feed and color rules through schedule edits, repeats, and cloning. A manual mapping needs a new answer for another printer or plate. [Complete rules and waiting reasons](filament-routing.md#editing).
 
@@ -222,7 +228,7 @@ Plate index is preserved across restart-recovery + reprint flows. See [archiving
 
 ### Build-plate type on queue items + print dialog
 
-On a farm with many plates it's easy to lose track of which physical plate a queued job actually needs. Every pending queue item now carries a **build-plate icon** (hover for the plate name) — the same bed icon the archive card shows — so you can see the target plate at a glance before it dispatches. The print dialog also shows the selected plate's type right next to the plate picker.
+On a farm with many plates it's easy to lose track of which physical plate a queued job actually needs. Every pending queue item carries a **build-plate icon** (hover for the plate name) — the same bed icon the archive card shows — so you can see the target plate at a glance before it dispatches. The print dialog also shows the selected plate's type right next to the plate picker.
 
 Multi-plate 3MFs are resolved **per plate**: the value re-reads the file for the plate you actually picked rather than assuming every plate uses the first plate's bed, so a file mixing (say) Textured PEI and Engineering plates labels each one correctly.
 
@@ -246,7 +252,7 @@ When adding to queue, expand **Print options**:
     Choose feeds in the mapping panel or the Auto form's **Filament source** field. There is no separate switch in Print options. API and bulk-edit `use_ams` choices are reconciled with the saved routing rules; the actual start command follows the validated source mapping. A boolean does not override a physical slot selection or supply missing AMS hardware.
 
 !!! tip "Auto calibration (off / auto / on)"
-    On models whose firmware supports it — the **X2D** and the **H2** family (H2D, H2D Pro, H2C, H2S), plus the **P2S** and **A2L** for bed levelling + flow calibration — Bed levelling, Flow calibration and (on dual-nozzle machines) Nozzle-offset calibration are **three-position**: **Off**, **Auto** (the printer itself decides whether the step is needed for the job), or **On** (always run). Models without firmware support keep the plain **Off / On** toggle. The choice is remembered per printer model, and Off/On behave exactly as before — the new Auto position only reaches a printer that advertises it.
+    On models whose firmware supports it — the **X2D** and the **H2** family (H2D, H2D Pro, H2C, H2S), plus the **P2S** and **A2L** for bed levelling + flow calibration — Bed levelling, Flow calibration and (on dual-nozzle machines) Nozzle-offset calibration are **three-position**: **Off**, **Auto** (the printer itself decides whether the step is needed for the job), or **On** (always run). Models without firmware support keep the plain **Off / On** toggle. The choice is remembered per printer model, and Off/On behave the same on every model — the Auto position only reaches a printer that advertises it.
 
 Defaults are remembered **per operator and per printer model**: the toggles you set in the Print dialog can be saved as that pair's profile, and the dialog loads it next time you queue for that model. An admin sees every saved profile under **Settings → Printing → Saved Print Profiles**, can edit or delete any of them, can copy one operator's profile to another (handy when onboarding), and can set the per-model **System** row that applies to anyone with no profile of their own. Whatever you change in the dialog for one job trumps all of it, for that job only.
 
@@ -321,7 +327,7 @@ Default. Job starts as soon as the printer is idle and the dispatcher reaches it
 
 ### Scheduled
 
-Pick a future date + time. The job stays in `pending` until the scheduled clock hits, then enters dispatch. If the printer is off and one of its smart plugs has auto-on set, the scheduler powers it on and waits for it to come up **at that moment** — there is no pre-warm offset that fires ahead of the clock.
+Pick a future date + time. The job stays in `pending` until the scheduled clock hits, then enters dispatch. If the printer is off and one of its smart plugs has auto-on set, the scheduler switches it on **at that moment** and the job starts once the printer has connected (see [Smart plug automation](#smart-plug-automation)) — there is no pre-warm offset that fires ahead of the clock. When that time passes, the scheduled wait clears on the next scheduler pass, including for older jobs waiting behind another print.
 
 !!! note "`scheduled_time` is a gate, not a sort key"
     A queue is walked strictly in `position` order — drag-and-drop, the up / down / bump buttons and the copy/clone paths are the only things that decide who is next. A future `scheduled_time` makes the scheduler skip that row and move on to the one below it; it never reorders the queue around it.
@@ -329,6 +335,8 @@ Pick a future date + time. The job stays in `pending` until the scheduled clock 
 ### Queue only (staged)
 
 Sets `manual_start = true` on the row — the dispatcher ignores it until you click Start. Useful for staging an entire batch upfront and then releasing it in one go (or for slicer-uploads-to-VP that you want to hold until you've reviewed them).
+
+If the printer accepts AutoQueue work, jobs from AutoQueue may print before a future or staged job. When its time arrives or you release it for manual start, the job keeps its position among jobs that can start. It waits for any print already claimed by the printer to finish. Pause the queue when you want to keep the printer from taking new AutoQueue work.
 
 ### Shortest job first — an auto-queue setting
 
@@ -350,6 +358,17 @@ This is a **per-printer** setting, not a farm-wide one — **Require plate-clear
 
 **Defects with the answer.** When a finished print waits for *Clear plate*, its parts appear beside the two buttons with a counter each; fill in what came out bad and press either answer — the count is written to that print, under the same permission. Untouched counters send nothing.
 
+### Only after a successful previous print {#previous-success}
+
+**Only run if the previous print succeeded** (`require_previous_success`) holds a job back while the newest finished print on its printer is a failure that has not been released.
+
+- **Only the job that is next is judged.** The gate is asked when a job is the one its printer would start now. A job further down the queue is not judged while the job ahead of it still waits — for filament, an order restriction or anything else.
+- **What counts as a failure.** A print that failed, and a start the printer received but did not run. A start that never reached the printer — an upload the printer refused, a printer that went offline before the start — does not count. A cancelled print is neutral: cancelling is a decision, not a failure.
+- **What releases it.** A later successful print on that printer releases every older failure there, for good. **Unskip** on a job the gate skipped releases the failure for the jobs behind it as well. **Acknowledge failure** on the printer card releases it without putting anything back.
+- **The printer card says so.** While the newest finished print on a printer is an unreleased failure, its card shows *The last print on this printer failed. Jobs set to run only if the previous print succeeded are held until the failure is acknowledged.* With `queue:update_all` the note carries **Acknowledge failure**, which also releases Auto-Queue jobs waiting for that printer. Each press releases the failure the gate is reading; when an earlier unreleased failure is then the newest, the note stays. If nothing was holding jobs, the answer is *No failure was holding jobs on this printer*.
+
+A job in a printer's own queue that the gate refuses becomes `skipped`, with the **Job Skipped** notification. An Auto-Queue job is not skipped: the router passes over that printer, and the job waits with *The previous print failed.* only while no other printer can take it; see [Auto-Queue Routing](auto-queue.md#eligibility-rules).
+
 ### Bulk Editing
 
 Select multiple queue items via the toolbar checkboxes to apply a bulk edit. **Only `pending` rows are touched** — anything already printing or finished is counted as skipped and reported back, and without `queue:update_all` so is anything you didn't queue yourself.
@@ -358,12 +377,12 @@ Every field is optional: leave one out and each row keeps what it had.
 
 | Field | Notes |
 |-------|-------|
-| Target queue | Moves the rows to another printer's queue. The queue must exist; there is no filament re-check at this point — the scheduler maps each row against whatever printer it ends up on. |
+| Target queue | Moves the rows to another printer's queue. The queue must exist; there is no filament re-check at this point — the scheduler maps each row against whatever printer it ends up on. Hand-picked H2C rack positions are dropped with the move. |
 | Scheduled time | Pins one fixed clock across the selection. There is no "shift everything forward by N hours" form. |
 | Manual start · Auto power-off · Require previous success | The three scheduling flags. |
 | Use AMS · Bed levelling · Flow · Nozzle offset · Layer inspect · Timelapse · Record to · Mesh-mode fast check · G-code injection · Preheat | Every print option, plus swap-macro and selected-macro choices. |
 
-Cancelling in bulk is a **separate action**, not a field on this edit — and batch-level cancel / skip / reorder have endpoints of their own that act on a whole `batch_id` at once.
+Cancelling in bulk is a **separate action**, not a field on this edit — and batch-level cancel / skip / reorder have endpoints of their own that act on a batch's jobs in one printer queue at once (see [Group, collapse, and reorder batches](#group-collapse-and-reorder-batches)).
 
 ### Group, collapse, and reorder batches
 
@@ -373,7 +392,7 @@ Tame a long queue by grouping related pending jobs on a printer's queue card:
 - **Collapse** — fold a batch down to a single summary row; the collapsed / expanded state is remembered per batch in the browser's local storage.
 - **Drag to reorder** — grab a row's **grip handle** and drag to reposition. This is available only when the card is fully **expanded** and has **no collapsed batch** on it, so a drag can never move a hidden row or split a batch; the up / down / bump buttons stay as the always-available fallback.
 
-Selection is scoped to a single card — a batch is per-queue, so a selection can't span printers.
+Selection is scoped to a single card, so a selection can't span printers. A batch can: when the Auto-Queue deals a batch's copies out to several printers, every copy keeps the batch, and each of those printers' cards shows its own share. A batch action on a card — cancel, skip, reorder, bump, edit, clone, ungroup, the manual-start toggle — acts only on the copies in that printer's queue, on the queue card and on the timeline alike; the other printers' copies stay as they are. Moving a batch to another printer is checked like moving one job — the file's model and the target's swap rule — and the batch moves whole or not at all. Archives keep the shared batch, so history still groups every copy.
 
 ---
 
@@ -420,10 +439,10 @@ ETA chaining is a planning tool — it doesn't account for clear-plate confirmat
 
 When a printer has an associated smart plug, the queue can drive power state:
 
-- **Auto power-on** (`auto_on`, on by default) — when the scheduler reaches an item on a printer that is offline, it switches the plug on **then** and waits for the printer to connect before dispatching. There is no offset that fires ahead of a scheduled clock; if you want the machine up earlier, the plug's own **schedule** (a plain on/off time of day) is the tool for that.
+- **Auto power-on** (`auto_on`, on by default) — when the scheduler reaches an item on a printer that is offline, it switches the printer's power plug on **then** ([which plug](smart-plugs.md#which-plug-powers-the-printer)) and goes on with the other printers; it does not wait for this one. The item shows *"Printer powering on"*, and a later pass starts it once the printer has connected; the printer's other enabled auto-on plugs are switched on at that point. A printer that has not connected within three minutes is left alone for ten minutes before it is switched on again, and so is one whose plug could not be reached or would not switch. There is no offset that fires ahead of a scheduled clock; if you want the machine up earlier, the plug's own **schedule** (a plain on/off time of day) is the tool for that.
 - **Auto power-off** (`auto_off`, on by default) — fires after the print finishes or fails, then waits out a delay. Two delay modes: **time** (default 5 minutes) or **temperature** — hold until the printer cools below a threshold (default 70 °C). A separate toggle does the same after an **AMS drying** cycle, with its own longer delay (default 10 minutes), because the chamber is hot afterwards.
 - **Per-job** — the Add-to-Queue dialog's `auto_off_after` asks for a power-off after *this* job specifically.
-- **Auto-queue** — a job aimed at a printer model, with every matching printer off, switches one on per pass: the first that can run it. What a switched-off printer holds is read from the spools assigned to its slots (BamDude or Spoolman) and, for an unassigned slot, from what the printer last reported; a printer whose every slot is known and which lacks a channel's material or forced colour is passed over, and the job's waiting reason names what it lacks. A printer BamDude has not heard from since it started is still switched on.
+- **Auto-queue** — a job aimed at a printer model, with every matching printer off, switches one on per pass — all of its enabled auto-on plugs at once: the first that can run it. What a switched-off printer holds is read from the spools assigned to its slots (BamDude or Spoolman) and, for an unassigned slot, from what the printer last reported; a printer whose every slot is known and which lacks a channel's material or forced colour is passed over, and the job's waiting reason names what it lacks. A printer BamDude has not heard from since it started is still switched on.
 
 Full setup + per-printer linking → [Smart plugs](smart-plugs.md).
 
@@ -445,7 +464,7 @@ Programmatic queue control via REST:
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /api/v1/queue/` | List queue items (filterable by printer, status) |
+| `GET /api/v1/queue/` | List queue items (filterable by printer, status — several statuses separated by commas, e.g. `?status=pending,printing`) |
 | `GET /api/v1/queue/{id}/copy-source` | Read the saved source profile used by Copy Queue |
 | `POST /api/v1/queue/` | Add a new queue item from an archive, library file, or saved queue-job source |
 | `PATCH /api/v1/queue/{id}` | Edit position, schedule, AMS, options |
@@ -458,10 +477,20 @@ Programmatic queue control via REST:
 | `POST /api/v1/queue/{id}/clone` | One more copy of an existing row |
 | `PATCH /api/v1/queue/bulk` | Bulk edit — `pending` rows only |
 | `POST /api/v1/queue/reorder` · `/{id}/reorder` · `/{id}/bump` · `/{id}/bump-bottom` | Ordering, whole-queue or one row at a time |
-| `POST /api/v1/queue/batch` · `/batch/{batch_id}/…` | Group rows into a batch, then ungroup / cancel / skip / reorder / bump / clone / edit it as one |
+| `POST /api/v1/queue/batch` · `/batch/{batch_id}/…` | Group rows into a batch, then ungroup / cancel / skip / reorder / bump / clone / edit it as one — in one printer queue, named by `?queue_id=` |
 | `GET /api/v1/queue/stagger-state` | What the staggered-start gate is currently holding |
 
-Queue **state** lives on its own router: `GET` / `PATCH /api/v1/queues/{id}` reads a queue and sets it. `status` accepts only `idle` or `paused` — `printing` and `error` are set by the system, never by a client — and a queue cannot be moved to `paused` while it is `printing` (stop the print first). `is_paused`, being orthogonal, is allowed in **any** state including mid-print.
+**A batch route acts on one printer queue.** Every `/batch/{batch_id}/…` route takes `?queue_id=` and touches only the batch's jobs in that queue. Without it, the batch's only queue is used; a batch with waiting or printing jobs in several queues is refused with `409` and error `batch_spans_queues`. On `PATCH /batch/{batch_id}`, `?queue_id=` names whose copies change and a `queue_id` in the body moves them. An API key limited to some printers can act on its own printers' copies of a batch.
+
+**Skip and Retry refuse a job that changed meanwhile.** `/skip` and `/retry` answer `409` with error `recovery_changed` when the job is no longer in the state they were asked about — for a skip, usually because the scheduler has just started it. Nothing is changed; refresh the queue.
+
+**An edit refuses a job that changed meanwhile.** An edit of a waiting job — a single or bulk `PATCH`, a move to another printer, the manual-start toggle, grouping into a batch — is checked first and applied only while the job is still waiting and unchanged. A job the scheduler started in between, or that somebody else changed, answers `409` with error `queue_item_changed` ("This job changed or started while it was being edited. Nothing was saved"); the print dialog then reads the queue again. The same answer comes when the printer a job is being moved to was deleted while the move was checked, or replaced by a new printer under its number — the job stays where it was — and when a job's batch was grouped or ungrouped while its manual-start toggle was being saved; a bulk edit skips such a job and saves the rest.
+
+If the printer is deleted during validation of an edit in its own queue, a single or batch edit returns `409` with `queue_item_changed`. A bulk edit counts those jobs as skipped. Both outcomes also apply when the request explicitly names the current queue for all selected jobs. Without a destination, a bulk edit can still update eligible jobs in other queues. A move to a different queue that is already missing when checked returns `400`.
+
+**Stopping a printing item is finished by the printer, not by the button.** `/stop` sends the stop to the printer, and the printer's own report then closes the item and its archive as cancelled and pauses the queue. When the printer cannot be reached, the stop is not sent and BamDude says so (`503`, error `stop_not_sent`): the item stays `printing`, that printer's queue is paused so nothing is dispatched behind it, and the job is closed by the printer's own report once it is back — as completed, with its filament recorded, if the print really finished. A job that was still being sent or heated has nothing on the printer to report it, so it is cancelled right away — but only that attempt: when the job was sent again in between, put back in the queue, or deleted and replaced by another job that took its number, `/stop` answers `409` with error `stop_target_changed` ("This job is no longer the one that was being sent") and changes nothing.
+
+Queue **state** lives on its own router: `GET` / `PATCH /api/v1/queues/{id}` reads a queue and sets it. `status` accepts only `idle` or `paused` — `printing` and `error` are set by the system, never by a client — and a queue cannot be moved to `paused` while it is `printing` (stop the print first). `is_paused`, being orthogonal, is allowed in **any** state including mid-print. A queue also carries `previous_print_failed` — the newest finished print on that printer is a failure nobody has released, so jobs set to run only after a successful previous print wait — and `POST /api/v1/queues/{id}/acknowledge-failure` (`queue:update_all`) releases it, answering `{"acknowledged": true}` or `false` when no failure was holding jobs. See [Only after a successful previous print](#previous-success).
 
 Full schema + auth details: [API reference](../reference/api.md).
 
@@ -485,10 +514,10 @@ When you set quantity to **N**, **all N copies** are added to the queue at once.
 **With several printers picked, N is per printer by default.** Three printers at 4 make twelve prints — the dialog says so in a line under the field («4 × 3 printers = 12 in total»). Switch the toggle beside the field to **Total** and the number is dealt across the picked printers one copy at a time, in the order the picker lists them, so 13 on three printers becomes 5 / 4 / 4 and the line names who gets what; a printer dealt nothing is simply not asked. The choice is remembered in your browser. The auto-queue's quantity was always a total and has no toggle.
 
 - You can reorder, edit AMS, or cancel each copy individually before it starts.
-- The very first copy doesn't get "direct dispatched" any more — every copy goes through the same queue path. This eliminates the historical "first archive lands ahead of N-1 copies still in queue" inconsistency.
+- The very first copy is not "direct dispatched" — every copy goes through the same queue path, so the first archive never lands ahead of N-1 copies still in queue.
 - The endpoint response status is `"queued"` for the whole N-copy submission; `dispatch_job_id` and `dispatch_position` are nullable in this path.
 
-`quantity == 1` from a single archive is a **direct dispatch** — it goes straight out rather than waiting its turn. It still takes a queue row: since 0.5.4 *every* print holds one while it runs, a direct print claiming it at dispatch and a print started on the printer's own screen getting one made at print start. Before that a "print now" claimed nothing until the printer had already begun, so the queue saw an idle printer for the whole upload and could dispatch straight over the job. The row records where it came from (`origin`), which is how queue-completed notifications avoid firing for prints nobody scheduled.
+`quantity == 1` from a single archive is a **direct dispatch** — it goes straight out rather than waiting its turn. It still takes a queue row: *every* print holds one while it runs, a direct print claiming it at dispatch and a print started on the printer's own screen getting one made at print start. Without that claim the queue would see an idle printer for the whole upload and could dispatch straight over the job. The row records where it came from (`origin`), which is how queue-completed notifications avoid firing for prints nobody scheduled.
 
 ---
 
@@ -500,14 +529,17 @@ Background dispatch runs **in parallel across printers** — three idle printers
     The brief DB-write phase (`INSERT INTO print_archives`) sits behind a startup-lock so SQLite doesn't trip on `database is locked` from concurrent inserts. The lock is held only for the few milliseconds the row needs to commit; FTP upload, the `start_print` MQTT command, and any swap-mode macros run in parallel with whatever the next dispatcher does. PostgreSQL inherits the same lock for symmetry, even though it doesn't strictly need it.
 
 The active-job toast in the bottom-right tracks each dispatch independently — multiple FTP-upload progress bars can be on screen at once. Once a print is *running* on a printer, that dispatcher releases its slot; the dispatch tracker doesn't wait for the print to **finish**, only for the upload + start command to land.
+**A job starts as the scheduler checked it.** The scheduler judges a printer's next job and then claims it. When the job was edited, reordered, skipped or started in between, the claim is refused and the job is judged again on the next pass, with its new settings. What the scheduler decides about the next job without starting it is held to the same rule: a skip for *Only after a successful previous print*, a failure because the job's file cannot be read, a pause because the printer's timelapse storage is full — each is written only while that job is still the one that would print next and unchanged since it was checked.
 
-The earlier "one job at a time across the whole farm" gate that landed in mid-0.4.1 was scrapped once the startup-lock was in (`c485db1`).
+On A1 and A1 Mini, a lost FTP completion reply triggers a size check on a fresh connection. BamDude gives a short copy up to two minutes to finish writing. The upload can proceed to print preparation once the size matches. An unreadable or incomplete copy enters the normal upload failure and retry path.
+
+`FTP 421` in a queue upload issue means the printer reported that it has run out of file-transfer sessions. For recovery steps, see [Troubleshooting](../reference/troubleshooting.md#ftp-421).
 
 ### When a dispatch fails {#dispatch-failure}
 
 Once the start command has gone out, only the printer's own answer decides the attempt. A problem afterwards — saving the dispatched filament mapping, registering macros, cleaning up a temporary file — is logged, and the print keeps printing; it is never put back in the queue and printed a second time. If BamDude itself cannot read the printer's answer, it keeps looking for as long as a printer normally takes to answer, the job still holding the printer. When it still cannot tell, the job keeps the printer, the start is never sent again, and **Information → Print state diagnostics** offers to close the attempt once you have checked the printer — no restart needed.
 
-A dispatch that ends without a print marks the job **failed** with a reason class shown before the detail: the source was unavailable, the upload or the start was refused, the printer did not acknowledge the start, or it took the file but never started. That printer's queue then stops with an error and waits for **Resume** — it does not try again by itself, because a start that may have reached the printer can only be checked at the printer. You are told once, through the usual *queue job failed* notification — also when the job's dispatch attempts are used up. **Retry** gives the job a fresh set of dispatch attempts and keeps the record that it was started before; the halted queue still needs Resume.
+A dispatch that ends without a print marks the job **failed** with a reason class shown before the detail: the source was unavailable, the upload or the start was refused, the printer did not acknowledge the start, or it took the file but never started. That printer's queue then stops with an error and waits for **Resume** — it does not try again by itself, because a start that may have reached the printer can only be checked at the printer. Until then the Auto-Queue gives that printer no new work. For **Only run if the previous print succeeded**, only a start the printer received counts as a failed print; a job that failed before its start went out — the upload refused, the printer gone offline — does not hold the next one back. You are told once, through the usual *queue job failed* notification — also when the job's dispatch attempts are used up. **Retry** gives the job a fresh set of dispatch attempts and keeps the record that it was started before; the halted queue still needs Resume.
 
 A refusal before anything was sent — the printer busy or disconnected at the last moment, a filament slot not ready — is not a failure: the job waits in the queue and the attempt it used is given back. The exception is our swap-start macro: if it already ran (or may have), the job fails instead of waiting, so the table is never moved twice. A refusal that ends the job (a **Print now** job, an unavailable source) marks it failed, and its attempt is counted under **Dispatch errors** in Statistics, never as a print.
 
@@ -517,19 +549,21 @@ If BamDude stopped while it was starting a job, a job whose start command was pr
 
 ## :material-cancel: Cancel during dispatch — what happens to the queue
 
-Cancelling a print **while the dispatcher is still uploading the 3MF or sending `start_print`** (the brief window between you clicking Print Now / queue dispatch firing and the printer reporting `RUNNING`) is treated as an explicit operator action — not a dispatch failure.
+Cancelling a print **while the dispatcher is still uploading the 3MF or preparing the start** (the window between you clicking Print Now / queue dispatch firing and the start command going out to the printer) is treated as an explicit operator action — not a dispatch failure.
 
-This is the one place a **queue** ends up `paused` on its own — the two columns below are the two state sets from [Queue states](#queue-states), not one status seen twice.
+The **Cancel** button of the dispatch window belongs to that window only. During the upload it stops the transfer and removes the partial file from the printer. Once the start command has been sent, the button is gone and the window says so: from then on it is a print, and a print is stopped from the printer card.
+
+A cancel here is one of the cases in which a **queue** goes to `paused` by itself (the full list is under [Queue states](#queue-states)) — the two columns below are the two state sets from that section, not one status seen twice.
 
 | Slice | Item status | Queue status | Archive status |
 |---|---|---|---|
-| Cancel arrives during FTP upload / MQTT start | `cancelled` | `paused` | `cancelled` |
+| Cancel arrives during the upload or before the start command is sent | `cancelled` | `paused` | `cancelled` |
 | Dispatcher hits an actual error (FTP timeout, start-print refused) | `failed` | `error` | `failed` |
-| Cancel arrives after print is `RUNNING` on the printer | n/a (handled by stop-print path) | `printing` | per stop-print outcome |
+| The start command has been sent | n/a — no Cancel; **Stop** on the printer card | `printing` | per stop-print outcome |
 
 The semantic distinction matters: the queue moving to `paused` (not `error`) tells the operator that **nothing failed** — the rest of the queue is fine, they decided to abort one item. They can inspect the remaining items and resume the queue when ready. Before this distinction was wired in, a cancel during the dispatch window left the queue in `error` with the just-cancelled row marked `failed`, which was misleading.
 
-Cancelled queue rows live alongside failed and skipped rows in the queue card's **Issues** section so they don't clutter the live `pending` list but stay visible for retry.
+Cancelled queue rows live alongside failed and skipped rows in the queue card's **Issues** section so they don't clutter the live `pending` list but stay visible for retry. An open Issues list takes in a job as soon as it fails, is cancelled or is skipped.
 
 ### :material-restart: Restart a cancelled item
 
@@ -551,10 +585,10 @@ The confirmed list is one server transaction: the scheduler sees the whole block
 
 ## :material-history: Queue history & archives
 
-In 0.4.0 the live queue and the durable history were split apart (migration `m019`).
+The live queue and the durable history are kept apart.
 
 - The **live queue** only shows unfinished items: `pending` and `printing`, plus failed / cancelled / skipped rows kept around so the "Issues" section retry / unskip / remove UI keeps working.
-- Completed queue items **auto-delete** the moment the print ends — unless that printer's plate-clear gate arms, in which case the row waits for your **Clear Plate** or **Repeat print** answer and goes then. Two code paths can close a print (the live completion handler and the reconciliation sweep), and the clean-up sits where both of them reach it, because when the sweep won the race the row used to be completed by one and cleaned by neither.
+- Completed queue items **auto-delete** the moment the print ends — unless that printer's plate-clear gate arms, in which case the row waits for your **Clear Plate** or **Repeat print** answer and goes then. Two code paths can close a print (the live completion handler and the reconciliation sweep), and the clean-up sits where both of them reach it.
 - Past queue items live on as **archives** — every archive row carries `queue_id` (which queue dispatched it) and optional `batch_id` (which N-of-M batch it belongs to). External / direct-dispatch / Print-Now archives fall back to the printer's default queue id so they're attributable too.
 
 The terminal counters in the printer queue header (Total / Completed / Failed / Cancelled) are **computed from `print_archives` on every read**, not stored on the queue, so they don't drift when the queue auto-cleans; only Pending and Skipped — which describe live rows nothing cleans up — stay cached on the queue itself.
@@ -565,7 +599,7 @@ To see archived queue items, open the **Archives** page and filter by printer. F
     After a restart or reconnect, the first fresh, inactive printer status can repair a queue row still marked `printing` when its own archive already records completion, failure or cancellation. This is separate from normal print completion: it does not reprint the job, replay accounting, run macros or send completion notifications. The repaired row is retained and the queue is paused for an operator to inspect the printer and plate before resuming; existing plate-clear requests are preserved. Active/offline printers, a dispatch or completion still in progress, and ambiguous archive links are left alone with a diagnostic in the server log. Deferred repairs are checked again at the next reconnect or restart, not on a polling timer.
 
 !!! tip "Dispatch-time archive starts as `printing`"
-    Library-file dispatches now create the archive row directly in `status='printing'` — no transient "Archived" badge flash during the FTP+MQTT window. If dispatch fails after the row commits (FTP error, start-print error), a fresh-session helper flips the archive to `failed` / `cancelled` with the verbose `error_message` set, so a zombie `'printing'` row never sits stuck in the UI.
+    Library-file dispatches create the archive row directly in `status='printing'` — no transient "Archived" badge flash during the FTP+MQTT window. If dispatch fails after the row commits (FTP error, start-print error), a fresh-session helper flips the archive to `failed` / `cancelled` with the verbose `error_message` set, so a zombie `'printing'` row never sits stuck in the UI.
 
 ---
 
@@ -583,13 +617,13 @@ The `print_queue.library_file_id` foreign key is `ON DELETE SET NULL` (migration
 
 Deleting a library file is itself a soft delete — the file goes to the trash and can be restored, but the queue items it backed are already cancelled by then.
 
+**An archive deletion while its jobs change elsewhere is refused.** Trashing an archive, or deleting it for good, while one of its jobs is being added to another printer, started or changed answers `409` with error `queue_selection_changed` (*The selected jobs changed. Refresh the queue and try again.*) and changes nothing — no job is cancelled, the archive stays. Try again once the queue has settled.
+
+**A copy prints its own bytes.** A job keeps the file it was queued with. A job retried, repeated or cloned after its original archive or library file was deleted keeps printing from that copy; its link to the original is dropped instead of pointing at whatever later took the original's number. A clone of a job whose original is still there keeps its link to it.
+
 Archives keep their separate 3MF copy (the dispatch flow copies the bytes into the archive directory at print start) and survive — `print_archives.library_file_id` is set to NULL on delete instead of cascading.
 
 `POST /library/bulk-delete` applies the same logic per file: blocked-by-printing files are reported under `skipped_files` instead of failing the whole batch.
-
-!!! note "Pre-0.4.0 behaviour was different"
-    Earlier versions used a SET NULL FK with no in-app follow-up — deleting a library file left orphan queue items pointing at nothing, which the queue couldn't dispatch and nobody could explain. Those rows had to be cleaned by hand.
-
 ---
 
 ## :material-bell-ring: Queue Notifications
@@ -610,13 +644,13 @@ Every template is editable in both locales. Configure in **Settings → Notifica
 
 ## :material-shield-check: H2D false-reprint guard
 
-H2D Pro firmware (01.01.00.00 series) keeps `gcode_state=FINISH` for 48–55 seconds after accepting a new file before transitioning to `PREPARE`. The scheduler watchdog used to revert queue items to `pending` at 45 s if the state hadn't moved — and the next scheduler tick re-dispatched the job as a "reprint" the printer was already physically running.
+H2D Pro firmware (01.01.00.00 series) keeps `gcode_state=FINISH` for 48–55 seconds after accepting a new file before transitioning to `PREPARE`. A scheduler watchdog that gave up before that would revert the queue item to `pending` — and the next scheduler tick would re-dispatch the job as a "reprint" the printer is already physically running.
 
-The watchdog now waits up to **90 s** and exits early on **either** signal: `gcode_state` moving past its pre-dispatch value, or `subtask_id` advancing past it (the printer echoes the `submission_id` BamDude minted in its next `push_status`, and on slow firmware that lands long before `gcode_state` does).
+The watchdog therefore waits up to **90 s** and exits early on **either** signal: `gcode_state` moving past its pre-dispatch value, or `subtask_id` advancing past it (the printer echoes the `submission_id` BamDude minted in its next `push_status`, and on slow firmware that lands long before `gcode_state` does).
 
 If the window really does pass with neither signal, the item goes back to `pending` for another attempt rather than failing outright — and only after **three** such attempts is it failed, with a message naming what was actually observed (an AMS that was drying throughout gets said so, because that is a common reason a printer accepts a file and never starts). One exception: where a swap-mode start macro already ran on the physical machine the item is *left* in `printing` and the log asks for a human instead, because a retry would swap the plate a second time.
 
-You won't see "queue stuck" reports from this any more, including immediately after a print completes on H2D / H2C / H2S models.
+The same guard covers the moment immediately after a print completes on H2D / H2C / H2S models.
 
 ---
 
@@ -635,6 +669,10 @@ You won't see "queue stuck" reports from this any more, including immediately af
 
 The printer card shows its **queue state** separately from the printer's physical state, including when the queue is empty or the printer is offline. In the sidebar, the existing job count remains; a separate dot at the right edge is yellow for a paused printer queue and red for a queue error. Error takes priority. A physical printer pause and an old failed job alone do not set this dot.
 
+The queue block on the printer card names the job the scheduler will start next — the first waiting job that is neither staged nor scheduled for later — under **Next in queue**. When only scheduled or staged jobs wait, it names the one due first under **Scheduled for …**, or says **Staged — starts only by hand**. If the queue accepts AutoQueue work, the heading explains that it may print first. When the printer's last print failed, a note on the card says that jobs set to run only after a successful previous print are held, and offers **Acknowledge failure**; see [Only after a successful previous print](#previous-success).
+
+**View archive** in a queued job's menu opens the Archives page on the page that holds that archive and highlights it; when the current filters leave it out, the page says *The linked archive is not in the current list - try clearing filters*.
+
 Pending jobs show their selected captured plate's **slicer estimate**, not a completion time. Missing estimates are shown as **—**. A collapsed batch in either queue shows the time of one print only when every copy has the same known estimate; otherwise expand it to see individual estimates. Long names shorten with an ellipsis so the time and actions remain visible. On printer queue cards, **More** contains reorder, edit and cancel actions; source and batch markers sit below the name.
 
 ### Move one job to the auto queue
@@ -643,4 +681,12 @@ Expand a collapsed batch first, then use **Move to auto queue** on one pending c
 
 Review the proposal before confirming. The job keeps its source bytes, order line, author, schedule and one-copy quantity. Print options use the original creator's standard profile; the server lists changes. A manually staged job requires consent to automatic assignment and start. Physical filament pins require consent to automatic filament selection. Macros and physical mappings are resolved again when a printer is chosen.
 
+The proposal also shows changes to feed, colour and material matching, and per-slot overrides. These choices move with the job whether it returns to an existing AutoQueue entry or creates one there.
+
 The distributor can assign the job immediately, even back to this printer. Moving does not resume the source queue or clear a plate gate. It does not return quantities to an order's working plan. If the response is lost, check both queues before taking another action; do not assume the move failed.
+
+## Restart recovery and duplicate claims {#restart-claims}
+
+A restart during an already running print's pause rejoins that execution. Reconnect after completion does not create another printing claim. When old claims conflict, the queue stays paused and Info explains the records it cannot safely resolve.
+
+Use [duplicate-claim recovery](system-info.md#duplicate-queue-claims) for the complete-group preview, manual SWAP settlement and the final plate inspection. A queue row cancelled as a stale claim does not mean the physical print was cancelled: the archive keeps its outcome. Retry, Clone and plate-clear Repeat are unavailable for those rows, including batch operations. Resetting the queue status alone does not resolve an execution claim.

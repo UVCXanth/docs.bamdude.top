@@ -11,10 +11,10 @@ OrcaSlicer 2.4.0-alpha added a Supabase-backed cloud sync (`sync_pull`). BamDude
 
 The integration is **per-user**. Each BamDude account holds its own Orca Cloud token — signing in doesn't touch anyone else's account.
 
-Since 0.5.5, BamDude pairs under its **own registered app identity**, issued by the Orca Cloud team — the approval card names BamDude (and your instance URL), and you can find and disconnect it in your Orca Cloud connected-apps list under its real name. The pairing requests **write access** (`sync:write`, which includes read), powering the [profile push](#pushing-profiles) below.
+BamDude pairs under its **own registered app identity**, issued by the Orca Cloud team — the approval card names BamDude (and your instance URL), and you can find and disconnect it in your Orca Cloud connected-apps list under its real name. The pairing requests **write access** (`sync:write`, which includes read), powering the [profile push](#pushing-profiles) below.
 
-!!! warning "Upgrading to 0.5.5: re-pair once"
-    The app identity and the granted scope are baked into the issued tokens, and **both changed together** in 0.5.5 — every existing Orca Cloud pairing stops working after the upgrade and asks to be reconnected. One re-pair covers both changes; nothing else is lost.
+!!! warning "A pairing made on a version older than 0.5.5 must be re-paired once"
+    The app identity and the granted scope are baked into the issued tokens, and those versions used different ones — such a pairing stops working after the upgrade and asks to be reconnected. One re-pair is enough; nothing else is lost.
 
 ---
 
@@ -64,11 +64,13 @@ Once connected, Orca Cloud profiles feed the same surfaces as Bambu Cloud:
 
 | Surface | How Orca profiles appear |
 |---|---|
-| Slice modal | A fourth preset tier, `orca_cloud`, ranked **above** local / Bambu Cloud / standard |
+| Slice modal | A preset tier of its own, `orca_cloud` — the **Orca Cloud** group, listed after imported profiles and before Bambu Cloud and the standard presets |
 | AMS-slot family picker | Orca custom filaments are first-class [families](filament-families.md) — mirrored server-side into the family catalog alongside Bambu Cloud's, badge and all; the printer receives the family id, or a system family of the same filament type on printers without user-preset support |
 | Profiles → Orca Cloud tab | Grouped printer / process / filament grid with search + filters + a read-only detail modal |
 
 Orca's `sync_pull` returns each profile's **full content inline**, so — unlike Bambu Cloud, where filament type/colour need a separate per-preset fetch that hits a rate limit — Orca filaments carry their `filament_type` and colour for free. The slice modal's metadata-aware pre-pick uses that to rank Orca filaments accurately without extra round-trips.
+
+A profile saved with only the settings its author changed states no material of its own; it takes the material of its filament family — the profile's own filament id, else the profile it was saved from. A compatible-printer list or a material that Orca Cloud sends as one string of quoted names (`"A";"B"`) is read as the list it is, and a printer profile saved under a name of your own is matched as the printer it was saved from.
 
 !!! note "Slice tier priority"
     `local` > `orca_cloud` > `cloud` (Bambu) > `standard`. There is deliberately **no cross-tier dedup**: every tier surfaces its full list, so the same name may appear in several groups and you pick the source. Each cloud tier also has its **own** status banner in the slice modal — Bambu and Orca can be signed-out / expired / unreachable independently.
@@ -87,7 +89,7 @@ An edit in BamDude never overwrites the cloud silently — the preset is marked 
 - **Overwrite cloud copy** — your local version wins;
 - **Adopt cloud version** — the cloud content is taken into your local preset.
 
-A pairing made without write access (an env-pinned `sync:read`, or a pre-0.5.5 pairing that somehow survived) shows the push controls disabled with an explanation — reconnect to grant writing.
+A pairing made without write access (an env-pinned `sync:read`) shows the push controls disabled with an explanation — reconnect to grant writing.
 
 ## :material-shield-key: Permissions
 
@@ -120,8 +122,9 @@ Like the Bambu Cloud token, the Orca access + refresh tokens are stored as plain
     A refresh-token rotation was rejected server-side (revoked, or the single-use token was replayed). Pair again from the Orca Cloud tab.
 
 ??? question "After updating BamDude it asked me to reconnect Orca Cloud"
-    Expected, once: 0.5.5 switched to BamDude's own app identity and the write
-    scope, and both are baked into the issued tokens. Pair again and it stays.
+    Expected, once, when the pairing was made on a version older than 0.5.5:
+    the app identity and the scope are baked into the issued tokens, and those
+    versions used different ones. Pair again and it stays.
 
 ??? question "The push buttons are disabled and say the pairing is read-only"
     The granted scope is fixed at pairing time. Disconnect and pair again — the

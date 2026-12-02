@@ -9,9 +9,9 @@ BamDude надає версіоноване REST API за адресою `/api/v
 
 ---
 
-## Зміна API майстерні у 0.7.0
+## API майстерні: товар із файлу
 
-`POST /api/v1/products/from-file/{id}` повертає `{product, notes}`, а не сам товар. Поля створеного товару читайте під `product`; `notes` пояснює, що заповнив файл. Джерело має бути доступним за правами бібліотеки цього користувача. Після оновлення перегляньте власні групи з урахуванням окремих прав Замовлень, Товарів, Замовників і Складу.
+`POST /api/v1/products/from-file/{id}` повертає `{product, notes}`. Поля створеного товару читайте під `product`; `notes` пояснює, що заповнив файл. Джерело має бути доступним за правами бібліотеки цього користувача. Замовлення, Товари, Замовники і Склад мають окремі права, тож власній групі потрібні права тих розділів, з якими вона працює.
 
 ## :material-rocket-launch: Швидкий старт
 
@@ -47,7 +47,7 @@ BamDude підтримує два механізми автентифікаці�
 
 === "API-ключ (рекомендовано для скриптів)"
 
-    Створіть ключі в **Налаштування → Система → API-ключі**. Вони мають вигляд `bd_<random_token>` і ніколи не закінчуються автоматично — відкликайте їх по одному, коли вони більше не потрібні.
+    Створіть ключі в **Налаштування → API ключі**. Вони мають вигляд `bd_<random_token>` і ніколи не закінчуються автоматично — відкликайте їх по одному, коли вони більше не потрібні.
 
     Надсилайте через будь-який заголовок:
 
@@ -136,7 +136,7 @@ BamDude обмежує частоту запитів на endpoint-ах авте
 
 ## :material-lock-check: Права
 
-Кожен endpoint захищено через `RequirePermission(Permission.X)`, де `X` слідує шаблону `resource:action`. У `backend/app/core/permissions.py` визначено **80+ прав**. Поширені:
+Кожен endpoint захищено через `RequirePermission(Permission.X)`, де `X` слідує шаблону `resource:action`. У `backend/app/core/permissions.py` визначено **130+ прав**. Поширені:
 
 | Ресурс | Приклади |
 |--------|----------|
@@ -158,6 +158,20 @@ BamDude обмежує частоту запитів на endpoint-ах авте
 
 ---
 
+### Видалення акаунта й контенту
+
+`DELETE /api/v1/users/{user_id}?delete_items=true` вимагає адміністратора з `users:delete` та звичайних прав на зміну прив’язки/наслідки для зачепленої роботи замовлень. Успіх — **200 JSON**, а не 204:
+
+```json
+{"deleted":true,"counts":{"archives":1,"library_files":0,"queue_items":0,"auto_queue_items":0},"affected_orders":[]}
+```
+
+`affected_orders` містить дозволені знімки `id`/`name` і кількості прибраних `prints`/`jobs`. Потрібну незавершену роботу слід запланувати знову: планові кількості автоматично не повертаються. Уся транзакція відмовляє з **409** і `detail.error`: `user_content_delete_active`, `user_content_delete_too_large` або `user_content_delete_changed`. Владнайте утриману/активну роботу звичайними засобами черги чи відновлення стану; великий контент приберіть через його сторінки; для зміненого плану повторіть операцію. Межа — 8 батьківських записів (разом із використаними джерелами бібліотеки) і 1 000 зачеплених рядків, включно з нащадками акаунта/сесій/ключів. Відмови прив’язки друку чи вже прийнятого результату зберігають власні статус і причину. Відмова не змінює рядків і не видаляє файлів.
+
+З `delete_items=false` (типово) успіх лишається **204 без тіла**, а контент стає без власника. Видалення себе й останнього адміністратора заборонене в обох режимах. Історія фізичних запасів/витрат і незмінні факти завершення зберігаються.
+
+---
+
 ## :material-routes: Групи endpoint-ів
 
 43 модулі маршрутів у `backend/app/api/routes/` зареєстровані під префіксом `/api/v1`. Основні групи на одному екрані:
@@ -166,20 +180,21 @@ BamDude обмежує частоту запитів на endpoint-ах авте
 |---------|-----------|--------------------|
 | `/auth/*` | Логін, refresh, setup, OIDC | `login`, `refresh`, `logout`, `setup`, `2fa/verify`, `oidc/exchange`, `forgot-password` |
 | `/users/*`, `/groups/*`, `/api-keys/*`, `/mfa/*` | Користувачі, групи, API-ключі, реєстрація MFA | CRUD, призначення груп, скидання MFA, резервні коди |
-| `/printers/*`, `/printer-queues/*`, `/cloud/*`, `/discovery/*` | Принтер + AMS + Bambu Cloud | статус, керування, RFID AMS, snapshot, stream-токен, мережеве виявлення |
-| `/archives/*` | Історія друку | список, отримання, передрук, видалення, **`retry-download`**, **`cleanup/preview`**, **`cleanup/run`**, **`cleanup/status`** |
-| `/queue/*`, `/background-dispatch/*` | Керування чергою + dispatch | додавання, перевпорядкування, скасування, set-status, стан dispatch-у |
-| `/library/*`, `/library-notes/*` | Файловий менеджер | завантаження, список, видалення, теги — і водночас інбокс для аплоадів з віртуального принтера |
+| `/printers/*`, `/cloud/*`, `/discovery/*` | Принтер + AMS + Bambu Cloud | статус, керування, RFID AMS, snapshot, stream-токен, мережеве виявлення |
+| `/archives/*` | Історія друку | список (`?outcome=unchecked` — завершені друки, результат яких ніхто не перевірив), отримання, передрук, видалення, **`outcome-checked`**, **`retry-download`**, **`cleanup/preview`**, **`cleanup/run`**, **`cleanup/status`** |
+| `/queue/*`, `/queues/*`, `/background-dispatch/*` | Керування чергою + dispatch | додавання, перевпорядкування, скасування, set-status, стан dispatch-у; власний стан черги принтера на `/queues/{id}` (пауза, відновлення, `acknowledge-failure`) |
+| `/library/*` | Файловий менеджер | завантаження, список, видалення, теги, нотатки (`files/{id}/notes`, `notes/{id}`), фото (`files/{id}/photos`), власне посилання файла (`files/{id}/external-url`), перейменування, переміщення й спільний доступ папок (`PUT folders/{id}`), зовнішні папки та їхні скани (`folders/external`, `folders/{id}/scan`, `scan-jobs/{id}`) — і водночас інбокс для аплоадів з віртуального принтера. Права кожного маршруту: [Файловий менеджер → API-ендпоінти](../features/file-manager.uk.md#api-endpoints) |
+| `/model-sources/manyfold/*` | Джерело моделей Manyfold | стан, список і пошук моделей (`models`), модель з її файлами (`models/{model_id}`), її зображення, імпорт одного файла (`import`) та підключення (`connection`, `connection/test`). Права для кожного маршруту: [Бібліотека Manyfold → Довідка для розробників](../features/manyfold.md#developer-reference) |
 | `/projects/*` | Групування за проєктами | CRUD, план друку, архіви проєкту |
 | `/macros/*` | G-code- та MQTT-action-макроси | CRUD, виконання |
-| `/notifications/*`, `/notification-templates/*`, `/user-notifications/*`, `/telegram/*` | Вихідні канали | CRUD провайдерів, перевизначення шаблонів, тестове надсилання, конфіг Telegram-бота |
+| `/notifications/*`, `/notification-templates/*`, `/user-notifications/*`, `/telegram/*` | Вихідні канали | CRUD провайдерів, перевизначення шаблонів, тестове надсилання, конфіг Telegram-бота, [повідомлення від зовнішніх програм](../features/notifications.uk.md#external-app-messages) (`POST /notifications/external-message`) |
 | `/spoolman/*`, `/inventory/*` | Облік котушок | синхронізація, мапінг слотів, каталог кольорів/котушок |
 | `/smart-plugs/*` | Конфіг розумних розеток | CRUD, енергетичні snapshot-и, ручне on/off |
 | `/system/*`, `/support/*`, `/updates/*`, `/firmware/*` | Здоров'я + діагностика + оновлення | `health`, налаштування, бекап, відновлення, debug-bundle, перевірка прошивки |
 | `/local-backup/*`, `/git-backup/*` | Провайдери бекапів | запуск, відновлення, розклад |
 | `/maintenance/*`, `/kprofiles/*` | Облік сервісного обслуговування + K-профілі | журнал, заплановане, CRUD |
 | `/external-links/*`, `/ams-history/*` | Різні UX | посилання дашборду, історія зміни слотів AMS |
-| `/metrics`, `/webhook/*`, `/obico/*`, `/virtual-printers/*` | Інтеграції | метрики Prometheus, вхідні webhook-и, Obico AI, віртуальний принтер (ціль для slicer-а) |
+| `/metrics`, `/webhook/*`, `/obico/*`, `/octoeverywhere/*`, `/virtual-printers/*` | Інтеграції | метрики Prometheus, вхідні webhook-и, AI-виявлення збоїв (Obico, OctoEverywhere), віртуальний принтер (ціль для slicer-а) |
 
 Повний перелік є в `/docs` — ця таблиця лише вказує, де шукати.
 
@@ -218,17 +233,59 @@ Endpoint-и за stream-токен-шлюзом (щоб його отримат�
 
 | Endpoint | Дозвіл |
 |----------|--------|
-| `GET /archives/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/plate-preview` · `/project-image/{path}` · `/qrcode` · `/timelapse` | `archives:read_all` / `archives:read_own` |
-| `GET /library/files/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/card-file/{path}` · `GET /makerworld/imports/{id}/cover` · `/cover-variant` | `library:read_all` / `library:read_own` |
+| `GET /archives/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/plate-preview` · `/project-image/{path}` · `/qrcode` · `/timelapse` · `/photos/{file}` | `archives:read_all` / `archives:read_own` |
+| `GET /library/files/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/card-file/{path}` · `/image` · `/photos/{photo_id}/image` · `/photos/{photo_id}/thumbnail` · `GET /makerworld/imports/{id}/cover` · `/cover-variant` | `library:read_all` / `library:read_own` |
 | `GET /products/{id}/attachment-image/{file}` · `/cover-image` · `GET /projects/{id}/cover-image` | `products:read` для зображень виробу, `orders:read` для обкладинки замовлення |
 | `GET /printers/{id}/camera-cover` | `printers:read` — обкладинка поточного завдання з локального архіву (ніколи не ініціює FTP-вибірку) |
 | `GET /makerworld/thumbnail?url=...` | `makerworld:view` |
+| `GET /model-sources/manyfold/models/{model_id}/preview` | `manyfold:view` |
 
-Публічні, без токена: `GET /archives/{id}/photos/{file}` (сповіщення посилаються на фото завершеного друку для сервісів, що тягнуть без облікових даних), `GET /external-links/{id}/icon` і `GET /auth/oidc/providers/{id}/icon` (сторінка входу). Токен Cam Wall, оверлею чи кіоску не відкриває жодного медіа-endpoint-а.
+Публічні, без токена: `GET /notifications/photos/{file}` (копія одного фото, на яку посилається сповіщення, для сервісів, що тягнуть без облікових даних, — адресу неможливо вгадати, і вона перестає працювати через 3 дні), `GET /external-links/{id}/icon` і `GET /auth/oidc/providers/{id}/icon` (сторінка входу). Токен Cam Wall, оверлею чи кіоску не відкриває жодного медіа-endpoint-а.
 
 Веб-інтерфейс кешує обидва токени в межах сесії та оновлює їх перед закінченням терміну.
 
 ---
+
+## Завдання завантаження
+
+Завантаження файлів принтера або відео друку — це завдання: воно створюється один раз, готується на диску сервера, опитується, а потім забирається. Старіші `GET /printers/{id}/files/download` і `POST /printers/{id}/files/download-zip` і далі відповідають файлом за один запит; вони так само готуються на диску, мають ті самі межі, а ZIP-варіант повідомляє про пропущені файли в заголовку `X-Download-Failed`.
+
+| Endpoint | Що робить |
+|----------|-----------|
+| `POST /printers/{id}/files/download-jobs` | Почати завдання. Тіло: `paths` (1–1000 абсолютних шляхів файлів), необов'язкові `storage`, `sizes` (шлях → байти, як у переліку), `as_zip`, `filename`. Відповідає `202` із завданням. Кілька файлів — завжди один ZIP. |
+| `GET /printers/{id}/files/download-jobs` | Власні завдання запитувача для цього принтера. |
+| `GET /printers/{id}/files/download-jobs/{job_id}` | Завдання: `phase`, лічильники, отримані байти, `failures`, `error`. |
+| `DELETE /printers/{id}/files/download-jobs/{job_id}` | Скасувати завдання, що готується, або відкинути готове. Скасоване завдання має `cancelling`, доки передавання справді не зупиниться, потім `cancelled`. |
+| `GET /printers/{id}/files/download-jobs/{job_id}/artifact` | Готовий файл для клієнта, що надсилає заголовки (API-ключ). Додайте `?accept_partial=true`, щоб забрати частковий результат. |
+| `POST /printers/{id}/files/download-jobs/{job_id}/download-token` | Лише для сесій браузера: одноразова адреса, з якої браузер зберігає файл. API-ключ отримує відмову (`403`) і користується `/artifact`. |
+| `GET /archives/{id}/media-sources` | Що можна завантажити для друку: `local`, `timelapse` і `camera`, кожен зі своїм `status`. Необов'язкові `offset_minutes` (на скільки годинник принтера випереджає UTC) і `margin_minutes`. |
+| `POST /archives/{id}/media-download-jobs` | Почати завдання для архіву: `assets` (ідентифікатори з `local`) та/або `remote` (`printer_id`, `storage`, `path`, необов'язковий `size` — лише принтер самого архіву). Решта endpoint-ів завдання повторює принтерні під `/archives/{id}/media-download-jobs/…`. |
+
+`phase` — одне з `queued`, `preparing`, `cancelling`, `ready`, `failed`, `cancelled`, `expired`. Завдання з помилкою має код `error`: `authority_lost`, `limit_exceeded`, `insufficient_storage`, `time_limit`, `nothing_downloaded`, `interrupted`, `cleanup_incomplete` або `internal`. Завдання `ready` з `partial: true` містить лише файли, які вдалося прочитати; решту названо у `failures`.
+
+Завдання належить обліковим даним, що його створили, — саме тій сесії браузера або саме тому API-ключу: завдання іншого користувача, завдання іншої сесії того самого облікового запису, іншого ключа й неіснуюче — це той самий `404`. Завданням принтера потрібен `printers:files`; завданням архіву — право читати архів, а `printers:files` лише тоді, коли вони читають принтер. Кожен endpoint завдання знову питає те, з чим завдання створено: щойно запитувач цього більше не має, стан завдання, скасування, токен завантаження і файл відповідають `403`, а завдання зникає з переліку. Коли сервер у цю мить не може перевірити ці права, endpoint-и завдання й перелік відповідають `503` із `Retry-After` — завдання нікуди не зникло, запитайте ще раз. Завдання, чий принтер або архів відтоді видалено — а його номер зайняв інший, — відповідає `404` (`401` на `/artifact`). `/artifact` бере облікові дані лише із заголовків запиту й відмовляє запиту, який несе ще й `?token=` (`400`). Відмови під час створення мають код у `detail.error`: `download_queue_full` і `download_user_limit` (`429`, з `Retry-After`), `insufficient_storage` (`507`), `limit_exceeded` і `too_many_files` (`413`), `downloads_unavailable` (`503`, під час відновлення).
+
+Готовий файл завжди надсилається цілим — `200` з `Accept-Ranges: none`; заголовок `Range` ігнорується. Завдання живуть у пам'яті: перезапуск їх забуває, а результат, який ніхто не забрав, видаляється за годину.
+
+### Редагування таймлапсу
+
+Редагування відео архіву виконується у фоні. Щоб розпочати, прочитати чи скасувати редагування, потрібен `archives:update_all`.
+
+| Endpoint | Опис |
+|---|---|
+| `POST /archives/{id}/timelapse/process` | Розпочати редагування. Query: `trim_start`, `trim_end` (секунди), `speed` (0.25–4), `save_mode` (`new` — типове, зберігає оригінал — або `replace`), `audio_volume` (0–1), `mute` і `audio_name`, коли надсилається музика. **Музика — це саме тіло запиту** (`Content-Type: application/octet-stream`), щонайбільше 100 МБ; multipart-форми немає. Відповідає `202` із завданням. |
+| `GET /archives/{id}/timelapse/edit-jobs` | Власні редагування цього архіву. |
+| `GET /archives/{id}/timelapse/edit-jobs/{job_id}` | Одне редагування: `phase`, `progress` (0–1), `error`, `save_mode`, `result`. |
+| `DELETE /archives/{id}/timelapse/edit-jobs/{job_id}` | Попросити редагування зупинитися. Воно має `cancelled` лише після того, як кодувальник завершився, і прийняте скасування нічого не зберігає. Коли результат уже зберігається, відповідь — `409 cancel_too_late`. |
+| `GET /archives/{id}/timelapse/variants` | Відео, збережені поряд з оригіналом через `save_mode=new`. |
+| `DELETE /archives/{id}/timelapse/variants/{asset}` | Прибрати одне з них (право видаляти архів). |
+
+`phase` — одне з `queued`, `encoding`, `publishing`, `cancelling`, `done`, `failed`, `cancelled`. `progress` дорівнює `1` лише в `done`, тобто після збереження результату. Невдале редагування має код `error`: `source_changed` (відео архіву тим часом замінили або прибрали — нічого не збережено), `target_gone`, `authority_lost`, `interrupted` (відновлення або перезапуск), `encode_failed`, `encode_timeout`, `encode_stalled`, `output_invalid`, `process_unreaped`, `publish_failed`, `cleanup_failed`.
+
+Відмови на старті: `415 legacy_request` (multipart- або URL-encoded-форма — запит старого зразка), `409 edit_in_progress` (це відео вже редагують), `409 source_changed` (відео змінилося, поки запускалося редагування), `429 edits_busy`, `400 edit_invalid` / `audio_invalid`, `413 audio_too_large`, `422 video_unreadable`, `503 restoring` / `ffmpeg_missing`. Редагування належить обліковим даним, які його створили; чуже редагування й неіснуюче — це той самий `404`. Редагування живуть у пам'яті: перезапуск їх забуває і прибирає залишене ними на диску.
+
+!!! warning "Змінений запит"
+    `POST /archives/{id}/timelapse/process` раніше приймав multipart-форму й відповідав, коли ffmpeg завершувався. Тепер він приймає наведені вище query-параметри, одразу відповідає `202`, а результат читається із завдання. Форма відхиляється з `415 legacy_request` — як новий запит вона не читається ніколи.
 
 ## :material-bell-ring: Webhook-и та події в реальному часі
 
@@ -251,12 +308,14 @@ BamDude **не** надає вихідних webhook-ів для подій за
 | Ендпоінт | Потрібне право | Що робить |
 |---|---|---|
 | `GET /api/v1/webhook/queue` | `can_read_status` | Стан черги всіх принтерів або одного через `?printer_id=` |
-| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Зв'язок, стан, поточний друк, прогрес, час до кінця |
+| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Серійний номер, зв'язок, стан, поточний друк, прогрес, час до кінця (`remaining_time` у хвилинах, `remaining_seconds`), шар і загальна кількість шарів, ідентифікатор завдання принтера (`subtask_id`, `null` для друку, запущеного на самому принтері), активні HMS-помилки (`hms_errors`, як у `GET /printers/{id}/status`) |
 | `POST /api/v1/webhook/printer/{id}/start` | `can_control_printer` | Запустити **наступний у черзі** друк на цьому принтері |
-| `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Зупинити поточний друк |
+| `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Зупинити поточний **або призупинений** друк |
 | `POST /api/v1/webhook/printer/{id}/cancel` | `can_control_printer` | Скасувати поточний **або призупинений** друк |
 
-Ключ, обмежений конкретними принтерами (`printer_ids`), отримує **403** на будь-якому іншому. Непід'єднаний принтер відповідає **503**, а не помилкою — це стан, який варто повторити пізніше. `start` віддає **404**, коли черга порожня.
+Ключ, обмежений конкретними принтерами (`printer_ids`), отримує **403** на будь-якому іншому. Непід'єднаний принтер відповідає **503**, а не помилкою — це стан, який варто повторити пізніше. `start` віддає **404**, коли в черзі немає завдання, якому вже час (заплановане на пізніше — не наступне), і **409**, коли принтер зайнятий, його чергу призупинено, стіл не підтверджено як прибраний або завдання відхилено — тоді відповідь каже чому. Лише **200** означає, що друк розпочато. `stop` і `cancel` віддають **409**, коли немає ні поточного, ні призупиненого друку.
+
+Друк, завершений через `stop` чи `cancel`, записується як зупинений людиною — так само, як зупинка з картки принтера: він закінчується як скасований, а не як невдалий. Сповіщення про невдалий друк не надсилається, черга принтера стає на паузу, а не в помилку, а власник завдання отримує лист про зупинку.
 
 ```bash
 curl -H "X-API-Key: $KEY" https://<host>/api/v1/webhook/printer/3/status
@@ -264,7 +323,7 @@ curl -X POST -H "X-API-Key: $KEY" https://<host>/api/v1/webhook/printer/3/start
 ```
 
 !!! note "Ендпоінта для постановки в чергу тут немає"
-    Черга йде через `POST /api/v1/queue/` з `archive_id`, `library_file_id` або `source_queue_item_id` читабельного наявного елемента черги, коли копіюється збережене завдання. У webhook-групі був власний варіант; він будував рядок черги вручну й тому оминав перевірку призупиненої черги, гейт сумісності моделі принтера та лічильники черги. Один вхід — у цьому й суть.
+    Черга йде через `POST /api/v1/queue/` з `archive_id`, `library_file_id` або `source_queue_item_id` читабельного наявного елемента черги, коли копіюється збережене завдання. У webhook-групі власного варіанта немає: рядок черги, зібраний вручну, оминав би перевірку призупиненої черги, гейт сумісності моделі принтера та лічильники черги. Один вхід — у цьому й суть.
 
 
 ---
@@ -299,6 +358,24 @@ curl -X POST \
 curl -H "X-API-Key: bd_..." \
   "https://bamdude.example.com/api/v1/printers/2/status"
 ```
+
+### Прочитати те саме для кількох принтерів одразу
+
+Сторінка з багатьма принтерами питає один раз, а не по разу на принтер. Кожен маршрут приймає повторюваний `ids` (до 100) і відповідає об'єктом з ключами — id принтерів, а значення такі самі, як відповідає маршрут одного принтера. Принтер поза списком принтерів ключа пропускається.
+
+```bash
+curl -H "X-API-Key: bd_..." \
+  "https://bamdude.example.com/api/v1/printers/status/batch?ids=1&ids=2&ids=3"
+```
+
+| Маршрут | На принтер |
+|---|---|
+| `GET /printers/status/batch` | Живий статус |
+| `GET /printers/ams-labels/batch` | Мітки AMS за id AMS |
+| `GET /archives/last-by-printer` | Найновіший архів (`id`, `print_name`, `filename`, `status`, `completed_at`); принтер без архіву пропускається |
+| `GET /smart-plugs/by-printer/batch` | `main` — розетка, яку картка показує як живлення принтера, — і `scripts` |
+| `GET /ha-sensors/readings/batch` | Показники сенсорів Home Assistant, видимих на картці |
+| `GET /firmware/updates/batch` | Автоматична перевірка прошивки |
 
 ### Пропустити окремі об'єкти посеред друку
 
@@ -362,6 +439,7 @@ curl -b cookies.txt -c cookies.txt -X POST \
 
 - Версійний префікс API — `/api/v1`. Зміни, що ламають сумісність, поставлятимуться під `/api/v2`, а не мутацією v1.
 - Адитивні зміни (нові endpoint-и, нові опціональні поля) приходять у patch- / minor-релізах без попередження. Якщо ви залежите від стабільності форми відповіді, фіксуйте версію контейнера BamDude.
+- У тілі `PATCH` / `PUT` пропущене поле не змінюється. `null` очищає поле, яке може бути порожнім; для поля, яке порожнім бути не може, `null` вважається пропущеним.
 - Депрекації оголошуються в [changelog](https://github.com/kainpl/bamdude/blob/main/CHANGELOG.md) щонайменше за один minor-реліз до видалення.
 
 > Початково базується на [Bambuddy](https://github.com/maziggy/bambuddy).

@@ -74,6 +74,21 @@ Automatic 3MF archiving with metadata extraction, 3D preview, and duplicate dete
 Browse, upload, and manage your local library of print files. Print directly or add to queue.
 </div>
 
+<div class="feature-card" markdown>
+### [:material-view-grid-plus: Assemble Project](assemble-project.md)
+Lay STL, OBJ and STEP models out densely — small parts inside larger ones — and save ready project 3MF files for several printers at once.
+</div>
+
+<div class="feature-card" markdown>
+### [:material-cube-send: MakerWorld import](makerworld.md)
+Paste a MakerWorld model link, pick a plate, and the 3MF lands in the File Manager with a link back to its page.
+</div>
+
+<div class="feature-card" markdown>
+### [:material-bookshelf: Manyfold library](manyfold.md)
+Browse and search a self-hosted Manyfold model library and import its files into the File Manager.
+</div>
+
 </div>
 
 ---
@@ -104,7 +119,7 @@ G-code macros triggered by print events with a built-in editor.
 
 <div class="feature-card" markdown>
 ### [:material-bell-ring: Notifications](notifications.md)
-Ten delivery channels — Telegram, Discord, Email, Pushover, ntfy, Bark, CallMeBot (WhatsApp), Signal CLI API, Home Assistant, custom webhooks. Per-provider quiet hours, daily digest, customisable templates.
+Twelve delivery channels — Telegram, Discord, Email, Pushover, ntfy, Bark, Gotify, Notify!, CallMeBot (WhatsApp), Signal CLI API, Home Assistant, custom webhooks. Per-provider quiet hours, daily digest, customisable templates.
 </div>
 
 <div class="feature-card" markdown>
@@ -145,7 +160,7 @@ Schedule and track maintenance tasks with interval reminders and detailed histor
 
 <div class="feature-card" markdown>
 ### [:material-lock: Authentication](authentication.md)
-Always-on authentication with role-based access control, 80+ granular permissions, MFA (TOTP / email OTP / backup codes), OIDC SSO, and LDAP.
+Always-on authentication with role-based access control, 130+ granular permissions, MFA (TOTP / email OTP / backup codes), OIDC SSO, and LDAP.
 </div>
 
 <div class="feature-card" markdown>

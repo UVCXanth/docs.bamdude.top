@@ -27,7 +27,7 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
 ## :material-download: Manual Install
 
 !!! note "Optional STEP thumbnails"
-    `git clone`, creating a Python venv and `pip install -r requirements.txt` do **not** install the CAD component. For STEP thumbnails, complete the separate [STEP component setup](#step-previews) below. Starting BamDude does not download this optional component either.
+    `git clone`, creating a Python venv and `pip install -r requirements.lock` do **not** install the CAD component. For STEP thumbnails, complete the separate [STEP component setup](#step-previews) below. Starting BamDude does not download this optional component either.
 
 === ":material-ubuntu: Ubuntu/Debian"
 
@@ -41,9 +41,9 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
-    # The pinned Node.js part thumbnails render with (after 0.7.0; downloaded once)
+    # The pinned Node.js part thumbnails render with (downloaded once)
     python -m backend.app.services.render_runtime provision --runtime runtime
 
     # Run
@@ -61,9 +61,9 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
     cd bamdude
     python3 -m venv venv
     source venv/bin/activate
-    pip install -r requirements.txt
+    pip install -r requirements.lock
 
-    # The pinned Node.js part thumbnails render with (after 0.7.0; downloaded once)
+    # The pinned Node.js part thumbnails render with (downloaded once)
     python -m backend.app.services.render_runtime provision --runtime runtime
 
     # Run
@@ -73,13 +73,13 @@ This guide covers installing BamDude manually. For Docker (recommended), see the
 !!! warning "macOS: the printer is unreachable while everything else works"
     macOS grants Local Network access to a code signature, and Homebrew's Python on Intel Macs has none — every connection to the printer is then dropped with no error and no prompt. `install/install.sh` signs the interpreter on a macOS install (only if it is unsigned), and re-running it after `brew upgrade python` signs the new one. By hand: `codesign --force --sign - "$(python3 -c 'import os,sys;print(os.path.realpath(sys._base_executable))')"`. The connection diagnostic's **macOS Local Network permission** check tells you which case you are in.
 
-Part thumbnails (after 0.7.0) render with a pinned Node.js. `install/install.sh`, `update.sh` and the in-app update in Settings download it once into `runtime/` of the installation — 26–30 MiB depending on the platform, about 118 MiB unpacked on Linux — and a manual install runs the `provision` line above. A native install that starts without it — a `git clone` or `git pull` by hand, a development checkout, or the first update from 0.7.0, whose updater predates this step — installs it by itself in the background, once per start; meanwhile the System page shows `runtime_provisioning`. What an interrupted provisioning left behind is removed by the next one. Several machines installing Node.js into one installation directory at the same time — an installation directory on a network share that more than one machine runs from — is not supported; this concerns the installation directory only, not a shared data directory. If it still ends without Node.js, the System page shows **Part thumbnail worker** as `runtime_missing`; see [Part thumbnail worker](../reference/troubleshooting.md#part-thumbnail-worker). The Windows installer and the Docker image carry Node.js already.
+Part thumbnails render with a pinned Node.js. `install/install.sh`, `update.sh` and the in-app update in Settings download it once into `runtime/` of the installation — 26–30 MiB depending on the platform, about 118 MiB unpacked on Linux — and a manual install runs the `provision` line above. A native install that starts without it — a `git clone` or `git pull` by hand, a development checkout, or the first update from 0.7.0, whose updater predates this step — installs it by itself in the background, once per start; meanwhile the **Information** page shows `runtime_provisioning`. What an interrupted provisioning left behind is removed by the next one. Several machines installing Node.js into one installation directory at the same time — an installation directory on a network share that more than one machine runs from — is not supported; this concerns the installation directory only, not a shared data directory. If it still ends without Node.js, the **Information** page shows **Part thumbnail worker** as `runtime_missing`; see [Part thumbnail worker](../reference/troubleshooting.md#part-thumbnail-worker). The Windows installer and the Docker image carry Node.js already.
 
 Which Node.js a machine gets: Linux and macOS on x64 or arm64, and Windows x64, run Node.js 24. A Raspberry Pi with the 32-bit Raspberry Pi OS (armhf — Pi 2, 3, 4, 5, Zero 2 W) runs Node.js 22, the last line Node.js publishes for 32-bit ARM, until its support ends on 30 April 2027; after that, a BamDude update returns it to the fallback picture. 2 GB of RAM or more is recommended there — a Pi with 1 GB is not promised to render a heavy plate beside the service. armv6 (Pi 1, Zero, Zero W), an armel or musl 32-bit system and RISC-V have no official Node.js build: parts get only the fallback picture the file allows.
 
 ### :material-cube-scan: STEP previews {#step-previews}
 
-[STEP thumbnails](../features/file-manager.md#step-thumbnails) (after 0.7.0) need an optional component of about 170 MB — an Open CASCADE build. The Docker image and the Windows installer ship it; on a native install it is the administrator's choice:
+[STEP thumbnails](../features/file-manager.md#step-thumbnails) need an optional component of about 170 MB — an Open CASCADE build. The Docker image and the Windows installer ship it; on a native install it is the administrator's choice:
 
 - `install/install.sh` asks *"Install the STEP preview component?"*. The answer defaults to **yes** when this install already has it enabled and to **no** otherwise, so `--yes` keeps an enabled component and leaves a fresh install without one. `--with-step-preview` installs it without asking.
 - It is offered on Debian/Ubuntu and Fedora/RHEL — the script installs the system libraries it needs, as root: `libgl1 libx11-6 libexpat1 zlib1g` or `mesa-libGL libX11 expat zlib` — and on macOS (nothing extra), on x86_64 and arm64. On Arch Linux and openSUSE it is not offered: install libGL, libX11 and expat yourself, then run `install/step-preview.sh enable`.
@@ -126,7 +126,7 @@ After a manual `git pull` and requirements update, run `install` and `status --c
 
 An install or update that finds a half-finished folder of an earlier run of the component, and cannot prove that run has ended, keeps the folder for a later install. The log then has one warning per such folder, starting `bamdude-step-staging-kept`, with the reason as a closed code: the helper prints it to its error output, and an update from Settings writes it to BamDude's log. It names no path or user, and nothing about the folder changes because of it.
 
-Updates keep an enabled component current — `update.sh` and an update from Settings refresh it, never install one you declined and never fail because of it; see [Upgrading → The STEP preview component on update](upgrading.md#step-component-on-update). Choosing *no* (or `disabled`) stops updates from touching the component; it does not remove one that is already installed. The System page shows the component's state — installed or not, never "works", which only `status` checks — and, on a native install, these two commands; see [System Info](../features/system-info.md#what-it-is).
+Updates keep an enabled component current — `update.sh` and an update from Settings refresh it, never install one you declined and never fail because of it; see [Upgrading → The STEP preview component on update](upgrading.md#step-component-on-update). Choosing *no* (or `disabled`) stops updates from touching the component; it does not remove one that is already installed. The **Information** page shows the component's state — installed or not, never "works", which only `status` checks — and, on a native install, these two commands; see [System Info](../features/system-info.md#what-it-is).
 
 !!! note "Where the component's source is"
     The parts of the component under a licence that asks for their source — Open CASCADE Technology, LibRaw, FreeImage and, on Linux, libgomp — have that source attached to every release that carries the component, as the asset `bamdude-step-preview-sources-<id>.tar` on its [Releases](https://github.com/kainpl/bamdude/releases) page, with its SHA-256 beside it: each component's upstream source together with what built it. The notices that ship with the component say where it is, and the same source is available on request, for no more than the cost of providing it, for at least three years after BamDude last distributed a version that carries the component — open an issue.
@@ -137,9 +137,9 @@ Open [http://localhost:8000](http://localhost:8000) in your browser.
 
 ## :material-microsoft-windows: Windows (native installer)
 
-Windows 10/11 has a self-contained **`.exe` installer** — no Docker, no WSL, and **no separate Python or Node install**. The setup bundles an embedded Python runtime, a static `ffmpeg` and — after 0.7.0 — the pinned Node.js that renders part thumbnails (about 21 MiB of the installer; measured 2026-10-12, Node v24.17.0), lays everything down, and registers BamDude as a **Windows Service** that starts on boot.
+Windows 10/11 has a self-contained **`.exe` installer** — no Docker, no WSL, and **no separate Python or Node install**. The setup bundles an embedded Python runtime, a static `ffmpeg` and the pinned Node.js that renders part thumbnails (about 21 MiB of the installer; measured 2026-10-12, Node v24.17.0), lays everything down, and registers BamDude as a **Windows Service** that starts on boot.
 
-After 0.7.0 the installer also carries the component that makes [STEP thumbnails](../features/file-manager.md#step-thumbnails) (about 167 MB installed) and checks it — a real STEP turned into a picture — before it starts the service: an install whose component fails that check leaves the service stopped and says so, instead of starting with a broken one. Its copyleft parts have their source published with every release; see [STEP previews](#step-previews) above.
+The installer also carries the component that makes [STEP thumbnails](../features/file-manager.md#step-thumbnails) (about 167 MB installed) and checks it — a real STEP turned into a picture — before it starts the service: an install whose component fails that check leaves the service stopped and says so, instead of starting with a broken one. Its copyleft parts have their source published with every release; see [STEP previews](#step-previews) above.
 
 1. Download the latest **`bamdude-<version>-windows-x64-setup.exe`** from the [Releases page](https://github.com/kainpl/bamdude/releases).
 2. Run it (it needs Administrator rights — it registers a service and writes to `ProgramData`).
@@ -204,7 +204,7 @@ nano .env
 | `LOG_DIR` | `<repo>/logs` | Override the log directory |
 | `PORT` | `8000` | Port the bundled `python -m backend.app.main` entrypoint binds to |
 | `TZ` | system | Timezone string passed to Python (e.g. `Europe/Kyiv`) |
-| `BAMDUDE_GC_STARTUP_FREEZE` | `on` | `off` keeps Python's stock garbage collector. By default BamDude takes everything it loaded at start-up out of the collector's walks once, before it opens the database, so a full collection no longer goes through the ~0.8 million objects of the application itself — pauses of ~400 ms become tens of milliseconds. Applied on CPython 3.12 (the Docker image and the Windows installer); another interpreter keeps the stock collector and says so in the log. Any value other than `on` or `off` stops the start. |
+| `BAMDUDE_GC_STARTUP_FREEZE` | `on` | `off` keeps Python's stock garbage collector. By default BamDude takes everything it loaded at start-up out of the collector's walks once, before it opens the database, so a full collection does not go through the ~0.8 million objects of the application itself — pauses of ~400 ms become tens of milliseconds. Applied on CPython 3.12 (the Docker image and the Windows installer); another interpreter keeps the stock collector and says so in the log. Any value other than `on` or `off` stops the start. |
 
 #### Database
 
@@ -227,7 +227,7 @@ nano .env
 | `TRUSTED_PROXY_IPS` | empty | Comma-separated reverse-proxy IPs whose `X-Forwarded-For` is trusted (right-to-left resolution). Required behind nginx for accurate per-IP rate limiting. |
 | `AUTH_REFRESH_COOKIE_SECURE` | unset (auto-detect) | Force `Secure` polarity on the refresh-token cookie. Auto-detect from the request scheme is the right default; set `true` to force, `false` to disable (LAN HTTP dev only). |
 | `MFA_ENCRYPTION_KEY` | unset | URL-safe base64 Fernet key. When set, TOTP secrets and OIDC client secrets are encrypted at rest. Plaintext fallback works without it but logs a warning at boot. |
-| `APP_URL` | `http://localhost:5173` | Public-facing base URL of BamDude. Used to build absolute links in password-reset / MFA-recovery emails, OIDC callback URL, and the Obico cached-frame URL the Obico ML API fetches back. The `external_url` setting under Settings → System overrides this when set. |
+| `APP_URL` | `http://localhost:5173` | Public-facing base URL of BamDude. Used to build absolute links in password-reset / MFA-recovery emails, OIDC callback URL, and the Obico cached-frame URL the Obico ML API fetches back. The **External URL** setting (`external_url`) under Settings → Network overrides this when set. |
 
 #### Integrations (optional)
 

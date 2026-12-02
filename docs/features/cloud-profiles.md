@@ -7,6 +7,8 @@ description: Per-user Bambu Cloud sign-in with regional split, MFA, and direct p
 
 Cloud Profiles is the bridge between your Bambu Cloud account and BamDude. Once signed in, your filament / process / printer presets become visible inside the slice modal alongside any locally imported ones (see [Local Profiles](local-profiles.md)), printer-firmware checks gain access to the Bambu device list, and slicing pipelines can resolve the same preset names as Bambu Studio.
 
+If Bambu Cloud returns an empty preset category, the other categories still appear in Cloud Profiles. The slice dialog keeps the available cloud and local presets.
+
 The integration is **per-user**. Each BamDude account holds its own Bambu Cloud token — your colleague signing into their own Bambu account doesn't kick you out, and your token doesn't leak into theirs.
 
 !!! tip "Also using OrcaSlicer's cloud?"
@@ -63,7 +65,7 @@ For headless setups, SSO accounts, or environments where the email/OTP round-tri
 
 1. Click **Use access token instead**
 2. Obtain a Bambu Cloud bearer via [`bambu-lab-cloud-api`](https://pypi.org/project/bambu-lab-cloud-api/), or from a browser logged into MakerWorld (DevTools → Application → Cookies → `token`). Bambu Studio no longer exposes the token in any UI, so the old "grab it from Studio" route no longer works. Treat the cookie value as a secret.
-3. Paste it into the **Access token** field, pick the region
+3. Paste it into the **Access token** field, pick the region. Whitespace around the pasted value is trimmed. A value that cannot be a token at all — empty, with a space or a line break inside, or with non-ASCII characters — is refused at once as *Invalid token*, before Bambu is asked
 4. BamDude verifies the token by calling `/v1/user-service/user/profile`. On success the token is stored against your user row
 
 !!! note "China-region accounts must use token login"
@@ -72,17 +74,38 @@ For headless setups, SSO accounts, or environments where the email/OTP round-tri
 !!! note "Cloud Access Token vs Printer Access Code"
     The Cloud Access Token is the bearer used for the Bambu API + MQTT — that's what this page wants. The Printer Access Code on the printer's screen (Network settings) is the per-printer LAN credential — different field, different page (the [Printers](printer-control.md) form).
 
+### When Bambu Cloud cannot be reached { #cloud-unreachable }
+
+An outage on Bambu's side is told apart from a wrong credential, in all three flows:
+
+| What happened | What you see |
+|---|---|
+| Bambu Cloud does not answer, or answers with a server error or a page where data belongs | *Bambu Cloud could not be reached: …* with the cause, or *Bambu Cloud could not be reached (it answered HTTP 503)* with the status it gave. Your password, code or token was not judged, and a sign-in that is already stored is kept. Try again later. |
+| Wrong password or verification code | Bambu's own refusal message. |
+| A pasted token Bambu refuses | *Invalid token*. |
+| The stored session has expired and cannot be renewed | The sign-in-expired notice — see [Token lifetime](#token-lifetime). |
+
+The same holds after sign-in: when Bambu Cloud cannot be reached, the preset list, the device list and the firmware check say so and leave the stored sign-in alone. Over the API these are a `502` carrying the message; `401` is answered only when Bambu refused the credential itself.
+
 ---
 
-## :material-clock-end: Token lifetime
+## :material-clock-end: Token lifetime { #token-lifetime }
 
-Bambu Cloud bearers are not permanent. Since 0.5.5 BamDude also stores the
+Bambu Cloud bearers are not permanent. BamDude also stores the
 **refresh token** from the login response, and when Bambu reports the stored
 token expired it first renews the pair silently — the connection self-heals
 within minutes instead of demanding a re-login with an email code every few
 months. Only when the renewal itself is refused does the sign-in-expired flow
-below appear. Access tokens pasted by hand have no refresh token and keep the
-old behaviour.
+below appear. Access tokens pasted by hand have no refresh token, so their
+expiry leads straight to that flow.
+
+The renewal happens wherever the sign-in is used — the cloud profile pages,
+[MakerWorld](makerworld.md) downloads, the Slice dialog's cloud presets and the
+Git backup's cloud-profile export — and the request that met the expiry is
+repeated and succeeds. Requests that meet it at the same moment share one
+renewal. If Bambu Cloud cannot be reached for the renewal, the request answers
+*Bambu Cloud could not be reached to renew the expired sign-in. Try again
+shortly.* and nothing stored changes.
 
 BamDude checks the stored token **against Bambu Lab** rather than assuming it
 still works, so **Connected** means Bambu accepted it — not merely that one is
@@ -94,7 +117,9 @@ don't each pay a round-trip.
 When the token lapses, **every** Bambu Cloud feature stops at once — cloud
 profiles, MakerWorld, slicer presets and printer firmware checks — because they
 all carry the same token. The first genuine rejection is recorded once and shared,
-so they all agree at the same moment rather than each rediscovering it.
+so they all agree at the same moment rather than each rediscovering it. The
+firmware-updates check reports the expired sign-in as such, instead of listing
+your printers with an unknown firmware version.
 
 The Profiles page shows the login form again **with an explicit "sign-in expired"
 notice**, so you know why it reappeared. Sign in again there and everything
@@ -122,14 +147,18 @@ Once connected, the slice modal and other consumers can read your Bambu Cloud da
 | Bound printer devices | `GET /api/v1/cloud/devices` | Printer-add wizard, Bambu-Cloud firmware check |
 | Per-device firmware | `GET /api/v1/cloud/firmware-updates` | Cloud-side firmware check (different from the LAN-only path in [Firmware Updates](firmware-updates.md)) |
 | Filament-id → name resolution | `POST /api/v1/cloud/filament-info` | AMS tray tooltips, K-profile filament labels |
-| Official filament names | `GET /api/v1/cloud/builtin-filaments` | Served from the built-in [family catalog](filament-families.md) — the hardcoded table it used to read is gone |
+| Official filament names | `GET /api/v1/cloud/builtin-filaments` | Served from the built-in [family catalog](filament-families.md) |
 
-Custom (private) presets land first in the list, public (built-in) presets after. The slicer-presets unifier (`/slicer/...`) merges these with [Local Profiles](local-profiles.md) by name and surfaces a single deduplicated list to the slice modal.
+Custom (private) presets land first in the list, public (built-in) presets after. The Slice dialog lists them as two groups — **Bambu Cloud — my presets** and **Bambu Cloud** — beside [Local Profiles](local-profiles.md), Orca Cloud and the slicer's standard presets. Nothing is merged by name: a preset that exists under one name in several sources is listed once per source (see [Slicer API → Preset lists](slicer-api.md#preset-lists)).
 
-!!! note "The tab shows your presets only (0.5.5)"
+The **Preset source** segment of the Slice dialog, [filament calibration](filament-calibration.md) and [Assemble project](assemble-project.md) counts the presets you saved in Bambu Cloud as **My Presets** — with your imported profiles and every [Orca Cloud](orca-cloud.md) profile, since Orca Cloud holds only your own — and Bambu's stock cloud presets as **Built-in**. The same rule decides which presets this page lets you edit.
+
+A cloud filament preset's **material** comes from the filament family the preset belongs to — by its setting id, else by the family the preset names, else from its own filament type — and never from its name. A preset for a printer the slicer's bundle does not cover therefore still has a material; one whose material nothing states counts as "unknown" rather than guessed, and stays eligible in the Slice dialog's pre-pick.
+
+!!! note "The tab shows your presets only"
     The Bambu Cloud tab lists the **private** half of the listing — your own
-    presets — like the Orca tab always did. The cloud's public catalog is no
-    longer browsable there: a profile you want to see arrives after you save
+    presets — like the Orca tab does. The cloud's public catalog is not
+    browsable there: a profile you want to see arrives after you save
     or enable it in the slicer. The printer filter lists the printer models
     your presets mention, with the "A1M" / "A1 mini" spelling variants
     collapsed onto one row.
@@ -137,6 +166,8 @@ Custom (private) presets land first in the list, public (built-in) presets after
 ---
 
 ## :material-pencil: CRUD on cloud presets
+
+The filament preset editor takes its **Filament Type** choices from **Settings → Slicer → Preferred Slicer**. For example, Bambu Studio offers `TPU-AMS` and OrcaSlicer offers `SBS`. A profile's current type stays selected when you switch slicers or edit an imported profile with a type outside the list.
 
 Cloud Profiles isn't read-only:
 
@@ -191,6 +222,12 @@ For setups without per-user Bambu Cloud (single-user / auth-disabled), the globa
 
 ??? question "Login returns `Invalid credentials` but the same password works in Bambu Studio"
     Region mismatch is the usual cause — picking **Global** when the account is registered on the China backend (or vice versa) returns generic auth failures, not a friendly "wrong region" hint. Toggle the region dropdown and retry.
+
+??? question "Sign-in answers *Bambu Cloud could not be reached*"
+    Bambu Cloud did not answer, or answered with a server error — BamDude's server could not get through to it. Nothing about your password, code or token was checked, and a stored sign-in is kept. Check that the BamDude host has internet access, then try again later. See [When Bambu Cloud cannot be reached](#cloud-unreachable).
+
+??? question "A pasted token is refused as *Invalid token*"
+    Either the value cannot be a token — it is empty, or has a space, a line break or a non-ASCII character inside (copy the cookie value alone) — or Bambu refused it.
 
 ??? question "TOTP code rejected"
     Clock drift. Open your phone's settings → Date & time → enable Network-provided time. TOTP windows are 30 s, anything over a minute of drift will reject every code. Re-enrol in your authenticator app if the drift is persistent.

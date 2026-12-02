@@ -1,6 +1,6 @@
 ---
 title: Reference налаштувань
-description: Кожен ключ під Settings → System / Print / Archive / Inventory / Network / Integrations
+description: Кожен ключ налаштувань — загальні, друк, архів, інвентар, мережа та інтеграції
 ---
 
 # Reference налаштувань
@@ -21,11 +21,11 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `time_format` | `system` | `system` (browser locale), `12h` або `24h`. ETA / timestamps у картках, нотифікаціях, листах. |
 | `date_format` | `system` | `system` (browser locale), `us` (`MM/DD/YYYY`), `eu` (`DD/MM/YYYY`), `iso` (`YYYY-MM-DD`). Контролює кожну видиму дату. |
 | `currency` | `USD` | Код валюти для відображення вартості. |
-| `external_url` | пусто | Публічний URL BamDude. Виграє над env-змінною `APP_URL`. Використовується в password-reset / MFA email-посиланнях, OIDC callback construction і Obico cached-frame URL. Постав, коли BamDude за reverse proxy. |
-| `default_printer_id` | не задано | Default-принтер для нових queue-items / Print Now з file-manager. |
+| `external_url` | пусто | Публічний URL BamDude. Виграє над env-змінною `APP_URL`. Використовується в password-reset / MFA email-посиланнях, OIDC callback construction, Obico cached-frame URL (якщо не задано `obico_snapshot_base_url`) і посиланнях на фото у сповіщеннях. Постав, коли BamDude за reverse proxy. |
+| `default_printer_id` | не задано | Приймається й зберігається заради сумісності API; ніхто його не читає, контролу на сторінці налаштувань немає. |
 | `default_sidebar_order` | пусто | Admin-задано дефолтне впорядкування sidebar — JSON `{"order": [...ids]}` або JSON-масив. Пусто = вбудоване впорядкування. |
 | `check_updates` | `true` | Періодично перевіряти release-feed BamDude на нові версії. |
-| `check_printer_firmware` | `true` | Періодично перевіряти firmware-feed Bambu на оновлення принтерів. |
+| `check_printer_firmware` | `true` | Картки принтерів перевіряють у Bambu Lab оновлення прошивки. Вимкнено: картки не роблять автоматичних перевірок, а сервер не звертається до Bambu Lab заради перевірки для картки; сторінка Firmware і завантаження, яке ви запускаєте самі, працюють далі. |
 | `include_beta_updates` | `false` | Показувати beta-релізи в update-banner поряд зі stable. |
 
 ## :material-palette: Тема
@@ -45,7 +45,7 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 |---|---|---|
 | `archive_3mf_retention_enabled` | `false` | Увімкнути нічне auto-cleanup `.3mf` файлів, що не друкувались N днів. Метадані + thumbnails лишаються; видаляється тільки `.3mf`. |
 | `archive_3mf_retention_days` | `30` | Те N. Мінімум 1. |
-| `save_thumbnails` | `true` | Витягати preview-картинки з 3MF для карток архіву. |
+| `save_thumbnails` | `true` | Приймається й зберігається заради сумісності API; ніхто його не читає (прев'ю витягуються завжди), контролу на сторінці налаштувань немає. |
 | `capture_finish_photo` | `true` | Робити фото на завершенні друку з камери і прикріплювати до `print_complete`-нотифікацій. |
 | `library_disk_warning_gb` | `5.0` | Показувати banner-warning, коли вільне місце на data-партиції менше за цей поріг. |
 
@@ -54,7 +54,8 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | Key | Default | Ефект |
 |---|---|---|
 | `queue_drying_enabled` | `false` | Дозволити auto-drying між queue-items, коли пластик наступного друку це потребує. |
-| `queue_drying_block` | `false` | Блокувати наступний друк до завершення drying (замість паралельно з поточним). |
+| `queue_drying_block` | `false` | Тримати чергу принтера, поки цикл сушіння справді триває. Не заважає циклу перед завданням, яке ще не може стартувати; AutoQueue віддає перевагу такому самому придатному принтеру без утримання. |
+| `auto_drying_sustained_minutes` | `15` | Скільки хвилин AMS має показувати вологість вище порога, перш ніж автосушіння почне цикл, якого не чекає заплановане завдання; `0` — старт за першим показом. Див. [AMS і вологість](../features/ams.md). |
 | `ambient_drying_enabled` | `false` | Auto-сушити AMS-філамент на idle-принтерах, коли humidity вище порогу — незалежно від стану черги. |
 | `print_drying_enabled` | `false` | Дозволити auto-drying стріляти й на принтері, який зараз **друкує**, коли його модель + firmware підтримують concurrent drying (H2D 01.03.00.00+, H2C/H2S/P2S/H2D Pro 01.02.00.00+, X2D/A2L 01.01.00.00+, X1C 01.11.02.00+). Температура сушіння під час друку капається на 5 °C нижче idle-пресету (floor 40 °C). Див. [AMS та вологість](../features/ams.uk.md). |
 | `drying_presets` | пусто | JSON-об'єкт пресетів сушіння per-філамент. Пусто = вбудовані дефолти. |
@@ -62,8 +63,10 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `stagger_concurrent` | `2` | Максимум одночасних принтерів, що нагріваються. |
 | `stagger_interval_minutes` | `5` | Хвилини очікування після того, як слот звільниться, до старту наступного. |
 | `stagger_wait_for_bed` | `true` | Слот звільняється, коли стіл досяг target-temp ±1 °C. Якщо вимкнено, слот звільняється одразу після старту друку. |
+| `stagger_strict_for_direct_dispatch` | `false` | Print Now і Re-print отримують відмову, поки в stagger-групі принтера немає вільного слота, замість чекати. Друки з черги завжди чекають. |
 | `per_printer_mapping_expanded` | `false` | Розгортати секцію custom filament mapping у print-modal за замовчуванням. |
 | `auto_queue_compatible_models` | `false` | Дозволити Auto Queue вибрати сумісний за Bambu Studio принтер, коли точна модель не готова. Ручний вибір сумісної цілі доступний і без цього. |
+| `model_dispatch_order` | `fewest_hours` | Котрий принтер отримає роботу AutoQueue серед однаково придатних: `fewest_hours`, `most_hours`, `least_recently_used` (найдовше простоює) або `priority` (*Пріоритет для робіт авточерги* кожного принтера, спершу найменший, порожній — останнім). Див. [Котрий принтер отримає завдання](../features/auto-queue.uk.md#printer-order). |
 
 ## :material-printer-3d: Віртуальний принтер
 
@@ -106,7 +109,7 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `runout_purge_grams` | `0` | Грами на резервну котушку за продувку при автоперемиканні AMS. 0 — вимкнено. |
 | `usage_events_retention_hours` | `72` | Скільки годин тримати журнал usage-подій завершеного друку (таймлайн runout/лотків) для розбору. |
 | `disable_filament_warnings` | `false` | Master mute для low / out-of-filament алертів. |
-| `prefer_lowest_filament` | `true` | Після сумісності й переваги точного кольору авто-призначення віддає перевагу джерелу з найменшим залишком. Відстежувані AMS-котушки використовують грами, джерела лише з прошивкою — відсоток в окремому рівні. |
+| `prefer_lowest_filament` | `true` | Після сумісності й переваги точного кольору авто-призначення віддає перевагу джерелу з найменшим залишком. Відстежувані AMS-котушки використовують грами, джерела лише з прошивкою — відсоток в окремому рівні. Серед принтерів AutoQueue з однаковим місцем у [порядку вибору](../features/auto-queue.uk.md#printer-order) перевагу має менший відомий середній відсоток залишку. |
 | `default_filament_cost` | `25.0` | Per-kg fallback-ціна, коли поле `cost` котушки не задано. |
 | `auto_add_unknown_rfid` | `true` | Авто-додавати котушку в інвентар, коли AMS читає невідомий RFID-тег. Off → замість тихого створення показується картка підтвердження (матеріал / колір префілені). Див. [Інвентар котушок](../features/inventory.uk.md). |
 | `ams_humidity_good` | `40` | Зелена-зона humidity-поріг (%) на AMS-картках (≤ це значення). |
@@ -115,27 +118,32 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `ams_temp_good` | `28.0` | Зелена-зона temp-поріг (°C) на AMS-картках. |
 | `ams_temp_fair` | `35.0` | Жовта-зона temp. Вище — червоне. |
 | `ams_temp_alarm` | не задано | Температура (°C), вище якої надсилається тривога температури AMS. Не задано (або 0 і менше) — діє `ams_temp_fair`. Поки AMS сушить або остигає після сушіння, тривога не надсилається. |
-| `ams_history_retention_days` | `30` | Скільки днів історії AMS тримати до prune. |
+| `ams_history_retention_days` | `30` | Скільки днів історії AMS тримати до prune. Мінімум 1; 0 відхиляється. |
 | `inbox_retention_days` | `30` | Скільки днів історії центру сповіщень зберігається в кожного користувача. Діапазон 1-365. Прибирається раз на добу, незалежно від прочитаності. |
 | `log_retention_days` | `7` | Ліміт зберігання добових архівів `bamdude-YYYY-MM-DD.log`. Діапазон 1–365. Зайві архіви видаляються під час наступної успішної ротації. Див. [System info → Ротація логів](../features/system-info.uk.md#ротація-retention-логів). |
 | `bed_cooled_threshold` | `35.0` | Температура столу (°C), при якій стріляє нотифікація `bed_cooled`. |
+| `pause_warning_minutes` | `5` | **Випередження попередження про паузу** (Налаштування → Друк): за скільки хвилин до паузи, доданої у слайсері, надсилається подія [Наближається пауза](../features/notifications.uk.md#pause-coming-up). Діапазон 0–120; `0` вимикає подію. Без оцінки часу подія надсилається, коли друк доходить до шару перед паузою. |
+| `outcome_reminder_after_minutes` | `60` | **Нагадування про неперевірений результат** (Налаштування → Друк): скільки хвилин завершений друк може лишатися [неперевіреним](../features/archiving.uk.md#checking-a-prints-result), перш ніж надійде подія [Результат не перевірено](../features/notifications.uk.md#result-not-checked) — один раз на друк. Діапазон 5–10080 (тиждень). |
+| `plug_stall_reminder_hours` | `24` | **Повторювати попередження про завислу розетку кожні** (Налаштування → Розумні розетки): через скільки годин повторюється [попередження про завислий лічильник](../features/energy.uk.md), поки лічильник енергії розетки стоїть. `0` — одне попередження на епізод. Діапазон 0–720. |
 
 ## :material-bolt: Energy & cost
 
 | Key | Default | Ефект |
 |---|---|---|
-| `energy_cost_per_kwh` | `0.15` | Ціна за kWh для розрахунків ціни архіву / проєкту. Постав свою локальну. |
-| `energy_tracking_mode` | `total` | `total` показує lifetime-споживання розетки на стат-сторінці; `print` показує суму per-print-дельт. Див. [Smart plugs → Energy display mode](../features/smart-plugs.uk.md#energy-display-mode). |
+| `energy_cost_per_kwh` | `0.15` | Поточна ціна електроенергії за кВт·год: фіксована, яку ви ввели, або — якщо джерелом є сенсор Home Assistant — остання зчитана з нього. Кожна зміна зберігається в історії ціни разом зі своїм часом, а енергія рахується за ціною, що діяла на час її споживання; зміна ціни минулого не перераховує. Від'ємна ціна рахується як 0. Поки джерело — `homeassistant`, у налаштуваннях її вручну не задати; `POST /settings/electricity-price` приймається й далі. Див. [Облік енергії → Калькуляція cost](../features/energy.md#калькуляція-cost). |
+| `energy_price_source` | `fixed` | **Джерело ціни електроенергії** (Налаштування → Друк → Відстеження витрат). `fixed` — ціну вводять вручну. `homeassistant` — ціна раз на годину зчитується із сенсора, вказаного в `energy_price_ha_entity`; якщо зчитати сенсор не вдалося, діє остання ціна. Перемикання на `homeassistant` спершу зчитує сенсор і відхиляється, якщо це не вдалося. |
+| `energy_price_ha_entity` | *(порожньо)* | **Сенсор ціни**: сутність Home Assistant, значенням якої є ціна електроенергії, — ідентифікатор сутності `sensor.*`, `input_number.*` або `number.*`. Ціну за МВт·год чи за Вт·год буде перераховано в ціну за кВт·год за одиницею виміру сутності; від'ємна ціна рахується як 0. Діє лише тоді, коли `energy_price_source` — `homeassistant`; потрібне підключення до Home Assistant. |
 
 ## :lucide-spool: Spoolman
 
 | Key | Default | Ефект |
 |---|---|---|
 | `spoolman_enabled` | `false` | Увімкнути [Spoolman two-way sync](../features/spoolman.uk.md). |
-| `spoolman_url` | пусто | URL Spoolman-сервера (наприклад `http://localhost:7912`). |
+| `spoolman_url` | пусто | URL Spoolman-сервера (наприклад `http://localhost:7912`). Зберігається кнопкою **Зберегти адресу** після підтвердження, ніколи автоматично: нова непорожня адреса знімає всі призначення слотів і K-зв’язки Spoolman ([Підключення](../features/spoolman.uk.md#spoolman-connecting)). |
 | `spoolman_sync_mode` | `auto` | `auto` синкає одразу на кожну зміну; `manual` чекає кнопки. |
 | `spoolman_disable_weight_sync` | `false` | Не пушити BamDude-tracked usage назад у Spoolman — оновлювати лише локацію. |
 | `spoolman_report_partial_usage` | `true` | Звітувати оцінену витрату на failed / cancelled друках за progress-у шарів. |
+| `spool_sort_order` | порожньо | Рівні сортування (поле й напрям) для діалогу призначення слота і сторінки «Філамент», поки не обрано колонку. Порожнє значення лишає вбудований порядок. Див. [Порядок котушок](../features/inventory.md#spool-order). |
 | `spool_display_template` | `{brand} {material} {subtype} {color_name}` | Шаблон синтезованого display-name котушки. Placeholder-и: `{brand}`, `{material}`, `{subtype}`, `{color_name}`, `{color_hex}`, `{slicer_filament_name}`, `{note}`, `{label_weight_g}`, `{label_weight_kg}`, `{remaining_g}`, `{remaining_kg}`, `{remaining_pct}`, `{cost_per_kg}`. Невідомі placeholder-и лишаються як є — щоб одруки виплили. |
 
 ## :material-network: Мережа / зв'язок
@@ -147,6 +155,7 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `mqtt_port` | `1883` | Порт брокера. TLS-деплої зазвичай використовують `8883`. |
 | `mqtt_username` / `mqtt_password` | пусто | Auth брокера. Пароль шифрується at-rest. |
 | `mqtt_use_tls` | `false` | TLS для з'єднання з MQTT-брокером. |
+| `mqtt_tls_verify` | `false` | Коли TLS увімкнено — звіряти сертифікат та ім'я хоста брокера з довіреними центрами системи й не підключатися, якщо перевірка не пройшла. Вимкнено — приймається будь-який сертифікат (самопідписаний брокер працює). |
 | `mqtt_topic_prefix` | `bambuddy` | Prefix для всіх республікованих топіків. Успадковано з апстрім Bambuddy — змініть на `bamdude` на свіжих інсталяціях, якщо так зручніше. |
 | `ftp_retry_enabled` | `true` | Перевикачувати FTP 3MF, коли принтер був недосяжний на старті. Див. [Print Archive](../features/archiving.uk.md). |
 | `ftp_retry_count` | `3` | Максимум retry на цикл (1–10). |
@@ -195,7 +204,7 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | Key | Default | Ефект |
 |---|---|---|
 | `prometheus_enabled` | `false` | Увімкнути [`/metrics` endpoint](../features/prometheus.uk.md). |
-| `prometheus_token` | пусто | Bearer-token, потрібний на metrics-endpoint. Пусто = без auth (для local-only деплоїв). |
+| `prometheus_token` | пусто | Bearer-token, потрібний на metrics-endpoint. Обов’язковий після увімкнення; стара порожня конфігурація повертає 503. |
 
 ### Zigbee-датчики
 
@@ -205,18 +214,43 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | `zigbee_sensor_reporting` | пусто | JSON per-measurement дефолтів звітування (`{"temperature": {"min_interval": …, "max_interval": …, "reportable_change": …}, …}`) для пристроїв без власного override. Пусто чи відсутнє поле = дефолти реєстру. |
 | `zigbee_sensor_stale_multiplier` | `2` | Показ reporting-датчика, старший за це кратне його `max_interval`, вважається застарілим («датчик замовк»). Per-device override виграє; полюваних пристроїв не стосується (фіксовані 120 с). |
 
+### Manyfold
+
+Зʼєднання з бібліотекою [Manyfold](../features/manyfold.md) на власному сервері. Редагується на окремій картці в *Settings → Network*, лише адміністратором, і зберігається кнопкою **Save connection** — не разом з рештою налаштувань.
+
+| Ключ | Типово | Дія |
+|---|---|---|
+| `manyfold_enabled` | `false` | **Use Manyfold** — вмикає вкладку Manyfold на сторінці *Model sources*. Потребує трьох значень нижче. |
+| `manyfold_url` | порожньо | **Manyfold URL** — `http://` або `https://`, адреса у власній мережі підходить. |
+| `manyfold_client_id` | порожньо | **Client ID** OAuth-застосунку, створеного в Manyfold з областями `public` і `read`. |
+| `manyfold_client_secret` | порожньо | **Client secret** цього застосунку. Після збереження більше не показується, не потрапляє в Git-бекапи й запитується знову, коли змінюється адреса чи client ID. |
+
 ## :material-robot-confused: Obico AI
 
 Контекст на кожне — на сторінці [AI-детекція фейлів Obico](../features/obico.uk.md).
 
 | Key | Default | Ефект |
 |---|---|---|
-| `obico_enabled` | `false` | Master-toggle. |
+| `obico_enabled` | `false` | Master-toggle. Увімкнення вимикає `octoeverywhere_enabled`. |
 | `obico_ml_url` | пусто | URL ML API (наприклад `http://192.168.1.10:3333`). |
-| `obico_sensitivity` | `medium` | `low`, `medium` або `high`. |
-| `obico_action` | `notify` | `notify`, `pause` або `pause_and_off`. |
+| `obico_snapshot_base_url` | пусто | **Адреса BamDude для ML API (необов’язково)** — адреса, з якої ML API забирає кадри камери: адреса BamDude в локальній мережі або ім’я його сервісу Docker (наприклад `http://bamdude:8000`). Повна адреса з `http://` або `https://`, без логіна й пароля, параметрів запиту та фрагмента. Пусто = береться `external_url`. Стосується лише кадрів. Лише для адміністраторів; зберігається кнопкою **Зберегти підключення**. |
+| `obico_sensitivity` | `medium` | `low`, `medium` або `high`. Зсуває пороги Low / High, а з ними й рівень паузи (1,75 × High). |
+| `obico_action` | `notify` | `notify`, `pause` або `pause_and_off`. Сповіщення надсилається один раз за друк на рівні сповіщення, хай яка дія; `pause` і `pause_and_off` спрацьовують на сильнішому рівні паузи, теж один раз за друк. |
 | `obico_poll_interval` | `10` | Секунди між detection-перевірками під час друку. Діапазон 5 – 120. |
-| `obico_enabled_printers` | пусто | JSON-масив printer-ID, на яких детекція активна. Пусто = всі підключені принтери. |
+| `obico_enabled_printers` | пусто | JSON-масив printer-ID, на яких детекція активна. Пусто = всі підключені принтери. Видалений принтер зі списку прибирається. |
+
+## :material-robot-confused: OctoEverywhere AI
+
+Див. [Виявлення збоїв друку OctoEverywhere](../features/octoeverywhere.uk.md).
+
+| Key | Default | Ефект |
+|---|---|---|
+| `octoeverywhere_enabled` | `false` | Master-toggle. Лише для адміністраторів. Увімкнення вимикає `obico_enabled`; збереження, що вмикає обидва, відхиляється. Повне відновлення його вимикає; відновлення з Git ніколи його не записує. |
+| `octoeverywhere_api_key` | пусто | **Ключ API Gadget**. Лише для запису; лише для адміністраторів; зберігається кнопкою **Зберегти ключ**. Надсилається лише в OctoEverywhere. Відновлення з Git ніколи його не відновлює. |
+| `octoeverywhere_confidence` | `medium` | `lowest`, `low`, `medium`, `high` або `highest` — наскільки впевненою має бути модель, щоб порадити попередження чи паузу. |
+| `octoeverywhere_action` | `notify` | `notify`, `pause` або `pause_and_off`. Порада попередити надсилає сповіщення; `pause` і `pause_and_off` виконуються за порадою OctoEverywhere поставити паузу, один раз за друк. |
+| `octoeverywhere_poll_interval` | `20` | Секунди між перевірками кожного принтера, що друкує. Діапазон 5 – 30; OctoEverywhere може попросити довшу паузу. |
+| `octoeverywhere_enabled_printers` | пусто | JSON-масив printer-ID, на яких детекція активна. Пусто = всі підключені принтери. Видалений принтер зі списку прибирається. |
 
 ## :material-content-save: Локальні бекапи
 
@@ -246,3 +280,14 @@ description: Кожен ключ під Settings → System / Print / Archive / 
 | Refresh-cookie `Secure` flag | env `AUTH_REFRESH_COOKIE_SECURE` | Auto-detect зі схеми запиту, коли не задано. |
 | Trusted reverse-proxy IPs | env `TRUSTED_PROXY_IPS` | Comma-separated. Потрібно для коректного per-IP rate-limit за nginx / Caddy. |
 | MFA-secret encryption key | env `MFA_ENCRYPTION_KEY` | Plaintext fallback працює без нього, але логує warning. |
+
+
+## :material-database: Змінні середовища підключення до БД
+
+Це параметри процесу, не редаговані рядки налаштувань. Після зміни потрібен рестарт. Межі й поведінка мертвих підключень описані на сторінці [PostgreSQL](../features/postgresql.md).
+
+| Змінна | Типово | Дія |
+|---|---|---|
+| `DB_POOL_SIZE` | SQLite `10`, PostgreSQL `20` | Постійні підключення пулу на engine. |
+| `DB_MAX_OVERFLOW` | SQLite `90`, PostgreSQL `60` | Додаткові підключення понад розмір пулу. Явні значення зберігають чинний зміст. |
+| `DB_POOL_PRE_PING` | PostgreSQL `true` | Перевіряти підключення перед використанням; SQLite ігнорує. З `false` перше використання мертвого підключення може впасти. Транзакції не перевиконуються. |

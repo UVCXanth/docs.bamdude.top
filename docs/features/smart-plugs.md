@@ -150,6 +150,9 @@ BamDude recognises this and says so, naming the previous dongle, instead of leav
 !!! tip "Static IP"
     Reserve the plug's IP in your router. DHCP renewal can flip the IP and break BamDude's link until you re-enter the address.
 
+!!! note "One Tasmota plug per printer"
+    A printer can have one Tasmota plug. Linking a second one is refused — when you add a plug, when you move a plug to another printer, and when you change an existing plug's type to Tasmota. Plugs of the other types can share a printer with it; see [Which plug powers the printer](#which-plug-powers-the-printer).
+
 ### Power control
 
 Once linked, the printer card grows a **plug icon**. Click → toggles power state. Tooltip shows current draw + cumulative kWh.
@@ -197,24 +200,28 @@ If those work but BamDude doesn't see the plug, the issue is auth or IP routing 
 
 ### Initial config
 
-1. **Settings → Smart Plugs → Add → Home Assistant** (one-time per BamDude install).
+The connection to Home Assistant is set up once per BamDude install, in its own card — not in the plug dialog.
+
+1. Open **Settings → Network** and find the **Home Assistant** card. Turn on **Enable Home Assistant**.
 2. Fill in:
-    - **HA URL** — e.g. `http://homeassistant.local:8123` or `https://ha.example.com`
-    - **HA Long-Lived Access Token** — HA → click profile → bottom of page → Long-lived access tokens → **Create token**
+    - **Home Assistant URL** — e.g. `http://homeassistant.local:8123` or `https://ha.example.com`
+    - **Long-Lived Access Token** — in Home Assistant: Profile → Long-Lived Access Tokens → Create Token
 
-3. Hit **Test** — BamDude pings `/api/states` to verify URL + token. The form is locked behind that check.
+3. Press **Test Connection**. When the test fails it names the cause — see [Troubleshooting](#per-type-troubleshooting).
+4. Press **Save connection**. Connection changes stay a draft until you save them; testing does not save.
 
-!!! tip "HA add-on auto-config"
-    If you run BamDude as a **Home Assistant add-on**, the install pre-populates `HA_URL` + `HA_TOKEN` env vars from the supervisor. The fields show locks (:material-lock:) — no manual config needed.
+!!! tip "Set by environment variables"
+    When `HA_URL` and `HA_TOKEN` are set in BamDude's environment, the connection is enabled automatically and the two fields are read-only, marked *(Environment Managed)* — no manual config needed.
 
 ### Adding a plug
 
-After the HA URL is set, the **Add Plug → Home Assistant** dropdown lists every `switch.*` / `light.*` / `input_boolean.*` entity exposed by HA.
+**Settings → Smart Plugs → Add → Home Assistant**. While Home Assistant is not connected, the dialog says *Home Assistant is not configured. Set it up in Settings → Network → Home Assistant* and the entity list is disabled. Once it is connected, the **Select Entity** list loads every `switch.*` / `light.*` / `input_boolean.*` / `script.*` entity exposed by HA, without the entities another plug already uses.
 
 - Pick the entity that controls the plug (`switch.x1c_smart_plug` etc.).
-- For **separate energy sensor entities** (Tapo P110M, IKEA Tradfri, Shelly Plus Plug — they expose power/energy as `sensor.*` entities, not on the switch), the form has secondary dropdowns for the matching sensor:
-    - **Power sensor** — `sensor.x1c_smart_plug_current_consumption`
-    - **Energy sensor** — `sensor.x1c_smart_plug_total_consumption`
+- For **separate energy sensor entities** (Tapo P110M, IKEA Tradfri, Shelly Plus Plug — they expose power/energy as `sensor.*` entities, not on the switch), the dialog has an **Energy Monitoring (Optional)** block with three searchable sensor lists:
+    - **Power Sensor (W)** — current draw, e.g. `sensor.x1c_smart_plug_current_consumption`
+    - **Energy Today (kWh)** — the day's figure, if the device has one
+    - **Total Energy (kWh)** — the cumulative counter, e.g. `sensor.x1c_smart_plug_total_consumption`. Per-print energy and the date-range figures need this one
 
 ### HA scripts (multi-device control)
 
@@ -236,10 +243,25 @@ script:
           entity_id: switch.x1c_chamber_fan
 ```
 
-Then create a Smart Plug entry pointing at `script.x1c_full_power_on` (HA scripts also expose the standard `switch.*` interface). On the plug card:
+Then add a Home Assistant plug whose entity is `script.x1c_full_power_on` and link it to the printer. A printer can have several scripts. A script entry has the same controls as any Home Assistant plug:
 
-- :material-checkbox-marked: **Run when on** — fire the script on power-on
-- :material-checkbox-marked: **Show on Printer Card** — surface the toggle directly on the card instead of behind the cog
+- **Show on Printer Card** (in the add / edit dialog) — puts a button on the printer card. For a script the button runs it; for a switch, light or input boolean it toggles the entity.
+- **Enabled** (on the plug card, under **Automation Settings**) — the script's automation switch. With it off, nothing runs the script except its own button.
+- **Auto On** — the script runs when a print starts and when the printer's power is switched on.
+- **Auto Off** — the script runs when the printer's power is switched off.
+- **Show in Switchbar** — adds the entry to the quick-access switchbar in the sidebar.
+
+#### When a linked script runs
+
+A script linked to a printer follows that printer's power. A script with **Auto On** runs when the printer's plug is switched on, one with **Auto Off** when it is switched off — and at print start, like any plug with **Auto On**.
+
+- **Switched by hand.** An explicit on or off of any plug of that printer runs the printer's scripts for that direction. A toggle — the single switch-style button of a Home Assistant entity shown on the printer card — runs none.
+- **Switched by BamDude.** The scripts also run when BamDude switches the plug itself: a scheduled switch (**Daily Schedule**), the delayed or temperature-based switch-off after a print, a switch-off that was pending when BamDude restarted and is carried out after the restart, and a switch-off by [failure detection](obico.md). Here only the plug marked **This plug powers the printer** counts — an accessory switching off is not the printer switching off.
+- **Once per direction within two minutes.** When several plugs feed one printer and all switch off after a print, the scripts run once, not once per plug.
+- **A disabled script is not run.** A script whose **Enabled** switch is off is run by nothing but its own button — on the manual path as well as the automatic one.
+- **A script is never "turned off".** Scripts are one-shot: BamDude only ever runs them. Failure detection's power-off switches the plugs and runs the **Auto Off** scripts; it sends no "turn off" to a script.
+
+An automatic switch-on, and the scripts that follow it, wait while the [crash-start pause](farm-startup.md) is in effect, like every other automatic power-on.
 
 ---
 
@@ -285,13 +307,15 @@ When power / energy live on a separate URL or path:
 | **Lifetime Energy path** | JSON path to the **cumulative** kWh counter, if the plug reports one |
 | **Lifetime multiplier** | Unit fix for the cumulative counter |
 
+A multiplier is any number above 0, up to 10000 — however small. A plug that counts energy in **watt-seconds** (myStrom, for example) needs about `0.00000028` to arrive at kWh (1 Ws = 1 / 3 600 000 kWh). The same holds for the multipliers of an [MQTT plug](#mqtt-plug-setup).
+
 !!! important "Fill in the Lifetime Energy path if your plug has one"
     The two energy paths are separate because a given endpoint may expose either, both, or neither — and they are **not interchangeable**. Anything that spans time needs a counter that only goes up:
 
     - **Energy per print** (and its cost, on the archive card) is the difference between the counter at print start and at print end.
     - **Date-range energy** on the Stats page is the difference between hourly snapshots of that counter.
 
-    A daily figure resets at midnight, so it can't answer either. Before 0.4.7b4 BamDude filed whatever a REST plug returned under "today" and never had a cumulative value at all — which is why REST plugs showed no per-print energy and a blank figure for any date range. Fill in the Lifetime Energy path and both start working; the daily path is optional and only feeds the live "today" reading.
+    A daily figure resets at midnight, so it can't answer either — a REST plug without a cumulative value shows no per-print energy and a blank figure for any date range. Fill in the Lifetime Energy path and both work; the daily path is optional and only feeds the live "today" reading.
 
 ### Examples
 
@@ -410,14 +434,16 @@ When state / energy / power live on **the same topic** (Zigbee2MQTT default), us
     ```
 
 !!! warning "Switching an MQTT plug needs the Control block filled in"
-    The MQTT plug type was monitor-only from the day it was added until migration `m113`. The **Control** block — command topic plus **Payload to turn ON** / **Payload to turn OFF** — is what gives it a command channel. Leave the topic empty and the plug stays monitor-only, which is also what an existing plug does after the upgrade, since the columns arrive empty.
+    An MQTT plug is monitor-only by itself. The **Control** block — command topic plus **Payload to turn ON** / **Payload to turn OFF** — is what gives it a command channel. Leave the topic empty and the plug stays monitor-only.
 
     The payloads are free text on purpose, because they belong to the device: Zigbee2MQTT expects `{"state": "ON"}` on `<name>/set`, Tasmota a bare `ON` on `cmnd/<name>/POWER`.
 
-    Before `m113` a switch attempt did not fail — it silently did nothing, because the plug fell through to the Tasmota driver and got an HTTP call aimed at an `ip_address` an MQTT plug has no reason to have. Auto-on at print start, auto-off afterwards, schedules, the manual buttons and Obico's pause-and-power-off were all affected alike.
+    Power automation skips a plug with an empty command topic. It still reports measurements, while the queues can use a controllable plug to wake the printer. Obico reports the pause alone when its attempt to switch off the printer's mains did not succeed.
+
+    Changing a plug's type or linked printer cancels its pending automatic shutdown. If you edit the command topic of a controllable MQTT plug, a shutdown that is still pending uses the new topic.
 
 !!! tip "Per-print energy needs the Lifetime Energy block"
-    **Lifetime JSON path** is separate from the ordinary energy path because a plug may publish either a counter that resets at midnight (Tasmota's `ENERGY.Today`) or a running total that never resets (Zigbee2MQTT's `energy`), and only you know which yours points at. Per-print energy and cost need the running total: a print that crosses midnight would otherwise measure as **negative**.
+    Set **Lifetime JSON path** to a cumulative counter such as Zigbee2MQTT's `energy`. BamDude uses the difference between the start and end readings for per-print energy, including across midnight. A daily counter such as Tasmota's `ENERGY.Today` feeds the live daily reading and resets at midnight.
 
 ---
 
@@ -435,8 +461,10 @@ A printer can have several plugs linked to it: its own mains feed plus accessori
 
 It's **on by default**, so nothing changes for a setup that has one plug per printer. Turn it off on accessories, because only the plug that's marked as the power source:
 
-- **marks the printer offline** when it's switched off. An accessory doing that used to blank the printer's state and stop the queue from sending it work, even though the printer was running fine.
-- **gets switched on** to wake the printer for a queued print. Powering up a filter fan would never bring the printer online, and the queue would sit waiting for a connection that can't happen.
+- **marks the printer offline** when it's switched off. An accessory doing that would blank the printer's state and stop the queue from sending it work, even though the printer is running fine.
+- **is switched on first** when the printer's own queue wakes it for a job. The queue switches one plug — among the printer's enabled plugs with **Auto On**, a power-source plug first, then the lowest id — and the other enabled Auto On plugs follow once the printer has connected. Powering up a filter fan first would never bring the printer online, and the queue would sit waiting for a connection that can't happen.
+
+The [Auto-Queue](auto-queue.md) wakes an offline printer differently: when a job aimed at a model finds every such printer off, it switches on **all** enabled Auto On plugs of the one printer it picks, at once.
 
 Accessory plugs still switch on and off normally, and still report power and energy — they just don't speak for the printer's state.
 
@@ -444,11 +472,11 @@ Accessory plugs still switch on and off normally, and still report power and ene
 
 ### Auto Power On
 
-When a queued print is ready, BamDude turns on the plug that powers the printer, waits for it to boot, then starts the print.
+When a queued print is ready and its printer is off, BamDude turns on the printer's power plug (see [Which plug powers the printer](#which-plug-powers-the-printer)) and goes on with the rest of the queue instead of waiting for this printer. The job shows *Printer powering on* while the printer boots and starts once it has connected; the printer's other enabled Auto On plugs are switched on then. A printer that has not connected within three minutes is left alone for ten minutes before it is switched on again, and so is one whose plug could not be reached or would not switch.
 
 ### Auto Power Off
 
-After 0.7.0, completion automation remains active while its own print finishes background work. Starting a new print permanently cancels the old run's delayed power-off authority, so a late timer cannot switch off the next print. This does not enable auto-off: the plug's own settings still decide whether to use it.
+Completion automation remains active while its own print finishes background work. Starting a new print permanently cancels the old run's delayed power-off authority, so a late timer cannot switch off the next print. This does not enable auto-off: the plug's own settings still decide whether to use it.
 
 After a print completes, BamDude waits for bed cooldown, checks for more queued prints, then powers off.
 
@@ -470,6 +498,18 @@ It honours the same guards as the print-finish auto-off:
 
 !!! note "Trigger granularity is per-printer, not per-AMS"
     The plug model is plug→printer, so per-AMS routing (a dedicated plug for just one AMS unit) isn't supported. The toggle fires when *any* AMS on the linked printer finishes drying — not a specific unit.
+
+### Power Alerts
+
+The **Power Alerts** toggle in the plug form adds two limits: **Alert if above (W)** and **Alert if below (W)**. Leave one empty to switch that direction off.
+
+- **Checked in the background, for every plug type.** The alert is judged from the plug's recorded power readings, so it does not depend on anyone having the page open.
+- **Once per excursion.** An alert is sent when the reading leaves its range, and the next one only after the reading has come back inside — not repeatedly while it stays out. One plug sends at most one alert in 5 minutes.
+- **A plug that is off is never "low".** The lower limit applies only to a plug known to be switched on; a plug that is off, or whose switch state is unknown, is not reported.
+- **Only fresh readings count.** A reading older than 20 minutes says nothing about now and raises nothing.
+- **Delivered as Printer Error.** The alert goes through the `printer_error` notification event — to every provider, Telegram chat and inbox subscribed to it. See [Notifications](notifications.md).
+
+After a restart of BamDude a plug that is still outside its range is announced once more.
 
 ### Safety considerations
 
@@ -500,16 +540,16 @@ For smart plugs that report a kWh meter, BamDude captures the meter reading at p
 
 For "kWh used by printer X this month" reports, BamDude takes hourly snapshots in the `smart_plug_energy_snapshots` table. Date-range totals compute per-plug `max(0, last_in_range - baseline)` so meter resets (firmware reflashes, plug power cycles) don't cause negative deltas.
 
-### Energy Display Mode
+### Printing and at the plug
 
-In **Settings → System → "Energy display mode"**:
+The Statistics page always shows both answers, as two pairs of tiles — there is no setting to choose one:
 
-| Mode | Source | Use Case |
-|------|--------|----------|
-| `print` | Sum of per-print archive deltas | "How much electricity did the prints I ran cost?" |
-| `total` (default) | Lifetime plug counter via snapshot range | "How much did the printer's plug consume?" |
+| Tiles | Source | Answers |
+|-------|--------|---------|
+| **Energy While Printing** · **Cost While Printing** | Sum of per-print archive deltas | "How much electricity did the prints I ran cost?" |
+| **Energy At The Plug** · **Cost At The Plug** | The plugs' lifetime counters; hourly snapshots for a date range | "How much did the printers' plugs consume?" |
 
-The two modes can diverge when the printer is powered (heating, idle, standby) without an active print — only `total` captures that.
+The two diverge when a printer is powered (heating, idle, standby) without an active print — only the plug pair captures that, and the gap is what standing still costs. See [Energy → Two Energy Figures](energy.md#two-energy-figures-printing-and-at-the-plug).
 
 ---
 
@@ -540,6 +580,12 @@ Smart plugs are auto-resubscribed to MQTT on every BamDude startup via the `subs
 
 The startup-restore code path, the create route, and the update route all funnel through the same helper, so the topic configuration can't drift between create and reconnect.
 
+### A plug whose settings need correcting
+
+A plug stored with settings its type cannot work with — a Tasmota plug without an IP address, a Home Assistant plug without an entity, an MQTT plug without any topic, a REST plug with neither an ON nor an OFF address, a Zigbee plug without a paired device, or a type BamDude does not know — is still listed. Its card, and its row on the printer card, carry the note **This plug's settings need correcting** with what is missing. The other plugs are not affected.
+
+BamDude does not switch or poll such a plug until it is corrected. Open **Edit**, fill in what is missing and save — the note clears.
+
 ---
 
 ## :material-help-circle: Per-type troubleshooting
@@ -561,6 +607,23 @@ The startup-restore code path, the create route, and the update route all funnel
 === "Home Assistant"
     **Test button fails**
 
+    The test names the cause instead of a general "failed":
+
+    | The test says | What to do |
+    |---------------|------------|
+    | The address is not accepted | Enter an `http://` or `https://` address of your Home Assistant |
+    | Home Assistant refused the access token | Create a new long-lived token and paste it |
+    | Nothing answered at this address | Check the host, the port and that Home Assistant is running |
+    | Home Assistant did not answer in time | Check the address and the network |
+    | The certificate is not issued by an authority this server trusts | Use a certificate from a trusted authority, or add your own authority to the trust store of the machine BamDude runs on |
+    | The certificate was issued for another name | Enter the host name the certificate was issued for, not an IP address or another name |
+    | The certificate has expired | Renew it |
+    | The secure connection failed | Check that this address and port serve https, or enter the address with `http://` |
+    | The server answered with a redirect | Enter the address Home Assistant itself answers at |
+    | Something answered, but not Home Assistant | Check the address and the port |
+
+    To check from the command line:
+
     1. Verify HA URL is reachable from BamDude: `curl -H "Authorization: Bearer YOUR_TOKEN" $HA_URL/api/states` — should return JSON. If it returns 401, regenerate the long-lived token.
     2. HA URL needs the protocol prefix (`http://` or `https://`) — bare hostnames fail.
     3. If HA is behind a reverse proxy, make sure the proxy passes `Authorization` header through (some default configs strip it).
@@ -571,7 +634,7 @@ The startup-restore code path, the create route, and the update route all funnel
 
     **Energy values stuck at zero**
 
-    The selected switch/light entity probably doesn't carry energy attributes. Pick the matching `sensor.*_total_consumption` in the **Energy sensor** dropdown — most modern integrations expose energy as a separate sensor entity.
+    The selected switch/light entity probably doesn't carry energy attributes. Pick the matching `sensor.*_total_consumption` in the **Total Energy (kWh)** list — most modern integrations expose energy as a separate sensor entity.
 
 === "REST / Webhook"
     **ON works, status check fails**
@@ -649,18 +712,16 @@ The startup-restore code path, the create route, and the update route all funnel
     Combine auto power-off with a `print_finished` macro to turn off
     chamber lights at the same time. See [Macros](macros.md).
 
-!!! info "`auto_light_off` is gone — macros replaced it"
-    The legacy `auto_light_off` flag on each printer was dropped in
-    migration `m021`. Recreate the behaviour with a `chamber_light_off`
-    MQTT-action macro on `print_finished` (and a symmetric
-    `chamber_light_on` on `print_started` if you want full cycling).
+!!! info "Automatic chamber light is a macro"
+    There is no per-printer "auto light off" switch. Use a `chamber_light`
+    MQTT-action macro with the value `off` on `print_finished` (and a
+    symmetric one with `on` on `print_started` if you want full cycling).
     The macro framework adds delay control, on/off symmetry, per-model
-    targeting, and per-swap-profile filtering — none of which the old
-    boolean had.
+    targeting, and per-swap-profile filtering.
 
 !!! tip "Energy reporting"
-    Switch the energy display mode to `print` if you charge customers
-    per-print. Use `total` for personal "what does my farm cost"
-    reporting — it includes idle/standby draw that `print` misses.
+    Read **Cost While Printing** if you charge customers per-print.
+    Read **Cost At The Plug** for "what does my farm cost" reporting —
+    it includes the idle/standby draw the printing figure leaves out.
 
 > Originally based on [Bambuddy](https://github.com/maziggy/bambuddy) documentation.

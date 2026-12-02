@@ -38,6 +38,7 @@ BamDude includes nine bundled maintenance task types with **model-aware filterin
 | **Steel rods** | P2S, X2D | Clean / Lubricate Steel Rods |
 | **Linear rails** | A1, A1 Mini, H2D, H2D Pro, H2C, H2S | Clean / Lubricate Linear Rails |
 | **Universal** | every model | Clean Build Plate / Clean Nozzle / Check Belt Tension / Check PTFE Tube |
+| **Own task list** | H3C, P3C | their own tasks ([below](#h3c-p3c)), Clean Build Plate, Check Belt Tension |
 
 | Type | Default interval | Applies to |
 |---|---|---|
@@ -53,9 +54,52 @@ BamDude includes nine bundled maintenance task types with **model-aware filterin
 
 Defaults seed once on first boot. Hidden defaults can be restored later via **Restore Default Tasks**.
 
+### H3C and P3C {#h3c-p3c}
+
+The H3C and the P3C have their own task lists, each linked to Bambu's guide for it. They are added once the first printer of that model is added, and the task types page lists them only while one exists. They replace the generic tasks they cover — Clean / Lubricate Linear Rails, Clean Nozzle / Hotend and Check PTFE Tube, and on the P3C every rod task — so neither shows a carbon-rod task.
+
+| H3C | Interval |
+|---|---|
+| Lubricate X/Y Rails | 30 days |
+| Grease Z Screws | 90 days |
+| Oil XY Idler Pulleys | 90 days |
+| Grease Toolhead | 90 days |
+| Oil SwapTek Rack | 30 days |
+| Clean Hotends | 100 hours |
+| Clean Extruder Wheel | 7 days |
+| Clean Cameras | 90 days |
+| Clean Fans | 90 days |
+| Replace Air Filter | 1440 hours |
+| Check Filament Tubes | 500 hours |
+| AMS 3H: Check Desiccant | 30 days |
+| AMS 3H: Inlets & Gears | 90 days |
+| AMS 3H: Clean Dryer Fans | 180 days |
+
+| P3C | Interval |
+|---|---|
+| Clean & Lubricate XYZ Axes | 30 days |
+| Grease Toolhead | 90 days |
+| Clean Extruder Wheel | 7 days |
+| Clean Hotends | 100 hours |
+| Oil SwapTek Rack | 30 days |
+| Clean Cameras | 90 days |
+| Clean Fans | 90 days |
+| Replace Air Filter | 1440 hours |
+| Check Filament Tubes | 500 hours |
+
+Bambu's guides give an interval only for the air filter (1440 hours of printing); the others are defaults, editable per printer. The P3C tasks follow the sections of Bambu's P3C maintenance page, which has no AMS 3P section. A calendar task never performed counts from the day the printer was added, so a new printer does not open with every one overdue; an hours-based one counts from hour 0, so a printer that arrives with many hours on it (an import, say) sees the filter due at once.
+
 ### Custom Types
 
 Create your own maintenance tasks on the **Maintenance** page, under **Maintenance Types** → **Add Custom Type**.
+
+Deleting a custom type removes it from every printer. Its maintenance history stays, under the task's name at each reset.
+
+### One item per printer and type
+
+A printer has exactly one maintenance item of each type: one interval, one "last done" and one history. A second item of the same type cannot be created.
+
+A database from an earlier version may hold duplicates — two items of one type on one printer, after which a task could show as due right after it was marked done. The update merges them: the item that was performed last is kept with its own interval and state (when none was ever performed, the oldest one), and the history of the others moves to it.
 
 ### Hiding Default Types
 
@@ -70,6 +114,8 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 | **Print Hours** | Based on actual print time (e.g., every 100 hours) |
 | **Calendar Days** | Based on wall-clock time (e.g., every 30 days) |
 
+**What counts as a print hour.** The hours counter grows only while BamDude sees the printer connected and printing: it adds the time between two consecutive checks that both find the printer connected and in the printing state. Paused time is not counted — a paused printer does not move. Time the printer spent offline is not counted either: when a printer drops off the network and comes back later with a print running, the gap is not added, and counting resumes from the moment it is seen printing again. The same holds for a printer that was in Maintenance Mode or archived.
+
 ---
 
 ## :material-check-circle: Logging Maintenance
@@ -77,8 +123,10 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 1. Go to **Maintenance** page
 2. Find the due/overdue item
 3. Click **Reset** on the task
-4. Add notes (what you did, parts replaced)
+4. The dialog asks first; add an optional comment (what you did, parts replaced — up to 10 000 characters) and confirm with **Reset**
 5. Counter resets
+
+**Esc** closes the dialog while the comment is empty; once you have typed one it stays open, so the text is not lost — **Cancel** still closes it. A reset from Telegram is logged the same way, without a comment. A reset made with an API key is logged under the key's owner.
 
 ---
 
@@ -94,16 +142,22 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 
 ## :material-history: Maintenance History
 
-View detailed history for each printer:
+The **History** tab lists every reset, per printer or for all printers:
 
 | Field | Description |
 |-------|-------------|
 | **Date** | When performed |
-| **Type** | Maintenance task type |
-| **Notes** | What was done |
-| **Parts** | Any parts replaced |
+| **Printer** | The printer, by the name it had at the reset |
+| **Type** | The task, by the name it had at the reset |
+| **Hours** | The printer's print hours at the reset |
+| **Performed by** | The user, or the Telegram chat, at the reset |
+| **Notes** | The comment given with the reset |
 
-Export history to **Excel (.xlsx)** with date range selection, per-printer or all printers. The export includes operator, date, hours-at-performance, and notes — useful for warranty / service records.
+The history outlives what it records: deleting a printer, removing a task from a printer or deleting a custom type keeps its entries, with the names as they were. Renaming a printer or a task later does not rewrite them. Entries of a deleted printer appear under **All printers**; a user whose groups are limited to some printers sees only those printers' entries.
+
+**Cleaning up** needs the `maintenance:delete` permission. **Clear** deletes the entries older than a number of days (at least 1) — of the printer the tab is filtered to, or of every printer you can see — and the bin on a row deletes that one entry, each after a confirmation. The tasks stay as they are: their last reset does not change.
+
+Export the history to **Excel (.xlsx)** or **CSV**, for the printer the tab is filtered to or for all printers. Both include the date, printer, task, hours, who performed it and the notes — useful for warranty / service records. The CSV opens in Excel with the names intact.
 
 ---
 

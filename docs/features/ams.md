@@ -9,6 +9,8 @@ BamDude provides comprehensive monitoring for your AMS (Automatic Material Syste
 
 **AMS Lite works with both A1 and A1 mini.** Both models support slot configuration, filament selection for printing, inventory/Spoolman assignments and the printer's filament-backup groups. An external spool is also supported; A1 mini is not restricted to external feeding.
 
+On A2L, the printer card can show a regular AMS and an AMS Lite together. A partial status update changes the reported slots and keeps the other slot details. When you configure the external spool on A1 or A1 mini, a color-only update keeps the material visible. BamDude confirms the preset when the external slot reports its filament ID. On H2D, a status update for one external holder keeps the other holder visible.
+
 Features depend on the connected unit: AMS Lite supports [RFID identification of Bambu filaments](https://eu.store.bambulab.com/en-cz/products/ams-lite), but does not provide humidity readings or active drying. Those controls apply only to hardware and firmware that support them. A missing humidity or drying control does not mean AMS Lite is unsupported.
 
 ---
@@ -22,15 +24,18 @@ Each AMS slot displays:
 - **K value** -- Known pressure-advance calibration, such as `K 0.024`, directly on the slot card; no guessed default when calibration is unknown.
 - **Remaining** -- Estimated filament left
 - **Active** -- Currently feeding indicator
+- **Print slot** -- While a print is running or paused, every AMS and AMS-HT slot the job draws from carries a small green **P1**, **P2**, … badge in its corner — the number of the print's own filament slot mapped to that tray. It is read from the print's slot mapping, so it marks all the slots the job uses, not only the one feeding at the moment.
 - **Slot number** -- 1-based number with auto-contrast text
 
 ### RFID Re-read
 
 Where the slot menu offers RFID re-reading, use it to refresh a tagged spool after a change. AMS Lite also identifies Bambu spools by RFID; untagged and third-party spools can be configured manually. The visibility of an auto-read setting is separate from the presence of an RFID reader.
 
+The result is reported as it happened: when the printer refuses the read, BamDude shows the refusal — with the printer's reason where it gives one — instead of a success message.
+
 ### Configure AMS Slot
 
-For repeated loading of full, untagged reels, the optional per-printer [automatic stock assignment](inventory.md#automatic-stock-assignment) links a spool from a selected inventory group when insertion is observed. The guide covers setup, manual/RFID priority and returning a partial reel after runout. This option is in current development, not the `0.7.0` image.
+For repeated loading of full, untagged reels, the optional per-printer [automatic stock assignment](inventory.md#automatic-stock-assignment) links a spool from a selected inventory group when insertion is observed. The guide covers setup, manual/RFID priority and returning a partial reel after runout.
 
 Manually configure slots for third-party filaments:
 
@@ -53,6 +58,11 @@ product's exact shade. Generic Cream in the quick palette is a different RGB.
 The catalog does not mix product series or guess a palette for an unrecognized
 custom family. Choosing a catalog color does not assign an inventory spool.
 
+**Reset Slot** in the same dialog clears the slot's filament setting on the
+printer; the slot reads as unconfigured until you set it again. It asks for
+confirmation first, and it is disabled while a job is on the printer (running,
+paused, preparing or slicing) — the API refuses it with **409** as well.
+
 The per-printer preset and its temperatures are resolved from the catalog for
 the printer and the **nozzle actually fitted** — with a 0.6 mm nozzle the tray
 gets the 0.6 mm preset, and on a dual-nozzle H2D each AMS resolves against the
@@ -64,25 +74,23 @@ mismatch before uploading and fails the item with an actionable message
 instead.
 
 !!! success "Assignments are confirmed, not assumed"
-    Assigning a spool from Inventory, or configuring a slot here, used to report
-    success the moment the command was sent — whether or not the tray accepted
-    it. A silently-dropped assignment never surfaced anywhere, and because a
-    print only deducts from the spool on the exact tray it pulls from, it also
-    recorded no filament usage.
-
-    BamDude now reads the AMS telemetry back and tells you the outcome:
+    Assigning a spool from Inventory, or configuring a slot here, is not
+    reported as done the moment the command is sent. BamDude reads the AMS
+    telemetry back and tells you the outcome:
     **loaded** when the tray echoes the filament you assigned, a **warning** when
     the filament landed but its flow calibration (K-profile) didn't, and **not
     confirmed** if the tray hasn't reported it after about 30 seconds. If the
     printer goes quiet it stays silent rather than inventing a failure.
 
+    The outcome matters for accounting too: a print only deducts from the
+    spool on the exact tray it pulls from, so an assignment the tray dropped
+    would record no filament usage.
+
 !!! tip "Slot names come from what is loaded, not from what was sent"
-    Earlier builds remembered which preset was *sent* to each slot (and an AMS-HT
-    keying bug, #1053, made even that memory slip to `Generic PLA`). That
-    memory table is gone since 0.5.5: the name shown for a tray is resolved
-    from the id the printer itself reports, through the local catalog — which
-    works offline and stays correct when the slot is changed from Bambu Studio
-    or the printer's screen, cases the old memory could never see.
+    BamDude keeps no memory of which preset was *sent* to a slot. The name
+    shown for a tray is resolved from the id the printer itself reports,
+    through the local catalog — which works offline and stays correct when the
+    slot is changed from Bambu Studio or the printer's screen.
 
 ### Slots showing "?" instead of "Empty"
 
@@ -93,6 +101,8 @@ authoritative "a spool is physically here" signal Bambu Studio does, so:
 - **"?"** — a spool is present but unidentified. Click **Configure Slot** to tell
   BamDude what's loaded.
 - **Empty** — the slot really is empty.
+
+A slot the printer reports blank while a spool is assigned to it in BamDude — after a runout, for example, when a new reel was put in and assigned — shows that spool instead of "?". The slot is drawn in the spool's colour, and its hover card names the spool, notes *Assigned in BamDude; the printer has not taken it yet*, and offers **Replace spool** and **Unassign**. A slot that is feeding a print gets its setting once the print is over; any other slot is configured at once. A "?" slot with no spool assigned offers **Assign Spool**.
 
 ### When a print pauses on a filament runout
 
@@ -119,22 +129,30 @@ When you open the Configure AMS Slot modal for a slot that already has a configu
 
 On supported printer/AMS combinations, multiple units provide additional slots. AMS Lite on A1 and A1 mini provides four slots in one unit; do not apply the four-unit limit of a full AMS setup to AMS Lite. External feeding is available independently of whether an AMS is attached; the print's feed policy decides which source may be used.
 
-On the printer card the filament section has three rows, each laid out by the card's own width: regular AMS units up to two per row, AMS-HT units in a row of their own up to three per row, and the external spool(s) in a row of their own. A card too narrow for that shows fewer per row rather than squeezing the slots, and the units grow with the L and XL card sizes.
+On the printer card the filament section has three rows, each laid out by the card's own width: regular AMS units up to two per row, AMS-HT units in a row of their own up to three per row, and the external spool(s) in a row of their own. A card too narrow for that shows fewer per row rather than squeezing the slots, and the units grow with the L and XL card sizes. A unit is an AMS-HT by its unit number, not by how many trays it lists — a regular AMS that reports a single tray stays among the regular units with all four slots.
 
 ### Assign Spool from Inventory
 
-The AMS slot menu's **Assign Spool** option pairs a physical inventory row (from [Filaments](spoolman.md)) with the slot. The picker now includes:
+The AMS slot menu's **Assign Spool** option pairs a physical inventory row (from [Filament](spoolman.md)) with the slot. The picker includes:
 
 - **RFID-detected spools** — Bambu Lab tags read on the slot.
-- **Manually-added inventory rows without RFID** — refills, third-party brands, untagged spools (#1047). Earlier builds required exact `slicer_filament_name` equality and hid every spool that didn't carry a slicer profile name; the picker now also accepts partial-material match (a `PLA` spool shows up for a `PLA Basic` slot, and vice versa).
+- **Manually-added inventory rows without RFID** — refills, third-party brands, untagged spools. A spool needs no slicer profile name to be offered, and a partial material match is enough (a `PLA` spool shows up for a `PLA Basic` slot, and vice versa).
 - **External slots (`amsId 254/255`)** — those have no RFID reader so the picker shows the full inventory.
+
+A spool sits in one slot only: assigning it removes it from any other slot it was still recorded in. The assignment is refused when that other slot is feeding a running print.
 
 !!! tip "Filter by slicer filament name"
     When a 3MF is loaded on the printer, the picker can be filtered by the slicer's expected filament profile (extracted from the active 3MF). Narrows the list to spools that match the print's required material — drops the chance of accidentally assigning a wrong spool. Toggle off the filter to see the full list, with a one-line warning when material doesn't match.
 
+### When a slot reads empty
+
+While nothing prints, a slot that reports no spool loses its assignment — the reel was taken out. A single "empty" report is not enough for that: the spool is unlinked only when the slot is still reported empty about 25 seconds later, so a one-off status message that shows a loaded AMS as empty takes nothing out of it. During a print an emptied slot is a runout, and the spool stays assigned.
+
+An AMS that is unplugged keeps its spools: they stay assigned for when the unit comes back.
+
 ### Load / Unload from a slot
 
-Drive **Load** and **Unload** directly from any AMS slot or external spool — no walk to the touchscreen:
+Drive **Load** and **Unload** directly from any AMS slot — AMS-HT included — or external spool — no walk to the touchscreen:
 
 1. Hover over the slot on the printer card.
 2. Click :material-dots-vertical: in the slot's hover menu.
@@ -143,7 +161,7 @@ Drive **Load** and **Unload** directly from any AMS slot or external spool — n
 **Unload** acts on the slot whose menu you used. On a two-nozzle printer with both nozzles loaded it unloads the nozzle fed from that slot; if no nozzle is loaded from it, BamDude says so and sends nothing.
 
 !!! info "With a Filament Track Switch"
-    Either nozzle can be fed from any slot, so **Load** asks which one — as Bambu Studio does. Nothing is preselected, and a nozzle already loaded from that slot is greyed out. While the switch is not set up on the printer (every AMS assigned to an inlet on its Manual AMS Setup screen), or right after a reconnect before the printer has confirmed the switch is still there, BamDude refuses the load instead of sending one the printer would drop. Printers without a switch load in one click, as before.
+    Either nozzle can be fed from any slot, so **Load** asks which one — as Bambu Studio does. Nothing is preselected, and a nozzle already loaded from that slot is greyed out. While the switch is not set up on the printer (every AMS assigned to an inlet on its Manual AMS Setup screen), or right after a reconnect before the printer has confirmed the switch is still there, BamDude refuses the load instead of sending one the printer would drop. Printers without a switch load in one click.
 
 !!! note "Availability"
     The Load / Unload menu is hidden while the printer is `RUNNING` — wait for idle.
@@ -164,6 +182,8 @@ Give your AMS units friendly names so you can tell them apart in multi-AMS setup
    - **Firmware Version** — parsed from the printer's `get_version` response.
    - **Friendly Name** — editable text field.
 3. Type a name (e.g. *Silk Colours*, *Workshop AMS*) → press **Enter** or click **Save**. Clear the field + save to remove the label.
+
+An AMS Lite shows its serial number and firmware version in the same popover.
 
 A name longer than the unit's header — on an AMS or an AMS-HT — stays on one line and ends in "…"; the full name is in the same popover.
 
@@ -296,6 +316,45 @@ Where the advertised profile differs from the real spool, the slot card carries 
 
 BamDude auto-discovers AMS units when a printer connects — no manual configuration. Updates flow in whenever the AMS configuration changes (a unit added / removed / re-cabled).
 
+A unit the printer itself reports as gone leaves the printer card and, through a [Virtual Printer](virtual-printer.md), the slicer. Its spools stay assigned to their slots: plug the AMS back in and they are still there. A different reel in one of those slots is noticed as usual.
+
+### AMS 3H and AMS 3P (H3C, P3C) {#rack-ams}
+
+The H3C and the P3C have one toolhead and a rack of hotends — nine and seven
+PrintTools. Their AMS (the AMS 3H, and the P3C's AMS 3P) is one unit with a slot
+per PrintTool: slot *n* feeds PrintTool *n*. The card draws it across the whole
+row, slots 1 … 9 (1 … 7), with the slots of its drying zone framed and the
+zone's temperature and humidity beside it. Each PrintTool also has its own
+external input, shown as `Ext-1` … `Ext-9` in PrintTool order. There are no
+L / R badges: these printers have one toolhead.
+
+Spools can be assigned to these slots — from the built-in inventory or
+Spoolman — and BamDude configures the slot on the printer as Bambu Studio does,
+the external inputs included; *Configure slot* on the card does the same, the
+slot's K-profile included (the K values offered are those of the slot's hotend
+— see [K-Profiles](kprofiles.md#direct-rack)).
+
+The slot menu and an input's menu load, unload and re-read RFID as Bambu Studio
+sends it, for a slot of an AMS bound to a hotend too. Each action is offered
+when the printer can take it and otherwise shows why (no hotend in the dock, the
+rack reading or moving the hotend, a filament change running, an unknown
+filament to load). The AMS 3H feeds a slot by itself but does not pull filament
+back, and the AMS 3P and the inputs do neither: while a change runs the card
+shows **Filament change in progress** with the step the printer waits for —
+*Please manually pull out the filament from slot 3.*, *…insert the filament into
+the loading port of hotend 3…* — and **Retry** (when the change stopped on an
+error) and **Stop** (not while printing or calibrating). A load into a chamber
+warm enough to soften that filament asks first (**The chamber is warm**,
+**Continue loading**). An input re-reads RFID only for a TPU285 hotend, with its
+rack slot empty; an AMS 3P has **Read all slots (RFID)**.
+
+The AMS 3H dries the slots of its drying zone, and an AMS 3P its drying module
+when one is fitted (slots 1 and 3) — see
+[Remote AMS Drying](#remote-ams-drying). A
+finished print is charged to the slots it used; PrintTool 1's input counts once
+the toolhead reports it as the slot in use. How a print is matched to these
+slots: [Direct-connected rack](filament-routing.md#direct-rack).
+
 ### Dual-nozzle wiring {#dual-nozzle-wiring-h2d-h2d-pro}
 
 On dual-nozzle printers each AMS unit is physically wired to either the left or right nozzle. BamDude shows the wiring diagram on the printer card so you can plan multi-material prints.
@@ -336,15 +395,15 @@ On models whose firmware declares the extra left-nozzle TPU check, a plain `TPU`
 | 40-60% | :material-alert:{ style="color: #ff9800" } Fair | Consider drying |
 | > 60% | :material-alert-circle:{ style="color: #f44336" } High | Replace desiccant |
 
-Configure custom warning thresholds in **Settings** > **General**.
+Configure custom warning thresholds in **Settings → Filament → General → AMS Display Thresholds** (**Humidity**: **Good (green)** and **Fair (orange)**).
 
 ### Per-filament thresholds
 
-The single Fair / High band above is a global default. You can also set **per-filament-type** auto-dry / alarm humidity thresholds under **Settings → Filaments** (`ams_humidity_thresholds`) — PLA, PETG, TPU, ABS, ASA, PA, PC, PVA, plus a `default` catch-all. When one AMS holds several materials, BamDude resolves to the **strictest (lowest)** threshold across all loaded spools, so the most moisture-sensitive filament in the unit sets the trigger. Empty slots contribute no constraint; unknown types fall back to `default`, then to the global Fair threshold.
+The single Fair / High band above is a global default. You can also set **per-filament-type** auto-dry / alarm humidity thresholds under **Settings → Filament → General → AMS Display Thresholds → Per-Filament Humidity Thresholds** (`ams_humidity_thresholds`) — PLA, PETG, TPU, ABS, ASA, PA, PC, PVA, plus a `default` catch-all. When one AMS holds several materials, BamDude resolves to the **strictest (lowest)** threshold across all loaded spools, so the most moisture-sensitive filament in the unit sets the trigger. Empty slots contribute no constraint; unknown types fall back to `default`, then to the global Fair threshold.
 
 ### Temperature alarm
 
-The AMS card colours its temperature by the **Good** and **Fair** bands (`ams_temp_good` / `ams_temp_fair`). The notification has its own threshold, **Alarm above** (`ams_temp_alarm`) under **Settings → Filaments → AMS Display Thresholds**: leave it empty and the alarm fires above Fair, as it always did; set it higher (say 45 °C) and a warm room turns the card amber without paging you every hour. A value of 0 or less is ignored and falls back to Fair.
+The AMS card colours its temperature by the **Good** and **Fair** bands (`ams_temp_good` / `ams_temp_fair`). The notification has its own threshold, **Alarm above** (`ams_temp_alarm`) under **Settings → Filament → General → AMS Display Thresholds** (**Temperature**): leave it empty and the alarm fires above Fair; set it higher (say 45 °C) and a warm room turns the card amber without paging you every hour. A value of 0 or less is ignored and falls back to Fair.
 
 No temperature alarm is sent while an AMS is **drying**, nor while it **cools down** afterwards: the firmware's own drying state (`dry_time`, and `dry_status` Checking / Drying / Cooling) holds the alarm back, and the hold ends as soon as the unit reads at or below the alarm threshold again — or after two hours if it never does. A heater that has lost control (`dry_status` 6) is never treated as drying heat. The hold survives a restart. Humidity alarms are unaffected — humidity falling is the point of drying.
 
@@ -362,6 +421,8 @@ Remote drying needs an AMS with an internal heater. The original AMS (no heater)
 |---|:---:|:---:|:---:|
 | AMS 2 Pro | `n3f` | 65 °C | :material-check: |
 | AMS-HT | `n3s` | 85 °C | :material-check: (recommended for PA / PC / PVA) |
+| AMS 3H (H3C) | — | 85 °C | :material-check: its two-slot drying zone |
+| AMS 3P (P3C) | — | 75 °C | :material-check: with the drying module fitted, slots 1 and 3 |
 | AMS (original) | `ams` | — | :material-close: monitoring only |
 
 ### Printer firmware requirements
@@ -376,13 +437,14 @@ Remote drying needs an AMS with an internal heater. The original AMS (no heater)
 | X1E | any | No version gate |
 | P2S, A1, A1 mini | — | :material-close: not supported |
 | H2S | — | :material-close: not supported |
+| H3C, P3C | any | Not while printing |
 
 For models not listed above (future hardware), BamDude lets the drying command through. If the printer's firmware doesn't support it, the call fails gracefully without side effects.
 
 !!! warning "P1P / P1S: drying can only be started at the printer"
     Bambu's own P1 manual is explicit — *"P1S connected AMS drying functions may only be controlled from the P1S screen."* The firmware accepts the drying command, answers **success**, and then discards it, which is why a P1S with an AMS 2 Pro would sit at zero dry status no matter how many times Start Drying was pressed.
 
-    Since 0.4.7b4 BamDude no longer sends a command it can't fulfil. **The flame button stays on the card**, disabled, with a tooltip explaining that drying here is screen-only — the point is to learn *where* to dry, not to watch the control quietly disappear. A cycle you start at the printer still shows in BamDude with its live countdown, because reading the state was never the problem; only the Stop button is hidden, since a P1 ignores stop exactly as it ignores start. Queue auto-drying and ambient drying skip P1 printers for the same reason.
+    BamDude does not send a command it can't fulfil. **The flame button stays on the card**, disabled, with a tooltip explaining that drying here is screen-only — the point is to learn *where* to dry, not to watch the control quietly disappear. A cycle you start at the printer still shows in BamDude with its live countdown, because the state can be read; only the Stop button is hidden, since a P1 ignores stop exactly as it ignores start. Queue auto-drying and ambient drying skip P1 printers for the same reason.
 
 ### Power supply requirements
 
@@ -439,7 +501,7 @@ Power-related issues also surface as HMS (Health Management System) errors in th
 ### Starting a Drying Session
 
 1. Click the :material-fire: flame icon in the AMS card header
-2. Select filament type, temperature, and duration
+2. Select filament type, temperature, and duration (1–72 hours)
 3. Optionally enable spool rotation
 4. Click **Start**
 
@@ -451,27 +513,39 @@ Power-related issues also surface as HMS (Health Management System) errors in th
 !!! tip "Drying badge"
     While a cycle is active, the AMS card shows a **Drying** badge with the active filament and target temperature — e.g. *Drying · PETG @ 65°C* — alongside the time remaining, so you can see what's cooking at a glance. Bambu only echoes the drying time on later pushes, so BamDude caches the filament + target locally when it starts the cycle.
 
+A cycle that has run at least half its time stamps every spool assigned to a slot of that AMS with a **Last dried** date, and the spool keeps it when it moves to another AMS or onto a shelf — see [Inventory](inventory.md).
+
+### Drying not running
+
+A printer can accept a drying command, keep the countdown and not heat — its power budget is spent, or a print is in progress. BamDude recognises such a timer by the countdown itself: a running cycle ticks down every minute, so a remaining time that has not changed for more than 150 seconds while the AMS reports no drying phase is a timer with no cycle behind it.
+
+The AMS card then shows a grey **Drying not running** bar instead of the **Drying** badge and its countdown. From there you can take the timer off with **Stop Drying**, or open the flame button and start a fresh cycle. The rest of BamDude treats the unit as not drying:
+
+- **The queue does not wait for it** — a parked timer never reaches zero by itself, so it holds no job even with **Wait for drying to complete** on.
+- **A scheduled run** is stopped and reported as **did not happen** — or counted as done when it had already run nearly its whole time (the last tenth). Under a running print it yields like any other scheduled cycle and comes back after the print.
+- **Auto-drying** stops a cycle of its own that parked and tries again later. After two in a row it pauses auto-drying for that unit and sends a notification that says the unit did not heat and points to **Stop Drying** and the AMS power, not to the threshold (template **AMS Auto-Drying Not Heating**, on the same **Auto-Drying Suspended** switch); a humidity reading back at or below the threshold resumes it. Such cycles are counted apart from cycles that dried nothing, so one of each does not pause the unit. A timer somebody else set is left as it is.
+
 ### Queue Auto-Drying
 
 Automatically dry filament between scheduled prints when humidity exceeds the threshold.
 
-- Enable in **Settings** > **AMS Display Thresholds** > **Queue Auto-Drying** (`queue_drying_enabled`).
+- Enable in **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying → Enable auto-drying** (`queue_drying_enabled`).
 - **Non-blocking** (default, `queue_drying_block=false`) — drying runs in the background; prints in the queue take priority.
-- **Blocking** (`queue_drying_block=true`) — the queue stalls until drying completes. Use this when you really want a dry spool before the next print starts and don't mind the wait.
-- Per-filament temperature + duration come from the configurable presets (Settings → AMS Display Thresholds → Drying Presets), not hard-coded defaults — AMS 2 Pro and AMS-HT have separate columns since they reach different temperatures.
+- **Blocking** (**Wait for drying to complete**, `queue_drying_block=true`) — the queue stalls until drying completes. Use this when you really want a dry spool before the next print starts and don't mind the wait. Blocking does not stop drying ahead of a later job: only a job that could start right away keeps a new cycle from starting on its printer — a job scheduled for later, waiting for a manual start or sitting in a paused queue does not. While a cycle holds a printer's queue, the [Auto-Queue](auto-queue.md) prefers an equally suitable printer that is not held, and the farm forecast counts the rest of the cycle as a wait for that printer — whichever kind of drying holds it: queue auto-drying, ambient drying or a scheduled run.
+- Per-filament temperature + duration come from the configurable presets (**Settings → Filament → General → AMS Display Thresholds → Drying Presets**), not hard-coded defaults — AMS 2 Pro and AMS-HT have separate columns since they reach different temperatures.
 
 #### Detailed flow
 
-1. The scheduler watches every idle printer that has at least one **scheduled** queue item — items in pure "Queue Only" mode don't trigger auto-drying.
+1. The scheduler watches every idle printer that has at least one **scheduled** queue item due within the next **12 hours** — items in pure "Queue Only" mode don't trigger auto-drying, and a job scheduled for next week does not keep the AMS drying until then. A scheduled Auto-Queue job for "any printer of a model" counts too, on every printer that could take it.
 2. For each AMS unit, BamDude reads the live humidity over MQTT.
-3. If humidity exceeds the **Fair (orange)** threshold from Settings, drying starts using the per-filament preset (see below).
-4. Drying runs for a **minimum of 30 minutes** — even if humidity drops below the threshold sooner. This stops rapid start/stop cycling when humidity is right at the threshold.
-5. After 30 min BamDude rechecks humidity each scheduler cycle; once at or below threshold, drying stops early.
+3. If humidity exceeds the **Fair (orange)** threshold from Settings, drying starts using the per-filament preset (see below). Drying ahead of a scheduled job starts at once — the [sustained-humidity wait](#wait-for-sustained-humidity) does not apply to it.
+4. A cycle that has started runs for its preset duration. It is not cut short when the humidity reading drops: the reading is unreliable while the heater runs.
+5. After a cycle ends, the unit is left alone for **30 minutes** before its humidity is acted on again. This stops back-to-back cycles when humidity sits right at the threshold.
 6. When the next scheduled print is ready to run, any in-progress drying is stopped (non-blocking mode) and the print starts. In blocking mode the queue waits.
 
 #### When auto-drying stops
 
-- Humidity drops at or below the Fair threshold (only after 30 min minimum)
+- The cycle reaches the end of its preset duration
 - A scheduled print is ready to start (non-blocking mode)
 - The queue item's schedule is removed or flipped to "Queue Only"
 - All scheduled items leave the queue
@@ -491,7 +565,7 @@ Worked example: AMS holds PLA + PETG → temperature = 50 °C (PLA cap), duratio
 
 #### Requirements
 
-- At least one **scheduled** queue item ("Queue Only" doesn't count)
+- At least one **scheduled** queue item due within 12 hours ("Queue Only" doesn't count)
 - AMS 2 Pro or AMS-HT (original AMS has no heater)
 - Supported printer firmware (see [Printer firmware requirements](#printer-firmware-requirements))
 - Humidity above the Fair threshold
@@ -502,7 +576,7 @@ If you want drying to run without a scheduled print, see [Ambient Drying](#ambie
 
 #### Configurable drying presets
 
-Defaults are based on BambuStudio's official filament drying profiles. Edit them under **Settings → AMS Display Thresholds → Drying Presets**; changes auto-save and apply to manual drying, queue auto-drying, and ambient drying simultaneously.
+Defaults are based on BambuStudio's official filament drying profiles. Edit them under **Settings → Filament → General → AMS Display Thresholds → Drying Presets**; changes auto-save and apply to manual drying, queue auto-drying, and ambient drying simultaneously.
 
 | Filament | AMS 2 Pro temp | AMS-HT temp | AMS 2 Pro duration | AMS-HT duration |
 |---|:---:|:---:|:---:|:---:|
@@ -527,7 +601,7 @@ Plan a drying cycle instead of starting it on the spot. The drying popover (the 
 
 | Choice | What happens |
 |---|---|
-| **Now** | Starts immediately, as before. |
+| **Now** | Starts immediately. |
 | **After delay** | Starts in 1–48 hours. |
 | **At time** | Starts at the date and time you pick (your browser's clock). |
 | **When free** | Starts as soon as the printer is free. |
@@ -541,13 +615,13 @@ How a scheduled run behaves:
 - It starts only on an idle printer and makes the same checks as the drying button: a model and firmware that can dry, the unit's temperature ceiling, no [`dry_sf_reason`](#dry_sf_reason-codes) blocker. While it cannot start it waits, and the printer card says why — printing, offline, power adapter, filament at the outlet. If it can never run on that unit (a model that dries only from its own screen, firmware without drying, a temperature above the unit's ceiling), it fails at once and says so.
 - A repeating schedule's run that could not start before its **Not later than** time is skipped for that day and reported. Without one, the window lasts until the schedule's next day.
 - An offline printer, or one that has just reconnected and not reported yet, is waited for — never judged by its empty state.
-- **Any print that starts on the printer** — from the queue, **Print now**, the printer's screen or the slicer — **stops a scheduled cycle on every model** — even one that can dry while printing, because a scheduled temperature is yours, not the mid-print cap — and the cycle resumes after the print while its window is still open. Whether the queue waits for a scheduled cycle instead is the same **Block queue until drying completes** switch (`queue_drying_block`) that governs auto-drying.
+- **Any print that starts on the printer** — from the queue, **Print now**, the printer's screen or the slicer — **stops a scheduled cycle on every model** — even one that can dry while printing, because a scheduled temperature is yours, not the mid-print cap — and the cycle resumes after the print while its window is still open. Whether the queue waits for a scheduled cycle instead is the same **Wait for drying to complete** switch (`queue_drying_block`) that governs auto-drying.
 - Auto-drying leaves a unit alone while a schedule holds it.
-- A cycle stopped by hand on an idle printer counts as cancelled, not failed; one stopped in its last tenth counts as done. A cycle the AMS accepted but never began counts as **did not happen** and is reported.
+- A cycle stopped by hand on an idle printer counts as cancelled, not failed; one stopped in its last tenth counts as done. A cycle the AMS accepted but never began counts as **did not happen** and is reported — and so does one whose timer the printer holds without running it (see [Drying not running](#drying-not-running)).
 - Days missed while BamDude was down are skipped quietly — no burst of notifications on restart.
 - Archiving a printer cancels its waiting runs and pauses its schedules; deleting it removes both.
 
-Under the AMS units the printer card lists what is planned — waiting, running and missed runs with their reason, and the schedules — with cancel / dismiss, edit, pause / resume and delete — changing them takes `printers:control`, and deleting a schedule or stopping a running cycle asks first. **Settings → Filament → Drying schedules** shows every schedule of the farm; new schedules are created from a printer card. Editing a schedule while its run waits keeps that night and applies the new settings; moving its time or days re-plans from now.
+Under the AMS units the printer card lists what is planned — waiting, running and missed runs with their reason, and the schedules — with cancel / dismiss, edit, pause / resume and delete — changing them takes `printers:control`, and deleting a schedule or stopping a running cycle asks first. **Settings → Filament → General → Drying schedules** shows every schedule of the farm; new schedules are created from a printer card. Editing a schedule while its run waits keeps that night and applies the new settings; moving its time or days re-plans from now.
 
 Three notifications, per provider and per Telegram chat: **Scheduled drying started** and **finished** (off by default — a nightly schedule would send two a night per AMS) and **did not happen** (on by default — a missed night otherwise looks like a dried spool). "On by default" applies to new providers and to Telegram chats that keep the default selection; a provider or chat with its own event selection keeps it exactly as saved, so tick the event there.
 
@@ -555,11 +629,11 @@ API: `GET` / `POST /api/v1/scheduled-dryings`, `DELETE /api/v1/scheduled-dryings
 
 ### Ambient Drying
 
-A separate path that doesn't depend on the queue. Enable under **Settings** > **Print Queue** > **Ambient Drying** (`ambient_drying_enabled`). On any idle printer where humidity is above the threshold, BamDude starts drying without setting a target temperature — useful as a 24/7 humidity-keeper for an idle farm.
+A separate path that doesn't depend on the queue. Enable under **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying → Ambient drying** (`ambient_drying_enabled`). On any idle printer where humidity is above the threshold — and has [stayed there for the set time](#wait-for-sustained-humidity) — BamDude starts drying without setting a target temperature — useful as a 24/7 humidity-keeper for an idle farm.
 
 ### Continue drying while printing
 
-By default, drying only runs on **idle** printers — starting a print stops any active cycle. Turn on **Continue drying while printing** (`print_drying_enabled`, **Settings → Print Queue**, default **off**) to let auto-drying also fire *while a print is running*, so a humid spool keeps drying without stalling the queue.
+By default, drying only runs on **idle** printers — starting a print stops any active cycle. Turn on **Continue drying while printing** (`print_drying_enabled`, **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying**, default **off**) to let auto-drying also fire *while a print is running*, so a humid spool keeps drying without stalling the queue.
 
 This needs firmware that supports concurrent "Print While Drying". BamDude only offers it on:
 
@@ -574,6 +648,22 @@ A1, A1 Mini, P1P / P1S, X1 (non-C) and X1E are excluded — their firmware rejec
 
 !!! note "Temperature is capped mid-print"
     While a print is running, the drying temperature is capped **5 °C below the idle preset**, with a floor of **40 °C** — Bambu warns the drying temperature must stay below the filament's softening point during a print. Example: a PETG preset of 65 °C dries at 60 °C mid-print.
+
+### Wait for sustained humidity
+
+Opening an AMS lid lets room air in, and the humidity reading jumps for a few minutes. So that such a spike does not start hours of heating, auto-drying starts a cycle only after the reading has **stayed above the threshold for a set time**.
+
+| Setting | Where | Default |
+|---|---|---|
+| **Wait for sustained humidity** | **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying** | on |
+| **Sustained time (minutes)** | shown while the switch is on; 5–240 | **15** |
+
+Switching **Wait for sustained humidity** off stores `0` (`auto_drying_sustained_minutes`), and a cycle then starts on the first reading above the threshold.
+
+- A single reading back at or below the threshold restarts the count. So does a stretch in which the unit could not be observed — a printer that was offline, for example.
+- The wait covers [ambient drying](#ambient-drying) and drying that starts [during a print](#continue-drying-while-printing).
+- A printer with a scheduled job ahead (see [Queue Auto-Drying](#queue-auto-drying)) dries at once: that drying has a deadline.
+- After a finished cycle the count starts afresh and runs alongside the 30-minute pause that follows a cycle — the two waits overlap rather than add up.
 
 ---
 
@@ -606,9 +696,9 @@ AMS humidity / temperature samples are persisted to the local DB for the histori
 
 | Setting | Default | Range |
 |---|---|---|
-| AMS data retention | **90 days** | 1–365 days |
+| AMS data retention | **30 days** | 1–365 days |
 
-Configure under **Settings → General → AMS Data Retention**. Older samples are pruned by the daily cleanup tick.
+Configure under **Settings → General → History retention → AMS humidity and temperature (days)**, or under **Settings → Filament → General → AMS Display Thresholds → History Retention** — both edit the same value. Older samples are pruned by the daily cleanup tick. The minimum is one day — 0 is refused, and the same holds for **Printer temperatures (days)** in the same list.
 
 !!! warning "Storage impact"
     Longer retention means more rows in `ams_history` and a bigger DB. On a busy farm with 4× printers × 4× AMS × 4 slots updating every 30 s, 90 days is roughly 90 × 86400 / 30 × 64 = ~16 M rows — fine on SQLite WAL with the default page size, but worth keeping in mind if you bump the window way up.

@@ -33,6 +33,38 @@ recognizes its model name and code in the mirrored catalog, but N8 connection,
 printing, and laser features have not been verified. It is therefore not in
 the supported-model table or feature matrix yet.
 
+BambuStudio `v02.09.02.62` adds the **H3C** (a nine-nozzle rack and an AMS 3H)
+and the **P3C** (a seven-nozzle rack and an AMS 3P). BamDude recognizes their
+names, model codes and firmware release pages, and reads them the way Bambu
+Studio does: the printer card shows the rack AMS with one slot per PrintTool
+and its drying zone, the nozzle rack by PrintTool with the hotend on the
+toolhead marked, one external input per PrintTool (`Ext-1` … `Ext-9`), the
+slot in use and the toolhead temperature — see
+[AMS 3H and AMS 3P](../features/ams.md#rack-ams). Spools can be assigned to
+those slots, and a finished print is charged to the slots it used.
+
+BamDude prints on them as Bambu Studio sends a print: the slot decides the
+PrintTool, so a job goes to slots whose hotend has the nozzle size and flow the
+file was sliced for — see
+[Direct-connected rack](../features/filament-routing.md#direct-rack). Their
+slots and external inputs are configured from the card and by assigning a
+spool. From the card they load and unload, re-read RFID and dry — see
+[AMS 3H and AMS 3P](../features/ams.md#rack-ams); K-profiles are read and set
+per hotend — see [K-Profiles](../features/kprofiles.md#direct-rack); a filament
+calibration, manual or automatic flow, is saved like on any printer — see
+[Filament Calibration](../features/filament-calibration.md#h3c-and-p3c). On the
+H3C a chamber target that switches the printer to heating asks first, and the
+chamber target is not changed while printing in cooling mode. Their faults are
+described in English and Ukrainian, with Bambu's buttons — see
+[HMS Error Monitoring](../features/monitoring.md#hms-error-monitoring); a spool
+that runs out in a rack slot or input is booked on it, and a print stopped on an
+H3C is charged by its layers — see [Inventory](../features/inventory.md); both
+have their own maintenance tasks — see
+[Maintenance](../features/maintenance.md#h3c-p3c). The printer's
+other controls — stop, pause, light, fans, temperatures, G-code —
+work as on any printer, and the camera streams over RTSP. Nothing about them
+has been verified on a printer, so they are not in the tables either.
+
 ---
 
 ## :material-printer-3d: Feature Highlights by Series

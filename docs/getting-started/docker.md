@@ -29,9 +29,9 @@ Docker is the easiest way to run BamDude. One command and you're done.
 
 Open [http://localhost:8000](http://localhost:8000) in your browser.
 
-The image carries the pinned Node.js that renders part thumbnails (after 0.7.0) — a layer of about 124 MB (measured 2026-10-12, Node v24.17.0) — so nothing is downloaded at start-up.
+The image carries the pinned Node.js that renders part thumbnails — a layer of about 124 MB (measured 2026-10-12, Node v24.17.0) — so nothing is downloaded at start-up.
 
-It also carries the CAD component that makes [STEP thumbnails](../features/file-manager.md#step-thumbnails) (after 0.7.0) — about 380 MB. On an architecture it has no build for — 32-bit ARM — everything else keeps working: STEP files are kept in the library, they just get no thumbnail, and the reason reads *the STEP component is not available on this server*. There is nothing to install by hand in a container; see [Troubleshooting → STEP thumbnails](../reference/troubleshooting.md#step-thumbnails).
+It also carries the CAD component that makes [STEP thumbnails](../features/file-manager.md#step-thumbnails) — about 380 MB. On an architecture it has no build for — 32-bit ARM — everything else keeps working: STEP files are kept in the library, they just get no thumbnail, and the reason reads *the STEP component is not available on this server*. There is nothing to install by hand in a container; see [Troubleshooting → STEP thumbnails](../reference/troubleshooting.md#step-thumbnails).
 
 ---
 
@@ -125,7 +125,7 @@ volumes:
 | `TRUSTED_PROXY_IPS` | empty | Comma-separated reverse-proxy IPs trusted for `X-Forwarded-For` (set this when fronting BamDude with nginx / Caddy / Traefik) |
 | `AUTH_REFRESH_COOKIE_SECURE` | unset (auto) | Force the refresh-cookie `Secure` flag. Auto-detect from request scheme by default. |
 | `MFA_ENCRYPTION_KEY` | unset | URL-safe base64 Fernet key for at-rest encryption of TOTP / OIDC secrets. |
-| `APP_URL` | `http://localhost:5173` | Public-facing base URL — used in password-reset / MFA emails, OIDC callbacks, and the Obico cached-frame URL. The `external_url` setting in Settings → System overrides this. |
+| `APP_URL` | `http://localhost:5173` | Public-facing base URL — used in password-reset / MFA emails, OIDC callbacks, and the Obico cached-frame URL. The **External URL** setting (`external_url`) in Settings → Network overrides this. |
 | `PUID` / `PGID` | `1000` / `1000` | UID / GID the container runs as. Match the owner of your mounted volumes to avoid permission errors. |
 | `VIRTUAL_PRINTER_PASV_ADDRESS` | unset | Override the FTP-PASV IP advertised by the virtual printer. Required in **bridge mode** (set to the Docker host's LAN IP); leave unset in host-mode. |
 | `VIRTUAL_PRINTER_ADVERTISE_ADDRESS` | unset | The address slicers reach BamDude on, sent as the upload destination by a virtual printer bound to a real printer. Needed in **bridge mode** (the Docker host's LAN IP); leave unset in host-mode. |
@@ -236,13 +236,15 @@ server {
 
 ### Network Mode Host
 
-Host network mode is **required** for printer discovery and camera streaming on Linux:
+Host network mode is the usual choice for printer discovery and camera streaming on Linux:
 
 ```yaml
 services:
   bamdude:
     network_mode: host
 ```
+
+A container on a **macvlan** or **ipvlan (L2)** network has its own address on the LAN, so printer discovery and the virtual printer work there too, and the connection check passes it. **ipvlan in L3 mode** routes instead: no broadcast or multicast gets through, so discovery and the virtual printer's discovery cannot work — the connection check warns and points to macvlan or ipvlan L2. When the container's link kind cannot be read, the check reports the network mode as unknown rather than calling it bridge.
 
 !!! note "macOS / Windows"
     Docker Desktop on macOS and Windows requires port mapping instead of host mode. Copy the [bridge-mode compose block above](#bridge-mode) — mapping just `ports: ["8000:8000"]` is enough for the web UI but breaks printer discovery, the virtual printer, and FTP archive downloads. Add physical printers manually by IP from the UI.
@@ -290,7 +292,7 @@ docker compose logs bamdude
 docker compose exec bamdude ping YOUR_PRINTER_IP
 ```
 
-If using bridge network mode, try `network_mode: host`.
+If using bridge network mode, try `network_mode: host` — or a macvlan / ipvlan L2 network, which also puts the container on the LAN.
 
 ---
 

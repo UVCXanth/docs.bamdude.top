@@ -5,6 +5,27 @@ description: Always-on authentication with MFA, OIDC SSO, refresh-token sessions
 
 # Authentication
 
+!!! info "Administrator-only controls and saved credentials"
+    Sensitive authentication, integration and backup controls require an **administrator and the existing permission**. Delegated settings editors can still save ordinary preferences. API keys do not inherit administrator-only access from their owner. The public SSO sign-in list contains only the provider's name and sign-in options.
+
+    Temporary authentication-storage failures return a retryable service error. Browser and camera-wall/overlay/monitor clients preserve their credentials and retry with backoff; an explicit invalid-credential response still ends access. Removing an SSO link is refused when it would leave the account without a usable sign-in method.
+
+    Saved integration passwords and tokens are private even to administrators. Editors show whether a value is configured and let you keep, replace or clear it. Keeping a secret requires the same destination and account; a new destination needs a replacement credential. Connection tests use the current draft without saving it. MQTT and metrics changes require an explicit **Save connection**; enabled metrics requires a token.
+
+    API clients should follow the [credential-editing contract](https://github.com/kainpl/bamdude/blob/main/docs/development/credential-edits.md), including explicit secret actions and camera PATCH payloads that contain only editable fields. Private full backups still retain credentials; partial Git restore preserves local integration destinations.
+
+!!! warning "Credential upgrade"
+    Upgrading requires signing in again and replacing **all legacy API keys and long-lived camera/monitor tokens**, including ownerless keys and old `bb_` keys. Old secrets cannot be re-enabled. This is a one-time upgrade action; newly issued credentials survive ordinary restarts.
+
+    An administrator can review the affected counts in **Settings**. Create replacement API keys for a specific active owner, selecting the required permissions and printers, and generate fresh camera/monitor tokens. Removing an inactive token's list entry does not restore its secret or change historical retirement counts.
+
+    Update Home Assistant, scripts/webhooks, BamDude Bridge, MCP/AI adapters, OrcaBamDude and API-key camera clients. Replace saved camera-wall, overlay, monitor and TV links too. The [replacement checklist](https://github.com/kainpl/bamdude/blob/main/docs/development/credential-lifetimes.md#updating-an-existing-installation) identifies each consumer and its replacement setting. Store new secrets privately; do not paste them into logs or support reports.
+
+!!! info "Open views and revocation"
+    Open WebSockets, camera views and covered private media recheck current access. Logging out one device ends that session's views; revoking a key or token ends its own views within five seconds. Other device sessions and shared camera viewers keep running. Live events respect current permissions and printer scope. Data already handed to the network cannot be recalled.
+
+    An explicitly supplied API key must be valid, even beside a valid browser session or URL token. Remove an obsolete `X-API-Key` header when using a browser or token-only link. Short-lived WebSocket/media tokens end at their own expiry and can be renewed through a still-valid parent. See the [live access contract](https://github.com/kainpl/bamdude/blob/main/docs/development/live-access.md) for delivery boundaries and retry behavior.
+
 BamDude ships with always-on authentication: every API endpoint is protected, the first boot walks you through creating an admin, and from there users sign in with passwords, optional 2FA, or OIDC single sign-on. This page is the single source of truth for the auth stack -- groups, sessions, MFA, SSO, rate limits, and recovery.
 
 ---
@@ -12,7 +33,7 @@ BamDude ships with always-on authentication: every API endpoint is protected, th
 ## :material-lock: Overview
 
 - **User accounts** -- multiple users with unique credentials and per-user MFA settings.
-- **Group-based permissions** -- 80+ granular `resource:action` permissions, three default groups (Administrators / Operators / Viewers), arbitrary custom groups.
+- **Group-based permissions** -- 130+ granular `resource:action` permissions, three default groups (Administrators / Operators / Viewers), arbitrary custom groups.
 - **Sliding-session JWTs** -- 1 hour access tokens, transparently refreshed via an HttpOnly rotating cookie so users don't get bounced mid-session.
 - **Multi-factor authentication** -- TOTP (authenticator apps), email OTP, and 10 single-use backup codes.
 - **OIDC / SSO** -- authorization-code flow with PKCE for any standards-compliant provider (Authentik, Keycloak, Pocket-ID, Google Workspace, ...).
@@ -75,7 +96,7 @@ Permissions follow a `resource:action` pattern -- e.g. `printers:control`, `arch
 - **Users / Groups** -- `users:read`, `users:create`, `users:update`, `users:delete`, `groups:read`, `groups:create`, `groups:update`, `groups:delete`
 
 !!! tip "Ownership permissions"
-    Use `*_own` permissions for users who should only modify their own uploads and queue items. Operators typically get `*_all`; Viewers get neither. `*_all` always implies `*_own`.
+    Use `*_own` permissions for users who should only modify their own uploads and queue items. The default **Operators** group reads archives, the queue and the library farm-wide (`*:read_all`) but edits and deletes only its own (`archives:update_own` / `delete_own`, `queue:update_own` / `delete_own`, `library:update_own` / `delete_own`). Reprinting is the exception: Operators hold `archives:reprint_all`, so they can reprint, queue and re-slice any archive they can see. **Viewers** hold `*:read_all` and none of the write pairs. `*_all` always implies `*_own`. A user limited to their own library files (`library:read_own`) also sees only their own folders, shared ones and those holding a file of theirs — see [Folder owners and shared folders](file-manager.md#folder-owners).
 
 !!! tip "Cloud profiles are per-user"
     Each user has their own Bambu Cloud login -- signing in as User A doesn't affect User B's session. The single `cloud:auth` permission covers login, logout, and all cloud-profile CRUD; `settings:read` is **not** required.
@@ -89,6 +110,8 @@ Permissions follow a `resource:action` pattern -- e.g. `printers:control`, `arch
 |---|---|
 | `archives:delete_own` | Delete only archives **you uploaded / started**. |
 | `archives:delete_all` | Delete any archive, including ownerless ones. Implies `*_own`. |
+| `archives:reprint_own` | Make new print work from archives **you started**: Reprint, adding to a printer's queue or the Auto-Queue, and re-slicing. |
+| `archives:reprint_all` | The same for any archive. |
 | `queue:update_own` | Edit only queue items you added. |
 | `library:update_all` | Rename / move / delete any library file. |
 
@@ -97,13 +120,13 @@ Permissions follow a `resource:action` pattern -- e.g. `printers:control`, `arch
 Users in multiple groups inherit the **union** of all groups' permissions -- assignments are additive, not least-privilege-min.
 
 !!! info "Reads are ownership-split too"
-    The archive / queue / library **read** routes enforce a `read_own` / `read_all` split, not the flat `*:read` flag. Built-in **Operators** and **Viewers** carry the `*:read_all` variant, so they still see the whole farm's prints, queue, and library -- BamDude is a shared farm. A **custom** group that only holds the legacy flat `*:read` is backfilled to `*:read_own` (fail-closed): it has to be explicitly granted `*:read_all` to see other users' rows. The flat `archives:read` / `queue:read` / `library:read` flags are kept purely as the frontend's download / preview UI gate -- the API no longer honours them for row visibility.
+    The archive / queue / library **read** routes enforce a `read_own` / `read_all` split, not the flat `*:read` flag. Built-in **Operators** and **Viewers** carry the `*:read_all` variant, so they still see the whole farm's prints, queue, and library -- BamDude is a shared farm. A **custom** group that only holds the legacy flat `*:read` is backfilled to `*:read_own` (fail-closed): it has to be explicitly granted `*:read_all` to see other users' rows. The flat `archives:read` / `queue:read` / `library:read` flags are kept purely as the frontend's download / preview UI gate -- the API does not honour them for row visibility.
 
 ---
 
 ## :material-account-multiple-plus: User Management
 
-**Settings -> Users -> Users tab.** Visible to anyone with `users:read`. Mutating actions (create / update / delete) are **admin-only** -- holding the `users:create` / `users:update` / `users:delete` permission is no longer sufficient on its own. "Admin" here means `User.is_admin`: either the legacy `role == "admin"` **or** membership in the **Administrators** group. This admin gate stacks *on top of* the permission, so a non-admin operator who was merely granted `users:update` can't self-escalate by minting an admin account. API keys carry no user identity, so they never pass the admin gate -- user administration is unreachable via API key.
+**Settings -> Users -> Users tab.** Visible to anyone with `users:read`. Mutating actions (create / update / delete) are **admin-only** -- holding the `users:create` / `users:update` / `users:delete` permission is not sufficient on its own. "Admin" here means `User.is_admin`: either the legacy `role == "admin"` **or** membership in the **Administrators** group. This admin gate stacks *on top of* the permission, so a non-admin operator who was merely granted `users:update` can't self-escalate by minting an admin account. API keys carry no user identity, so they never pass the admin gate -- user administration is unreachable via API key.
 
 ### Creating users
 
@@ -124,11 +147,14 @@ Click the trash icon. If the user owns content (archives, queue items, library f
 
 | Choice | Effect |
 |---|---|
-| **Delete user AND their items** | Hard-deletes archives, queue items, library files, and any other owned content. Cascades. |
+| **Delete user AND their items** | Removes eligible archives, library files and both queue tiers in one bounded transaction. Consumption and physical stock history survive. |
 | **Delete user, keep items** | Removes the user; their content becomes ownerless and only `*_all` holders can modify it afterwards. Activity-tracking history (e.g. "Started by alice") is preserved -- the username is shown as-recorded, even though the user row is gone. |
-| **Re-assign to admin** | Transfers ownership of every owned row to the chosen admin in one transaction. Useful for offboarding employees. |
 
-You cannot delete yourself, and you cannot delete the last administrator -- the UI greys those out with a tooltip explaining why.
+Deleting content is limited to 8 archive/library/queue parents, including referenced library sources and 1,000 affected rows, including credentials and sessions. Large accounts receive `409 user_content_delete_too_large`: remove content through its ordinary pages and retry. `409 user_content_delete_active` means printing, a plate answer, a SWAP debt, current queue occupancy or another retained execution must first be resolved through the normal queue/recovery controls. Other ownership and received-output rules can also refuse deletion. A refusal leaves the account and its content unchanged.
+
+Successful **Delete user AND their items** returns HTTP 200 with counts and affected order names. The UI names those orders: replan any pending work you still need, since removing it does not automatically return planned quantities. **Delete user, keep items** continues to return HTTP 204 with no body. Captured work owned by another user survives removal of its original navigation links.
+
+You cannot delete your own account. Removing a user from **Administrators** also clears their legacy admin role. An existing session uses the reduced permissions on its next request. BamDude refuses a demotion, deactivation, or deletion that would leave no active administrator.
 
 ---
 
@@ -146,7 +172,32 @@ Click **Add Group** (or pencil on an existing group) to open the **full-page gro
 
 Creating, editing, or deleting a group -- and adding or removing a group member -- is **admin-only**: it requires Administrators-group membership (or the legacy admin role) *on top of* the matching `groups:*` permission, so an operator with only `groups:update` can't privilege-escalate through the group editor.
 
-System groups (Administrators / Operators / Viewers) cannot be deleted, and their **name and permission set can no longer be edited** -- the API rejects any attempt to rename a system group or change its permissions (stripping the Administrators set would be a self-inflicted lockout). Their descriptions still edit freely. Custom groups can be created, edited, and deleted at any time; users left in only a deleted group end up group-less and lose all permissions until reassigned.
+System groups (Administrators / Operators / Viewers) cannot be deleted, and their **name and permission set cannot be edited** -- the API rejects any attempt to rename a system group or change its permissions (stripping the Administrators set would be a self-inflicted lockout). Their descriptions still edit freely. Custom groups can be created, edited, and deleted at any time; users left in only a deleted group end up group-less and lose all permissions until reassigned.
+
+---
+
+## :material-printer-check: Printer access { #printer-access }
+
+A group can be limited to some printers. Open **Settings → Authentication → Printer access** and work **By group** or **By printer**:
+
+- **Limit to selected printers** turns the limit on for a group. Pick printers one by one, or tick whole **Locations**: a location gives every printer standing in it or in any location below it, printers placed there later too.
+- A member of a limited group sees and controls only the printers the group reaches — the printer list, the queues (Auto Queue jobs already handed to a printer included), the print history, statistics, the **Information** page, cameras, smart plugs, sensors, maintenance, firmware and notifications. Another printer answers as if it did not exist.
+- A group that is not limited limits nothing. A team group therefore combines with **Operators** or **Viewers** without widening them, and a person in no limited group keeps every printer. Several limited groups add up. **Administrators** is never limited.
+- **Who has access** in a printer card's menu opens the page on that printer.
+
+What follows the person:
+
+- an **API key** reaches the printers on its own list that its owner reaches ([API keys](api-keys.md));
+- a **Telegram chat** reaches the printers on its own list that its group reaches — the linked user adds nothing; its daily digest lists only their events, and a chat limited to printers does not add Auto Queue jobs ([Telegram permissions](telegram-auth.md));
+- **Cam Wall**, streaming-overlay and status-monitor links show their owner's printers ([Camera](camera.md));
+- an **Auto Queue** job goes only to its author's printers, and waits with the reason when none of them fits ([Auto Queue](auto-queue.md#eligibility-rules)). When a limited person is deleted, their waiting jobs wait for an administrator to start them.
+
+For an administrator only:
+
+- moving a printer — or a branch of locations — into or out of a location a limited group is given; the printer dialog names those groups before you save;
+- adding a printer, for someone who is limited.
+
+What belongs to no printer stays visible by permissions as before: a print of no printer, a smart plug not bound to one, storage locations and their sensors, spools, the library and orders. A sensor bound to a location of printers is shown when a printer you reach stands there (or below it), and can be changed only when you reach every printer there.
 
 ---
 
@@ -155,8 +206,7 @@ System groups (Administrators / Operators / Viewers) cannot be deleted, and thei
 Optional SMTP layer that enables passwordless onboarding, admin-triggered password resets, and per-user print notifications. Toggle independently of basic auth.
 
 !!! info "Self-service password reset does **not** need this toggle"
-    Recovery needs a mail server, and that is all it checks. Configuring SMTP is enough --- see [Self-service password reset](#self-service-password-reset). Until 0.5.6 recovery was tied to this switch, so an operator who set up SMTP, sent a test message and never guessed there was a second one got *"Advanced authentication is not enabled"* from a link the login page kept showing.
-
+    Recovery needs a mail server, and that is all it checks. Configuring SMTP is enough --- see [Self-service password reset](#self-service-password-reset).
 ### Configure SMTP
 
 **Settings -> Email tab.**
@@ -170,7 +220,7 @@ Optional SMTP layer that enables passwordless onboarding, admin-triggered passwo
 | **From address** | Sender address shown to recipients. Some providers require it to match the auth user. |
 | **External URL** | The reachable URL of your BamDude instance -- baked into reset / welcome email links. Has to actually resolve from the user's browser. |
 
-Click **Test email** before flipping the toggle on -- it sends a one-shot to your own admin address and surfaces the SMTP error verbatim if anything's wrong.
+Click **Test email** before flipping the toggle on -- it sends a one-shot to your own admin address and reports whether delivery succeeded. BamDude uses a safe failure message rather than returning the raw SMTP exception.
 
 ### Built-in templates
 
@@ -185,6 +235,9 @@ Editable under **Settings -> Email -> Templates**:
 
 Templates are i18n-aware (en + uk); each template carries a subject line and a body with substitution variables like `{username}`, `{printer_name}`, `{archive_url}`.
 
+!!! note "Account-email templates"
+    Welcome and password-reset credentials and links are appended in a protected block after the editable text. Upgrades refresh unchanged standard EN/UK bodies. If you customized these templates, remove `{password}`, `{login_url}` and `{reset_url}` and their surrounding labels; use the protected block at the end of the email. Custom text is preserved during the upgrade.
+
 ### Self-service password reset
 
 **Available when SMTP is configured and local login is enabled.** When it is not, the login page shows a plain *"ask your administrator"* line in place of the link, rather than a form that collects an address and silently fails --- and the admin recovers the account [from the server console](#reset-a-password-from-the-console).
@@ -196,7 +249,7 @@ Templates are i18n-aware (en + uk); each template carries a subject line and a b
 5. On success the user is returned to the sign-in form and signs in with the new password. Every session that was signed in on the old one is signed out.
 
 !!! success "The account is untouched until the link is used"
-    Requesting a reset changes nothing. Before 0.5.6 the request itself generated a new password and mailed it, which meant anyone who knew your address could rotate your password and lock you out of a session you were happily using --- without you ever seeing the message that did it. Now the password changes only when somebody proves they read the mail.
+    Requesting a reset changes nothing, so somebody who merely knows your address cannot rotate your password or lock you out of a session you are using. The password changes only when somebody proves they read the mail.
 
     The link's token is stored as a hash only, so a copy of the database is not a set of working reset links.
 
@@ -232,7 +285,10 @@ BamDude supports LDAP authentication for environments running Active Directory, 
 | **Search base** | Where to look (e.g. `OU=Users,DC=example,DC=com`). |
 | **User filter** | LDAP filter; `{username}` is substituted at login. AD: `(sAMAccountName={username})`. OpenLDAP / FreeIPA: `(uid={username})`. |
 
-Click **Test connection** before flipping **Enable LDAP** -- it does a dry-run bind + search and shows the raw error if anything's misconfigured.
+Click **Test connection** before flipping **Enable LDAP**. The test uses your unsaved connection draft without saving it. Failures report safe categories such as StartTLS refusal, TLS certificate/handshake failure, account bind failure or directory search failure, rather than raw driver errors. A refused StartTLS upgrade never falls back to a plaintext bind. If the directory blocks anonymous schema reads, BamDude binds first and discovers the available schema afterward; an unavailable schema alone does not make the connection test fail.
+
+!!! warning "LDAP upgrade action"
+    Older configurations combining **LDAPS (SSL)** with an `ldap://` URL are rejected before connecting. Change the server to a DNS URL such as `ldaps://ad.example.com:636`, or select **StartTLS** with `ldap://ad.example.com:389`. Use the DNS name covered by the server certificate. Re-enter the service-account **Bind password** for the corrected connection, test it, then save. A bare hostname can only be retained from an existing legacy configuration; it cannot be newly saved as the server address.
 
 ### Group mapping
 
@@ -240,15 +296,18 @@ Map directory groups to BamDude groups via a JSON object:
 
 ```json
 {
-  "BamDudeAdmins": "Administrators",
-  "BamDudeOps": "Operators",
-  "BamDudeViewers": "Viewers"
+  "cn=BamDudeAdmins,ou=Groups,dc=example,dc=com": "Administrators",
+  "cn=BamDudeOps,ou=Groups,dc=example,dc=com": "Operators",
+  "cn=BamDudeViewers,ou=Groups,dc=example,dc=com": "Viewers"
 }
 ```
 
-Keys are LDAP group `cn` values (case-insensitive); values are BamDude group names. Both AD-style `memberOf` and POSIX-style `memberUid` are supported. Group membership is **re-synced on every login** -- demoting a user in AD takes effect at most one BamDude login later.
+Keys are full LDAP group distinguished names (DNs), matched case-insensitively, not just the group's `cn`; values are BamDude group names. Both AD-style `memberOf` and POSIX-style `memberUid` are supported. Group membership is **re-synced on every login** -- demoting a user in AD takes effect at most one BamDude login later.
 
-If no mapping is configured, LDAP users are auto-provisioned with no group memberships and have to be assigned manually.
+If no mapping matches, provisioning uses the configured default group; without a default, assign groups manually.
+
+!!! info "Group lookup"
+    Group lookup adapts to the directory's available schema: AD `memberOf`, OpenLDAP/lldap `member` or `uniqueMember`, and POSIX `memberUid`/`gidNumber`. A failed or incomplete lookup blocks that LDAP sign-in instead of treating missing results as an empty group list and granting the default group. A successfully provisioned user is not immediately synced a second time. Later logins replace only groups managed by the mapping/default-group configuration; manual assignments outside that set remain. If the sync would remove the last active administrator, that sign-in is refused until the directory grants the admin group again or another active administrator is available. OIDC providers sync groups the same way — see **Group sync** under OIDC / SSO below.
 
 ### Provisioning
 
@@ -309,7 +368,7 @@ BamDude uses a sliding-session model: short-lived access tokens, long-lived rota
 
 ### Access tokens
 
-- **TTL:** 1 hour (was 24 h pre-0.4.0).
+- **TTL:** 1 hour.
 - **Carry `jti` + `iat`.** Logout revokes the token's `jti` until natural expiry; password changes stamp `users.password_changed_at`, and tokens older than that timestamp are rejected as stale on every request.
 
 ### Refresh tokens
@@ -330,6 +389,9 @@ The login form has a **"Remember me for 30 days"** checkbox.
 | Default | 24 hours | Session cookie (cleared when browser closes) |
 | Remember me | 30 days | `Max-Age=30d` -- survives browser restarts |
 
+!!! info "SSO Remember Me"
+    The checkbox remains available when local password login is disabled. It starts unchecked on a fresh login page. A manual SSO attempt carries that attempt's choice through the provider callback, optional TOTP/email/backup-code verification, and later refresh rotations. Automatic SSO redirection uses **false**, without reusing a previous checked choice. The administrator's session ceiling still limits the refresh lifetime and persistent cookie, even when it is shorter than 24 hours. Existing safe post-login deep links are preserved.
+
 ### Session lifetime ceiling (Session Policy)
 
 **Settings -> Users -> Session Policy.** An admin ceiling on how long any login can live. BamDude's real session lifetime is the refresh-token TTL -- access tokens are 1 hour and auto-refresh -- so this caps the refresh TTL (and its cookie `Max-Age`) at login and on every rotation.
@@ -343,15 +405,15 @@ The card is read-only for users without `settings:update`.
 
 ### Frontend behaviour
 
-The frontend `request()` helper transparently retries 401s through `/auth/refresh`, **promise-coalesced** so a wave of parallel queries spawns exactly one refresh call. Coalescing extends **across tabs** via the Web Locks API: whichever tab takes the lock performs the refresh, and the others adopt the token it stored instead of asking again. Proactive renewal is also jittered, so tabs that logged in together do not all wake at the same instant. If refresh also fails, a global `bamdude:auth-invalidated` event clears React state and hard-redirects to `/login`. A visibility-change listener proactively revalidates `/auth/me` when a hidden tab regains focus.
+The frontend `request()` helper transparently retries 401s through `/auth/refresh`, **promise-coalesced** so a wave of parallel queries spawns exactly one refresh call. Coalescing extends **across tabs** via the Web Locks API: whichever tab takes the lock performs the refresh, and the others adopt the token it stored instead of asking again. Proactive renewal is also jittered, so tabs that logged in together do not all wake at the same instant. If refresh confirms that the session is invalid, a global `bamdude:auth-invalidated` event clears React state and hard-redirects to `/login`. A visibility-change listener proactively revalidates `/auth/me` when a hidden tab regains focus.
 
 ### Multiple tabs
 
 Two or more tabs open on BamDude share one session, and they coordinate rather than compete.
 
-Each tab schedules its own quiet renewal shortly before the access token expires. Left alone, every tab would compute the same instant from the same token and fire together -- and the server, which treats a second use of one refresh token as a stolen session, would collapse the family and log you out everywhere. With two tabs open this happened roughly once an hour and looked exactly like the session expiring for no reason.
+Each tab schedules its own quiet renewal shortly before the access token expires. Left alone, every tab would compute the same instant from the same token and fire together -- and the server, which treats a second use of one refresh token as a stolen session, would collapse the family and log you out everywhere. With two tabs open that would happen roughly once an hour and look exactly like the session expiring for no reason.
 
-Three things prevent it now:
+Three things prevent it:
 
 - **A cross-tab lock.** Whichever tab claims the Web Locks entry does the refresh; the others wait, then adopt the token it stored.
 - **Jitter.** Renewal times are spread by a few seconds so tabs that logged in together do not wake in lock-step.
@@ -406,7 +468,7 @@ For edge cases (e.g. TLS-terminating load balancer that doesn't set `X-Forwarded
 
 ### Encryption at rest
 
-TOTP secrets and OIDC client secrets are Fernet-encrypted in the database. Backup codes are pbkdf2-hashed regardless. **As of 0.4.4, encryption is on by default** -- BamDude bootstraps a key automatically on first start, so a fresh install never silently writes plaintext secrets.
+TOTP secrets and OIDC client secrets are Fernet-encrypted in the database. Backup codes are pbkdf2-hashed regardless. **Encryption is on by default** -- BamDude bootstraps a key automatically on first start, so a fresh install never silently writes plaintext secrets.
 
 **Key resolution order** (first hit wins):
 
@@ -458,10 +520,25 @@ BamDude supports OpenID Connect single sign-on against any standards-compliant p
 | **Client secret** | Fernet-encrypted at rest when `MFA_ENCRYPTION_KEY` is set. |
 | **Scopes** | Default `openid profile email`. Add provider-specific scopes if needed. |
 | **Claim mapping** | Which OIDC claim maps to BamDude username / email. |
-| **Auto-create users** | Off by default -- new logins must match an existing local user by email. On = auto-create the user automatically (placed in the group set by **Default group** below). |
-| **Default group** | Group new auto-created users land in. Defaults to **Viewers (read-only)** for safety; pick a custom group for tenant-internal SSO setups where read-only is too restrictive. The picker is sourced from the live group list, so any custom group you create in **Settings → Authentication → Groups** is selectable here. If the chosen group is later deleted, new logins fall back to **Viewers**. |
+| **Auto-create users** | Off by default -- new logins must match an existing local user by email. On = auto-create the user automatically (it gets the group set by **Default group** below at its first completed sign-in). |
+| **Default group** | Group an account created through OIDC gets at its first completed sign-in, together with its mapped groups. Defaults to **Viewers (read-only)** for safety; pick a custom group for tenant-internal SSO setups where read-only is too restrictive. The picker is sourced from the live group list, so any custom group you create in **Settings → Authentication → Groups** is selectable here. If the chosen group is later deleted, new logins fall back to **Viewers**. |
+| **Group claim** | The ID-token claim that carries the IdP groups. Default `groups`. |
+| **Group mapping** | IdP group → BamDude group. The mapped groups follow the IdP at every sign-in — see **Group sync** below. Empty = no sync. |
 
-The login page renders an "Sign in with `<provider>`" button per configured provider, below the password form.
+The login page renders an "Sign in with `<provider>`" button per configured provider, below the password form. A failed OIDC sign-in returns to the login page with the reason, and does not start the automatic SSO redirect again.
+
+### Group sync
+
+With a **Group mapping**, BamDude takes a user's groups from the identity provider at every OIDC sign-in.
+
+- **Managed groups** are the BamDude groups the mapping names. At every completed sign-in the user's managed groups become exactly the ones the IdP grants now; several IdP groups can point at one BamDude group. Groups outside the mapping stay as assigned by hand. Adding someone by hand to a managed group lasts until their next OIDC sign-in.
+- **When it applies.** Only when the sign-in completes: at the exchange, or after 2FA when the account has it. An abandoned, failed or refused sign-in changes nothing. Sessions already open and the owner's API keys read the new rights on their next request. Signing in with a password does not sync groups.
+- **The claim.** Set the IdP to send a JSON array of strings in the **Group claim** (`groups` by default). It is read only while the mapping is not empty. Names match exactly, case included, with surrounding spaces trimmed; a single string counts as one group. A missing claim, or the claim set to `null`, means no groups, so the managed groups are removed — unless a marker says the list is incomplete. An incomplete list — Entra ID's group overage (`_claim_names` naming the claim, or `hasgroups`) — a `_claim_names` that is not an object (`null` included), or groups in any other form refuse the sign-in and change nothing.
+- **Administrators.** When the mapping includes Administrators, the IdP decides admin rights, the legacy admin role included. A sign-in that would take them from the last active administrator is refused, and nothing changes. Keep a separate local administrator outside the mapping: `python -m backend.app.cli reset_admin` only works once no active administrator is left.
+- **Changing the mapping.** A group removed from the mapping is no longer managed, and users keep it until you remove them by hand. An empty mapping turns sync off and leaves the groups as they are.
+- **A sign-in in progress.** If the provider's settings change between the redirect to the IdP and the end of the sign-in — it is disabled, its issuer, client, secret, scopes, claims, mapping, default group or account-linking switches change, or it is deleted and created again — that sign-in is refused and has to be started again. A sign-in also expires 10 minutes after the IdP answers, or when its ID token expires if that comes first.
+- **New accounts.** An account created through OIDC has no groups at first; its default group and its mapped groups arrive together at its first completed sign-in. A first sign-in that is never completed leaves an account without rights.
+- **A damaged mapping** — one written into the database outside BamDude — refuses OIDC sign-in through that provider. Settings marks it as damaged; saving the form keeps it as it is, and **Replace the mapping** writes a new one.
 
 ### Declaring a provider in environment variables
 
@@ -488,6 +565,8 @@ The optional variables carry the same defaults they have in the UI:
 | `BAMDUDE_OIDC_ICON_URL` | *(empty)* |
 | `BAMDUDE_OIDC_AUTOLOGIN` | `false` |
 | `BAMDUDE_OIDC_DEFAULT_GROUP` | *(unset — falls back to the UI default)* |
+| `BAMDUDE_OIDC_GROUP_CLAIM` | `groups` |
+| `BAMDUDE_OIDC_GROUP_MAPPING` | *(unset — no group sync)*. A JSON object: IdP group → **exact** BamDude group name, e.g. `{"farm-admins": "Administrators", "farm-ops": "Operators"}` |
 
 Booleans accept `true/1/yes/on` and `false/0/no/off`.
 
@@ -501,6 +580,7 @@ Booleans accept `true/1/yes/on` and `false/0/no/off`.
     - Values are **trimmed** — a secret mounted from a file or written as a Kubernetes block scalar does not smuggle in a trailing newline that would only fail on the first sign-in attempt.
     - An **unrecognised** true/false value is refused with a log line instead of being guessed at, and the whole config is skipped: whatever was already running stays running.
     - `BAMDUDE_OIDC_DEFAULT_GROUP` is a group **name**, not an ID — IDs differ on every install. A name matching no group refuses the config rather than quietly falling back to Viewers.
+    - `BAMDUDE_OIDC_GROUP_MAPPING` names groups as well. A name matching no group, or a value that is not a JSON object of strings, refuses the config the same way. A full config without the group variables resets the claim to `groups` and the mapping to none.
     - A bad configuration **never stops the app from starting**.
 
 Everything above is also documented in `.env.example`.
@@ -592,7 +672,7 @@ Aligned with [NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html). 
 - Minimum **8 characters**
 - Maximum **256 characters** (sane upper bound to cap pbkdf2 cost)
 
-No special-character requirement (dropped in 0.4.0.1 -- previously enforced, now considered noise that pushes users to predictable substitutions).
+No special-character requirement -- it is noise that pushes users to predictable substitutions.
 
 ### How the rules show up on the form
 
@@ -600,17 +680,7 @@ Every field where you set a **new** password --- first-boot setup, create user, 
 
 Every password field also has an eye at its right-hand end to reveal what you typed.
 
-!!! note "Fixed in 0.5.6"
-    Before this, the requirements were nowhere on screen: the forms disabled their submit button on the rules, while the message naming the unmet one was written to fire when you pressed the button that rule had just disabled. A password that was merely too short produced a grey button and no explanation anywhere. Two forms were also checking for **6** characters while the API has wanted 8 and a character mix for a long time, so they accepted passwords the server then refused --- and the API itself never applied the 8-character floor when an admin created or edited a user, only on setup and password change.
-
-### How the rules show up on the form
-
-Every field where you set a **new** password --- first-boot setup, create user, edit user, change your own password, and the reset-link page --- lists the four requirements underneath and ticks them off in green as you type. They appear the moment you click into the field, so you can see what is wanted before the password is refused rather than after.
-
-Every password field also has an eye at its right-hand end to reveal what you typed.
-
-!!! note "Fixed in 0.5.6"
-    Before this, the requirements were nowhere on screen: the forms disabled their submit button on the rules, while the message naming the unmet one was written to fire when you pressed the button that rule had just disabled. A password that was merely too short produced a grey button and no explanation anywhere. Two forms were also checking for **6** characters while the API has wanted 8 and a character mix for a long time, so they accepted passwords the server then refused --- and the API itself never applied the 8-character floor when an admin created or edited a user, only on setup and password change.
+The same rules apply everywhere a password is set, including when an admin creates or edits a user.
 
 Other length caps across auth endpoints: email **254** (RFC 5321), username **150**, forgot-password token **128**.
 
@@ -703,7 +773,7 @@ Links last **1 hour** and work **once**. Requesting a new one also retires the p
 
 ### LDAP users can't log in but local admin can
 
-Almost always a directory connectivity issue. Open **Settings -> Authentication -> LDAP -> Test connection** and read the raw error. Common causes: VPN dropped, AD service-account password rotated, LDAPS cert expired, firewall closed 636/389.
+Open **Settings -> Authentication -> LDAP -> Test connection**. Use the safe failure category to distinguish transport, bind and search failures; check the LDAP upgrade action above for an old LDAPS + `ldap://` configuration. Common causes include a dropped VPN, a rotated service-account password, an expired certificate or a firewall blocking 636/389. An incomplete group lookup also blocks LDAP sign-in so it cannot grant fallback permissions.
 
 ---
 

@@ -23,15 +23,19 @@ Different filaments compress differently — softer/wetter materials (PETG, TPU)
 
 ## :material-database: Storage model
 
-BamDude keys K-profiles on a **3-tuple composite**: printer × filament × nozzle.
+BamDude keys a K-profile on **five things**: printer × filament × nozzle diameter × extruder × flow type.
 
 | Dimension | Why it matters |
 |-----------|----------------|
-| **Printer** | Same filament on different printers may need different K — different extruder geometry, different bowden length, different firmware tuning. |
-| **Filament** | PLA needs different K than PETG, TPU, ABS, PA — material compressibility varies by an order of magnitude. |
-| **Nozzle** | A 0.2 mm nozzle has a different pressure profile from a 0.6 mm — the K value tracks nozzle diameter, not just material. |
+| **Printer** | Same filament on different printers may need different K — different extruder geometry, different bowden length, different firmware tuning. Profiles belong to one printer, not to a printer model: two printers of the same model keep separate values. |
+| **Filament** | PLA needs different K than PETG, TPU, ABS, PA — material compressibility varies by an order of magnitude. The key is the filament's own id — the identity the slicer and the AMS slot use — not just the material type. |
+| **Nozzle diameter** | A 0.2 mm nozzle has a different pressure profile from a 0.6 mm — the K value tracks nozzle diameter, not just material. The printer keeps a separate profile table per diameter. |
+| **Extruder** | On a two-nozzle printer the left and the right hotend are calibrated separately, and the printer numbers its profiles per hotend. A single-nozzle printer has one extruder. |
+| **Flow type** | **Standard** or **High Flow** — see [Flow Type](#flow-type-standard-high-flow) below. A printer that reports no flow type stores its profiles as Standard. |
 
-So a 3-printer farm running 4 materials at 2 nozzle sizes ends up with up to `3 × 4 × 2 = 24` distinct profiles. The profile picker filters down to the relevant subset for whatever printer/filament/nozzle you're configuring.
+Several calibrations can be stored for one combination; one of them is the active one, and that is what a slot gets by default.
+
+So a farm of 3 single-nozzle printers running 4 filaments at 2 nozzle sizes ends up with up to `3 × 4 × 2 = 24` distinct combinations; a second extruder or a second flow type multiplies that further. The profile picker filters down to the relevant subset for whatever printer, filament and nozzle you're configuring.
 
 ---
 
@@ -83,22 +87,20 @@ Use this after manual on-printer calibration — it pulls the freshly-tuned valu
 !!! warning "Push overwrites the printer's current K"
     Pushing profiles overwrites the printer's stored K values for the matching filament. If you've been tuning on-printer, **fetch first** to avoid clobbering uncommitted tuning work.
 
-**Saving and deleting wait for the printer's verdict.** They used to be fire-and-forget — BamDude reported success the moment the bytes left the process, and the printer's actual answer was thrown away in a debug log. If the printer says no, you now see **its own reason**.
+**Saving and deleting wait for the printer's verdict.** BamDude does not report success the moment the command is sent: it waits for the printer's answer, and if the printer says no, you see **its own reason**.
 
-!!! note "A printer that stays silent is still treated as success"
-    No answer is not evidence of refusal.
+!!! note "A printer that stays silent: sent, not confirmed"
+    No answer is not evidence of refusal, so the save or delete still goes through — but it is not reported as confirmed either. On a printer that has answered such a write earlier in the same connection, a missing answer shows as a warning: *K-profile sent, but the printer did not confirm it. Refresh to check.* (deletes and imports say the same about themselves). Firmware that never answers these writes gets no such warning — there silence says nothing.
+
+**A table the printer did not answer for is not an empty table.** When the printer does not reply to the K-profile request, the page shows **K-profiles could not be read** — *The printer did not answer the request. Its profiles are still on the printer - refresh to read them again.* — instead of **No K-Profiles**, and nothing BamDude knows about that nozzle's profiles is removed. The **Configure AMS Slot** dialog says the same in its K-profile block; saving it then keeps the K-profile the slot is on.
 
 ### Nozzle size on a profile
 
-The printer reports the nozzle size **once**, on the envelope of its reply. On single-nozzle models the individual profile entries carry no size at all, so a profile's size is read from that envelope.
+The printer reports the nozzle size **once**, on the envelope of its reply — each reply is the complete profile table for one nozzle diameter. On single-nozzle models the individual profile entries carry no size at all, so a profile's size is read from that envelope; the H2D's firmware repeats the size on every entry. BamDude files each reply under its own diameter, so a profile made for a **0.6 or 0.8 mm nozzle** is listed, edited and deleted as that size. The size is more than a label:
 
-If you run a **0.6 or 0.8 mm nozzle** on a printer older than this release, every profile was listed as 0.4 mm — and it was not only a wrong label:
-
-- Editing a profile is delete-and-re-add on single-nozzle printers, and the dialog rebuilds the nozzle fields from what it was shown — so **saving an untouched 0.6 mm profile stored it back as 0.4**.
-- Deleting one aimed the command at the wrong nozzle the same way.
-- Assigning a spool's saved calibration to an AMS slot matches on nozzle size, so on a 0.6 or 0.8 nozzle it never found the printer's own entry and **the assignment silently failed to stick**.
-
-The H2D was never affected — its firmware does repeat the size per entry.
+- Editing a profile is delete-and-re-add on single-nozzle printers, and the dialog rebuilds the nozzle fields from the profile's own size — saving an untouched 0.6 mm profile stores it back as 0.6 mm.
+- Deleting a profile aims the command at that profile's nozzle.
+- Assigning a spool's saved calibration to an AMS slot matches on nozzle size (and extruder), so the slot gets the printer's entry for the nozzle it actually feeds.
 
 ### Flow Type (Standard / High Flow)
 
@@ -111,7 +113,7 @@ A K-profile can be **Standard** or **High Flow**, but only some firmware stores 
 
 This is **not** the single- versus dual-nozzle split — the P2S is single-nozzle and does offer both flows.
 
-A profile carrying no flow type at all reads as **Standard**, the way the slicer reads it, rather than the High Flow that used to be assumed on import.
+A profile carrying no flow type at all reads as **Standard**, the way the slicer reads it — on import as well.
 
 ### Sync status indicators
 
@@ -124,6 +126,12 @@ Each profile shows one of three sync states:
 | :material-help-circle:{ style="color: #2196f3" } **New** | Profile created in BamDude, never pushed to this printer. |
 
 After firmware updates or factory resets the printer's stored K may diverge from BamDude's view — re-Fetch to re-establish ground truth.
+
+### Direct rack (H3C, P3C) {#direct-rack}
+
+An H3C or P3C keeps one K-profile table for all its hotends, and BamDude reads it whole, as Bambu Studio does. A K value belongs to the hotend's kind — filament, nozzle size and flow — not to a dock: a slot is offered the K values of the hotend it feeds, and a K measured on PrintTool 6 serves every hotend of the same kind, as the printer applies it.
+
+Each profile still names the PrintTool whose hotend measured it. The K-Profiles tab has a **PrintTool** filter (**All PrintTools**, PrintTool 1 … *n*), and under **All PrintTools** each profile shows its **Nozzle ID** — the PrintTool, `R` for a nozzle the printer reported on the toolhead, `N/A` when it is not known. The hotend number follows the holder: when a hotend is moved to another holder, its number follows. In a slot's settings the K values are listed as `3 | PLA Basic`, PrintTool first. Deleting a profile tells the printer which hotend's row it was.
 
 ---
 
@@ -161,6 +169,16 @@ Three ways to create a profile from scratch:
 Auto-matching between spools and profiles keys on the family — which is what
 lets a custom filament (your own vendor and name) find its own calibration
 instead of collapsing onto Generic.
+
+A spool needs no link of its own. Unless you picked a profile for it by hand,
+a spool assigned to a slot gets the **active calibration of its filament** for
+that printer, the nozzle the slot feeds and that nozzle's flow type — a new
+spool of a filament you already calibrated prints with that calibration.
+
+On a two-nozzle printer every slot is bound against the nozzle it feeds. Right
+after connecting the printer may not have said yet which nozzle an AMS feeds;
+such a slot is left unbound rather than given the right-hand nozzle's profile
+by guess, and is bound once the printer reports it.
 
 ### From calibration result
 
@@ -262,9 +280,9 @@ If the spool has **no stored K-profile** for that specific printer + nozzle comb
 
 - The slot's live `cali_idx` (whatever profile was already loaded — manually picked from the printer screen, or carried over from the previous spool in the same slot) is re-issued to the AMS so it sticks.
 - If the slot has no calibration loaded at all (`cali_idx < 0`), no command is sent — the firmware default behaviour stands.
-- A diagnostic log line records `No stored K-profile for spool … — preserved live cali_idx=N` so the choice is observable in Settings → System → Diagnostics.
+- A diagnostic log line records `No stored K-profile for spool … — preserved live cali_idx=N` so the choice is observable in the log: **Information → Application Logs**.
 
-Why this matters: prior versions left the slot un-touched on re-tap when no stored profile existed, which on some firmware revisions produced a silent regression to slot 0 that operators only noticed mid-print as a quality drop. The new behaviour is a strict no-op for slots that already have your manually-picked calibration, but a corrective re-issue for the rare slots that would have regressed.
+Why this matters: on some firmware revisions a re-tap with nothing re-issued lets the slot fall back to calibration index 0 without a word, and the first sign is a quality drop mid-print. Re-issuing the live index changes nothing for a slot that already holds your manually-picked calibration, and corrects the rare slot that would otherwise regress.
 
 ---
 
@@ -274,7 +292,7 @@ Why this matters: prior versions left the slot un-touched on re-tap when no stor
 
 - Verify the printer is online and BamDude shows a green status dot.
 - Make sure the printer isn't mid-print or actively running its own calibration — MQTT commands can be queued behind the active operation.
-- Check the printer's MQTT logs (Settings → System → Diagnostics) — fetch is a regular MQTT command and surfaces the same way as any other.
+- Check the log (**Information → Application Logs**) — fetch is a regular MQTT command and surfaces the same way as any other.
 
 **Push to Printer fails**
 

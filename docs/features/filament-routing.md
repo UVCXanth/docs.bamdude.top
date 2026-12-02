@@ -26,7 +26,7 @@ Automatic source does not mean that an empty AMS slot or an unknown configuratio
 
 An explicit physical slot selection stays tied to that printer and source. BamDude does not silently replace it with another tray or external spool.
 
-An ordinary add to a printer is not a hand pin. A pin is a slot the operator chose, or a mapping stored with the job — a Bambu Studio *Send to printer* job with *save AMS mapping* on, for example. With base-material matching on, such a job is no longer sent back for review merely because the spool in that slot was re-tagged with another profile; its material, colour, nozzle binding and slot identity are checked exactly as before.
+An ordinary add to a printer is not a hand pin. A pin is a slot the operator chose, or a mapping stored with the job — a Bambu Studio *Send to printer* job with *save AMS mapping* on, for example. With base-material matching on, such a job is not sent back for review merely because the spool in that slot was re-tagged with another profile; its material, colour, nozzle binding and slot identity are still checked.
 
 ## Match by base material {#material}
 
@@ -38,19 +38,14 @@ The catalogue may supply display information, but never replaces the declared ma
 
 Bundled profiles are available offline; optional cloud sync only adds the connected account's presets. Profiles from other people's computers may remain unknown, which is a normal farm workflow.
 
-!!! warning "Until 0.6.0.1 an unresolvable profile was read as if you had switched this off"
-    Worse than losing the relaxation: switching off also re-arms the id
-    comparison the option exists to suppress. A preset id from somebody's
-    slicer never equals the id a spool reports, so the refusal was permanent.
-    Such a plate was turned away by every printer that had the right material
-    loaded, and the refusal named the filament type — the one thing that did
-    match. Update to 0.6.0.1; nothing needs to be re-queued.
-
-When the switch is off, the profile becomes a condition of its own: wherever both the file and the loaded source name one (`tray_info_idx`), they must name the same one. This now reads identically in the dialog and on the printer's own routing — until 0.6.0.1 the dialog applied the rule only where the profile could be resolved to a family, so it could report a printer as *ready* for a plate that printer then refused. An explicit per-channel material override still applies instead of the material the file declares for that channel.
+When the switch is off, the profile becomes a condition of its own: wherever both the file and the loaded source name one (`tray_info_idx`), they must name the same one. The rule reads identically in the dialog and on the printer's own routing, whether or not the profile can be resolved to a family. An explicit per-channel material override still applies instead of the material the file declares for that channel.
 
 Material names are compared case-insensitively through the small compatibility table shared by routing paths (currently `PA-CF`, `PA12-CF`, and `PAHT-CF` form one group). Other product variants are not made interchangeable merely because exact colour matching is off.
 
 ## Decide which colors matter {#colors}
+
+!!! info "Default colour policy"
+    **Settings → Printing → Force color match by default** can select exact colours for new order-plan jobs and the initial checkbox in a fresh Print/Schedule dialog. It starts off. You can change the dialog's choice; existing jobs, copied routing choices and virtual-printer policies keep their own settings. A registered plan submission keeps the choice it captured even if the setting changes before execution or retry. Direct API clients keep their existing defaults and should send an explicit `force_color_match` when colour matters.
 
 **Force exact color match** is off by default. With it off, an exact RGB colour is still preferred over another compatible colour; it is not required. Turning it on requires the colour for every used channel. The colour comparison is exact after normalising `#RRGGBB` / `#RRGGBBAA`; it does not use a “similar colour” threshold.
 
@@ -60,7 +55,7 @@ The number of copies never changes these rules. A batch of one and a batch of on
 
 ## Multiple channels and nozzles {#channels}
 
-**Multicolor jobs can use Auto-Queue.** Every used channel needs a distinct physical source, even if two channels have the same material and color. Turning off exact color matching does not combine them into one channel.
+**Multicolor jobs can use Auto-Queue.** Every used channel needs a distinct physical source, even if two channels have the same material and color — except on a [direct-connected rack](#direct-rack). Turning off exact color matching does not combine them into one channel.
 
 | Plate and available printer | Result |
 |---|---|
@@ -75,11 +70,43 @@ Dual-nozzle support follows the printer's capabilities; it is not limited to one
 
 Only channels actually used by the selected plate count. An unused color in the 3MF does not add a requirement, but a channel with a very small positive usage still counts.
 
+### Direct-connected rack (H3C, P3C) {#direct-rack}
+
+An H3C or P3C has one toolhead and a rack of hotends, and the slot decides which
+hotend prints: AMS 3H / 3P slot *n* feeds PrintTool *n*, `Ext-n` feeds PrintTool
+*n*, and a slot of an AMS bound to a hotend feeds that hotend. So BamDude does
+not pick a nozzle — it picks slots whose hotend has the nozzle size and flow the
+file was sliced for, as Bambu Studio does:
+
+- each hotend offers the slot bound to it (the one it is fed from now, else its
+  rack slot, else its input; a TPU285 hotend on an H3C its input) and the slots
+  of the AMS bound to it;
+- an automatic mapping skips a slot the printer will not feed by itself — an
+  unloaded input, an AMS 3P slot, a slot whose hotend already holds filament it
+  cannot unload; picked by hand in the dialog it is used, and the dialog says
+  the PrintTool needs a hand;
+- two channels may take the same slot;
+- two different sources on one PrintTool (its rack slot or input and a slot of
+  its bound AMS) are allowed, with a warning: the print will stop for a manual
+  change.
+
+The dialog names the slots `AMS-3H 5`, `Ext-3`. A job waits while the rack
+moves, and is refused when there is no hotend, a tool is detached, no dock is
+calibrated, no hotend matches the file, or the file was sliced with a dynamic
+nozzle map. Material and colour rules are the same as on every printer.
+
+The dialog also warns, as Bambu Studio does, without refusing: when a hotend in
+the rack may not have been fed properly (with a link to Bambu's wiki), when TPU
+in a slot may slip out during a PrintTool change (H3C PrintTool 6, P3C
+PrintTool 4, with two or more filaments), when a filament that needs a warm
+chamber prints with the door open, and when the unknown filament on the
+toolhead may soften in the chamber.
+
 ## How an automatic mapping is chosen {#selection}
 
 Compatibility comes before preference. BamDude first filters every source by source policy, material rule, variant rule where applicable, nozzle binding, and required colour. It then searches for a **complete, distinct-source mapping** across all used channels. This is not a greedy first-slot assignment: a flexible channel is not allowed to consume the only source that a pinned or colour-strict channel needs. A manually pinned source is never re-ranked.
 
-For Auto-Queue, a ready compatible printer wins over one that is only compatible but held by a start gate; the next preference is the number of exact colour matches. The “drain” setting chooses a source only after that printer and a complete compatible mapping exist — it does not decide which printer receives the job.
+For Auto-Queue, a ready compatible printer wins over one that is only compatible but held by a start gate; the next preference is the number of exact colour matches. Then the [printer order](auto-queue.md#printer-order) decides. The “drain” setting chooses the sources on the chosen printer and separates only printers with an equal place in that order.
 
 ### Drain the emptiest spool first
 

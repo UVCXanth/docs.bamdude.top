@@ -5,13 +5,18 @@ description: Information page — version, DB stats, storage breakdown, log view
 
 # System Info & Diagnostics
 
+!!! info "Log safeguards"
+    Live and historical log views, searches and downloads redact credential fields and configured secrets. Large or incomplete records can be omitted. A processing deadline explains how to use the support bundle or narrow the search; a busy reader is a separate retryable refusal. The bundle includes a bounded recent log tail, while a full log download can exceed the processing deadline.
+
+    Stopping bug-report recording restores the previous logging mode even when its log tail is unavailable; the report gets a notice instead. Full database backups still contain credentials and must be kept private.
+
 The **Information** page (sidebar → Information, route `/system`) is BamDude's admin diagnostics surface — version metadata, database row counts, storage breakdown, the log viewer, debug-logging toggle, support bundle generator, and the maintenance buttons (optimize DB, rebuild search index, check for updates).
 
 ## :material-information: What it is
 
 A read-only dashboard that pulls from `GET /api/v1/system/info` (most of the page), `GET /api/v1/system/storage-usage` (the storage breakdown), and `GET /api/v1/support/logs` (the log viewer). Maintenance actions are POST endpoints behind the appropriate permissions. Health is reported by the local installation; no external metrics database is required (for that, see [Prometheus](prometheus.md)).
 
-The System page also shows separate, read-only health for the local preview,
+The **Information** page also shows separate, read-only health for the local preview,
 camera and 3MF filament-analysis workers. Camera failure affects camera
 features; analysis failure pauses new filament-usage projections. Neither
 stops unrelated printing or queues; a job requiring a camera check can wait
@@ -22,11 +27,11 @@ context remains cached until that print is released.
 
 The **Library file worker** prepares uploaded and mounted files and their 3MF plate metadata. Its outage prevents new file preparation and folder scans; existing files remain available. Check this panel when upload or scan logs say `library file service unavailable`.
 
-The **Part thumbnail worker** (after 0.7.0) renders the [part pictures](projects.md#part-pictures). Its panel shows **Available**, **Fallback only** (no official Node.js build for this machine) or **Unavailable**; the reason in a sentence with its code beside it; the pinned Node.js version and its date; the queue — plates waiting and failed; and the last attempt's outcome and time. When it is not available, the panel links to [its troubleshooting](../reference/troubleshooting.md#part-thumbnail-worker). An outage stops only new pictures: products, orders and stock keep working, and waiting plates are not counted as failed.
+The **Part thumbnail worker** renders the [part pictures](projects.md#part-pictures). Its panel shows **Available**, **Fallback only** (no official Node.js build for this machine) or **Unavailable**; the reason in a sentence with its code beside it; the pinned Node.js version and its date; the queue — plates waiting and failed; and the last attempt's outcome and time. When it is not available, the panel links to [its troubleshooting](../reference/troubleshooting.md#part-thumbnail-worker). An outage stops only new pictures: products, orders and stock keep working, and waiting plates are not counted as failed.
 
-The **STEP preview component** line (after 0.7.0), in the same preview section, shows the component that makes [STEP thumbnails](file-manager.md#step-thumbnails): the administrator's choice — **Enabled by the administrator: updates keep it current**, **Disabled by the administrator: updates leave it alone** or **Not chosen yet** — and the component's state — **Installed**, **Not installed**, **Not available for this machine**, **State unknown** or **Not usable (reason)**. *Installed* is not *works*: only `install/step-preview.sh status`, run on the server, checks that it really renders. On a native install the line also shows the two commands — **To install or repair it, run on the server:** `install/step-preview.sh enable`, and **To check that it renders:** `install/step-preview.sh status`; Docker and the Windows installer carry the component and show its state only. See [Installation → STEP previews](../getting-started/installation.md#step-previews) and [Troubleshooting → STEP thumbnails](../reference/troubleshooting.md#step-thumbnails).
+The **STEP preview component** line, in the same preview section, shows the component that makes [STEP thumbnails](file-manager.md#step-thumbnails): the administrator's choice — **Enabled by the administrator: updates keep it current**, **Disabled by the administrator: updates leave it alone** or **Not chosen yet** — and the component's state — **Installed**, **Not installed**, **Not available for this machine**, **State unknown** or **Not usable (reason)**. *Installed* is not *works*: only `install/step-preview.sh status`, run on the server, checks that it really renders. On a native install the line also shows the two commands — **To install or repair it, run on the server:** `install/step-preview.sh enable`, and **To check that it renders:** `install/step-preview.sh status`; Docker and the Windows installer carry the component and show its state only. See [Installation → STEP previews](../getting-started/installation.md#step-previews) and [Troubleshooting → STEP thumbnails](../reference/troubleshooting.md#step-thumbnails).
 
-Database health is shown independently of these workers. After 0.7.0, a failed SQL check no longer aborts the other checks: missing `pg_stat_statements` leaves a statistics warning while version, size and other readable fields remain available. See [PostgreSQL setup](postgresql.md) for enabling it; updating only BamDude does not configure an external PostgreSQL server.
+Database health is shown independently of these workers. A failed SQL check does not abort the other checks: missing `pg_stat_statements` leaves a statistics warning while version, size and other readable fields remain available. See [PostgreSQL setup](postgresql.md) for enabling it; updating only BamDude does not configure an external PostgreSQL server.
 
 ## :material-tag-outline: Version info
 
@@ -114,7 +119,7 @@ Multi-line entries (stack traces, especially) are reassembled — a continuation
 
 The active log file (`bamdude.log`) rolls over on the first log entry after midnight (server local time). Archives are plain text, named `bamdude-YYYY-MM-DD.log`. Restarting during the day does not force rotation.
 
-Under **System Info → Log Files**, `bamdude.log` appears first with a **Current** label, its size, modification time and **Download** button. It is available even before the first daily archive exists. Download saves the full file as it stands when copying begins; logging continues. There is no restart or DEBUG-mode requirement, and no support-bundle tail limit. The size shown in the list is refreshed with **Refresh** and may differ from the later download as new entries arrive.
+Under **Information → Log Files**, `bamdude.log` appears first with a **Current** label, its size, modification time and **Download** button. It is available even before the first daily archive exists. Download saves the full file as it stands when copying begins; logging continues. There is no restart or DEBUG-mode requirement, and no support-bundle tail limit. The size shown in the list is refreshed with **Refresh** and may differ from the later download as new entries arrive.
 
 Daily archives follow, newest first, with **Download** and a two-step **Delete** confirmation. The current row has no delete action; the existing **Truncate** action in the log viewer remains separate.
 
@@ -139,11 +144,13 @@ A bundle never names a printer. Each one is a number from 1, given by its place 
 
 The number means something only inside its own bundle — printer 2 of today's bundle may be another machine in next week's. `support-info.json` says so in its `printer_index` key; bundles made before that key existed matched sections by position, which was not always the same machine.
 
+A printer's connection check that runs out of time is recorded as timed out together with the step it was in, how long it had run, and the checks that had finished before it.
+
 ### The BamDude process itself
 
-The bundle used to describe the machine, the database, the printers and the settings — everything except the process actually running. So a report of *"memory climbs for days until it gets killed"* arrived with nothing to act on: the numbers that identify the cause only exist **while it is happening**, and by the time anyone asks, the container has been restarted.
+Beside the machine, the database, the printers and the settings, the bundle describes the process actually running. A report of *"memory climbs for days until it gets killed"* is otherwise nothing to act on: the numbers that identify the cause only exist **while it is happening**, and by the time anyone asks, the container has been restarted.
 
-Bundles now carry:
+Bundles carry:
 
 | Field | Why it matters |
 |---|---|
@@ -164,7 +171,7 @@ This lands in both the bundle you download and the pack attached to a [bug repor
 
 The bundle requires **debug logging to be currently enabled** — the endpoint refuses to generate one otherwise (`400 Debug logging must be enabled before generating a support bundle`). Workflow:
 
-1. Settings → System → flip DEBUG logging on.
+1. On the **Information** page, under **Support & Troubleshooting**, turn **Debug Logging** on.
 2. Reproduce the issue.
 3. Generate the bundle.
 4. Flip DEBUG logging back off (it stays on otherwise — the state is persisted in the `Settings` table and re-applied on restart).
@@ -181,6 +188,10 @@ The bundle requires **debug logging to be currently enabled** — the endpoint r
 - Subnets in network info → first two octets become `x.x` (so `192.168.1.0/24` → `x.x.1.0/24`).
 - Settings values — keys containing any of `access_code`, `password`, `token`, `secret`, `api_key`, `cloud_token`, `mqtt_password`, `email`, `username`, `vapid`, `private_key`, `public_key`, `webhook`, `url`, `path`, `config`, `_ip`, `host`, `credential` are redacted to `[REDACTED]` (or `""` if empty). Any other settings pass through as-is, so feature flags and themes are visible in the bundle.
 
+Printer summaries and push-status snapshots preserve catalog model names when a printer has that same display name. The export masks configured physical and virtual printer names in free text. Short names match whole tokens. It also masks virtual printer serials from before and after a model change.
+
+Printer command entries record selected tray and tool parameters, sequence IDs, recognized results and numeric verdict codes. Slicer dispatch entries can show the source, a recognized plate number, tray positions and print flags. Opt-in MQTT recordings contain the captured messages themselves.
+
 The bundle is the right thing to attach to a [GitHub issue](https://github.com/kainpl/bamdude/issues) when reporting a bug.
 
 ## :material-tools: Maintenance actions
@@ -191,7 +202,7 @@ The bundle is the right thing to attach to a [GitHub issue](https://github.com/k
 | **Rebuild archive search index** — see [Search](search.md) | `POST /api/v1/archives/search/rebuild-index` | `archives:update_all` |
 | **Check for updates** — see [Updates](#update-checker) below | `GET /api/v1/updates/check` | `system:read` |
 
-There is **no separate "Clear Cache" button** on the BamDude System page — the page-level caches (storage breakdown, system info) auto-expire on their own; the only manual flush is the `?refresh=true` query param on `/system/storage-usage`.
+There is **no separate "Clear Cache" button** on the **Information** page — the page-level caches (storage breakdown, system info) auto-expire on their own; the only manual flush is the `?refresh=true` query param on `/system/storage-usage`.
 
 There is also **no "Restart application" button** — the upstream Bambuddy concept of an in-app restart only makes sense for bare-metal/systemd installs, and the BamDude target deployment is Docker. Restart the container with `docker compose restart bamdude` (or whatever your orchestrator uses).
 
@@ -208,14 +219,14 @@ The check response carries `is_prerelease`, `is_docker`, and `latest_version` so
 
 ### In-app apply (native installs)
 
-`POST /api/v1/updates/apply` does the actual git checkout + dependency install. Behaviour as of **0.4.4**:
+`POST /api/v1/updates/apply` does the actual git checkout + dependency install. Behaviour:
 
 - Accepts an optional `tag_name` body field — the frontend passes back what it just got from `/check` so apply hits the exact release the user saw.
 - Resolves to a `vX.Y.Z[bN]` git ref via `_resolve_git_ref()` (handles both `v`-prefixed and bare forms).
-- Runs `git fetch origin --tags --prune --force` followed by `git reset --hard refs/tags/<ref>`. This works for **any tag regardless of branch** — pre-fix it hardcoded `git reset --hard origin/main` which silently no-op'd beta installs (because beta tags live on `dev`, not `main`).
-- Installs Python deps (`pip install -r requirements.txt`) and rebuilds the frontend bundle (`npm install && npm run build`) when npm is available.
+- Runs `git fetch origin --tags --prune --force` followed by `git reset --hard refs/tags/<ref>`. This works for **any tag regardless of branch** — beta tags live on `dev`, not `main`.
+- Installs Python deps (`pip install -r requirements.lock`) and rebuilds the frontend bundle (`npm install && npm run build`) when npm is available.
 
-The endpoint requires `settings:update`. Trigger from **Settings → System → Install Update** when an update is shown as available.
+The endpoint requires `settings:update`. Trigger from **Settings → General → Updates → Install Update** when an update is shown as available.
 
 ### Docker installs
 
@@ -292,11 +303,41 @@ POST /api/v1/system/printers/{printer_id}/print-state/apply
 GET  /api/v1/system/printers/{printer_id}/print-state/history
 ```
 
+### Closing a stopped print {#close-stopped-print}
+
+!!! info "When the action is offered"
+    If the printer has stopped but its one proven job and archive still say *printing*, diagnostics can offer **Close the stopped print**. BamDude requires fresh, stable IDLE observations and refuses active effects, ambiguous ownership or a recorded completion. An offline printer alone is not sufficient evidence.
+
+Check the physical printer and plate, confirm that it is idle, then choose **Interrupted** or **Result unknown**. Review the addressed preview and confirm it. Interrupted records become failed; an unknown result becomes cancelled and remains explicitly uncertain. Neither credits good output nor runs completion, filament accounting or table-swap actions. The archive and audit history stay; the queue remains paused and the plate-clear gate is unchanged. Inspect the result before deciding whether to retry or resume.
+
+Apply repeats the identity and telemetry checks. A newer print or changed evidence invalidates the preview; it cannot close a successor execution.
+
+A print on a printer with automatic plate swap can be closed this way too: the swap that was planned for after the print is dropped with it, because a print that did not complete owes no swap — check the plate yourself before you resume the queue. Only a swap command that was already claimed for this print (owed, sent or failed) keeps the action away. It never settles or replays a swap.
+
+After applying, the dialog confirms the committed close and separately reports whether the old process context was released. A release failure leaves the close intact; check the current diagnostics to release any remaining terminal context separately. Repeating a request returns the saved close result without repeating context cleanup, so its release status is not inferred from history. Only the closed archive's in-memory usage session is discarded; a successor's or unproven session is left alone. The close itself charges no filament. With the session gone, AMS remaining-weight synchronization resumes as on any idle printer and may record the consumption the AMS reports, without linking it to the archive.
+
+### Duplicate queue claims after a restart {#duplicate-queue-claims}
+
+If the printer has finished but its queue still says **Printing**, use **Print state diagnostics** on the **Information** page and filter by printer ID. Changing the queue header to Idle alone does not release the execution claims or resolve an owed plate swap. Reconnecting is not a repair for conflicting persisted claims.
+
+The updated recovery path rejoins a print already in progress when BamDude restarts, including a paused print. If it ends during reconnect, a delayed recovery callback does not create another print or clear the plate check. If the live run cannot be identified, the panel explains the uncertainty and preserves the records; it does not invent a completed print or offer a forced repair.
+
+For old claims that refer to one ended execution:
+
+1. Check the actual printer and plate. **Cancel stale claims** is offered only with a fresh idle observation and established ownership of the complete group. A missing or conflicting archive, unfinished effects or more than 100 active claims prevents the action; there is no partial-group repair.
+2. If the panel shows **The plate swap requires manual settlement**, perform the missing physical work yourself: remove the print and prepare the plate and swap mechanism. Choose **Record manual plate swap**, confirm that the printer is idle and that you performed the work, then review and apply the preview. This records a manual settlement; BamDude does not send the old swap command. The action can be available even with automatic swap mode turned off.
+3. Choose **Check again**. Prepare a **new preview** for **Cancel stale claims**, confirm idle, review every affected row and **Before → After**, then confirm applying it. Only the named claims are cancelled; the archive outcome, filament/energy accounting, source files and pending jobs are preserved. The action is recorded in recovery history.
+4. Resolve any remaining **finished context** issue separately. The queue remains paused. Inspect the physical plate and any plate-clear request before resuming the queue yourself.
+
+These cancelled claims describe an execution that must not be repeated through recovery. **Retry**, **Clone**, their bulk/batch variants and plate-clear **Repeat** cannot rearm them; cloning a batch containing such a claim is also refused. If you intentionally need another copy, review the execution archive and submit a new job through the normal print flow.
+
+The existing read permissions above apply. Group cancellation also requires `queue:update_all` and `printers:control`; recording a manual swap additionally requires `archives:update_all`. If a blocker remains, keep its explanation and collect a support bundle instead of guessing which database rows to clear.
+
 ### Queue leftovers
 
 **Queue leftovers** lists queue rows that nothing will clean up any more. A finished row normally disappears when its print ends. A printer that confirms its plate keeps it until **Clear plate** or **Repeat**, and a held table swap keeps it as the record of the hold. Once another print has started on the same printer, neither can still happen, so the row — and the AutoQueue assignment that pointed at it — is only clutter. The panel also lists AutoQueue assignments whose printer job is gone.
 
-BamDude removes these by itself when a printer reconnects and after each print finishes; the panel shows what is left and lets you remove it now. A row that may still be answered stays, with the reason: it is its queue's current job, the printer is waiting for a plate answer about it, its archive is not finished, its table swap is still owed, or the archive does not have its own copy of the file yet. Removing deletes only these queue records — archives, photos, accounting and print history stay, and nothing is sent to printers. Failed, cancelled and skipped jobs are never leftovers: they stay for **Retry**.
+BamDude removes these by itself when a printer reconnects and after each print finishes; the panel shows what is left and lets you remove it now. A row that may still be answered stays, with the reason: it is its queue's current job, the printer is waiting for a plate answer about it, its archive is not finished, its table swap is still owed, or the archive does not have its own copy of the file yet. Removing deletes only these queue records — archives, photos, accounting and print history stay, and nothing is sent to printers. Failed, cancelled and skipped jobs are never leftovers: they remain visible for review. Ordinary failed or cancelled jobs can offer **Retry**; the stale-claim recovery exceptions are described above.
 
 Listing requires `queue:read_all`; removing requires `queue:delete_all`. A key limited to some printers sees and removes only those printers' rows, and never orphan assignments.
 

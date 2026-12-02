@@ -43,7 +43,10 @@ You can add a printer two ways: let BamDude **auto-discover** it on the LAN
 
         SSDP works as long as the container is on `network_mode: host`
         (see [Docker → Host-mode compose](docker.md)). Same flow as
-        native install.
+        native install. A container on a macvlan or ipvlan (L2) network
+        has its own LAN address and discovers the same way; ipvlan in
+        L3 mode passes no multicast — use the subnet picker as on a
+        bridge network.
 
     === "Docker (bridge network)"
 
@@ -99,12 +102,14 @@ details.
 | **Access Code** | 8-character code from Developer Mode | `12345678` |
 | **Serial Number** | Your printer's serial number (auto-discovery fills this) | `01P00A000000001` |
 
-!!! note "The connection is verified before the printer is saved"
-    When you click Add, BamDude probes the printer over MQTT first. If it
-    can't connect — wrong access code, wrong IP, or the printer is off /
-    not in LAN-Only Mode — the add is rejected with an explanatory message
-    and nothing is saved, so you never end up with a dead, empty printer
-    card. Make sure the printer is powered on and reachable before adding.
+!!! note "BamDude checks the connection before saving"
+    Adding or editing a printer runs a connection check. If a check fails,
+    **Check again** retries with the current settings. Changing the address,
+    serial number, or access code clears the old warning. Run the check again
+    by submitting the form. Choose **Save anyway** if you want to save the
+    checked settings while the printer is unreachable. Use **Show access code**
+    to review the code you entered. While a printer edit is saving, **Check again**
+    waits until the save finishes. If saving fails, you can run the check again.
 
 !!! tip "Model selection matters"
     BamDude derives several capabilities from the model — door-state
@@ -137,11 +142,6 @@ Bambu account with operators or viewers.
    be prompted for the verification code next.
 4. The token is stored encrypted on the user row. Other users on the same
    BamDude install do **not** see or share it.
-
-!!! info "Auth disabled?"
-    On installs where auth is disabled (rare — auth has been on by default
-    since 0.4.0) the cloud token falls back to the global `Settings` table
-    instead of per-user storage.
 
 ---
 

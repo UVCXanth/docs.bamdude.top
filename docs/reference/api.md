@@ -9,9 +9,9 @@ BamDude exposes a versioned REST API at `/api/v1` plus a WebSocket channel for r
 
 ---
 
-## Workshop API change in 0.7.0
+## Workshop API: a product from a file
 
-`POST /api/v1/products/from-file/{id}` returns `{product, notes}`, rather than the product alone. Read the new product's fields under `product`; `notes` describes what the file supplied. The source must be visible through the caller's library permissions. Review custom groups for the separate Orders, Products, Customers and Stock rights after upgrading.
+`POST /api/v1/products/from-file/{id}` returns `{product, notes}`. Read the new product's fields under `product`; `notes` describes what the file supplied. The source must be visible through the caller's library permissions. Orders, Products, Customers and Stock each have their own rights, so a custom group needs the ones for the sections it works in.
 
 ## :material-rocket-launch: Quick start
 
@@ -47,7 +47,7 @@ BamDude supports two authentication mechanisms. Both enforce the same permission
 
 === "API key (recommended for scripts)"
 
-    Generate keys in **Settings → System → API Keys**. They look like `bd_<random_token>` and never auto-expire — revoke them per-key when no longer needed.
+    Generate keys in **Settings → API Keys**. They look like `bd_<random_token>` and never auto-expire — revoke them per-key when no longer needed.
 
     Send via either header:
 
@@ -136,7 +136,7 @@ Once setup completes the gate disables itself in-process; you don't need to rest
 
 ## :material-lock-check: Permissions
 
-Every endpoint is gated by `RequirePermission(Permission.X)` where `X` follows the `resource:action` pattern. There are **80+ permissions** defined in `backend/app/core/permissions.py`. Common ones:
+Every endpoint is gated by `RequirePermission(Permission.X)` where `X` follows the `resource:action` pattern. There are **130+ permissions** defined in `backend/app/core/permissions.py`. Common ones:
 
 | Resource | Examples |
 |----------|----------|
@@ -158,6 +158,20 @@ Create custom groups for granular control. The interactive `/docs` browser shows
 
 ---
 
+### Deleting an account and its content
+
+`DELETE /api/v1/users/{user_id}?delete_items=true` requires an administrator with `users:delete`, and the normal filing/consequence rights for any affected order work. Success is **200 JSON**, not 204:
+
+```json
+{"deleted":true,"counts":{"archives":1,"library_files":0,"queue_items":0,"auto_queue_items":0},"affected_orders":[]}
+```
+
+`affected_orders` contains authorized `id`/`name` snapshots and removed `prints`/`jobs` counts. Replan removed pending work as needed; planned quantities are not automatically returned. The whole transaction refuses with **409** and `detail.error` equal to `user_content_delete_active`, `user_content_delete_too_large`, or `user_content_delete_changed`. Resolve retained/active work through ordinary queue or recovery controls; remove large content sets through their normal pages; retry a changed plan. The bound is 8 parents (including referenced library sources) and 1,000 affected rows, including account/session/key descendants. Filing or received-output refusals retain their own status and reason. A refusal changes no account/content rows and unlinks no files.
+
+With `delete_items=false` (the default), success remains **204 with no body** and content becomes ownerless. Self-deletion and removing the last administrator are refused in both modes. Physical stock/usage history and immutable completion facts are preserved.
+
+---
+
 ## :material-routes: Endpoint groups
 
 The 43 route modules under `backend/app/api/routes/` are registered under the `/api/v1` prefix. Major groups at a glance:
@@ -166,20 +180,21 @@ The 43 route modules under `backend/app/api/routes/` are registered under the `/
 |--------|--------------|-------------------|
 | `/auth/*` | Login, refresh, setup, OIDC | `login`, `refresh`, `logout`, `setup`, `2fa/verify`, `oidc/exchange`, `forgot-password` |
 | `/users/*`, `/groups/*`, `/api-keys/*`, `/mfa/*` | Users, groups, API keys, MFA enrollment | CRUD, group assignment, MFA reset, backup codes |
-| `/printers/*`, `/printer-queues/*`, `/cloud/*`, `/discovery/*` | Printer + AMS + Bambu Cloud | status, control, AMS RFID, snapshot, stream-token, network discovery |
-| `/archives/*` | Print history | list, get, reprint, delete, **`retry-download`**, **`cleanup/preview`**, **`cleanup/run`**, **`cleanup/status`** |
-| `/queue/*`, `/background-dispatch/*` | Queue management + dispatch | add, reorder, cancel, set-status, dispatch state |
-| `/library/*`, `/library-notes/*` | File manager | upload, list, delete, tags — also the inbox for virtual-printer uploads |
+| `/printers/*`, `/cloud/*`, `/discovery/*` | Printer + AMS + Bambu Cloud | status, control, AMS RFID, snapshot, stream-token, network discovery |
+| `/archives/*` | Print history | list (`?outcome=unchecked` for completed prints whose result nobody has checked), get, reprint, delete, **`outcome-checked`**, **`retry-download`**, **`cleanup/preview`**, **`cleanup/run`**, **`cleanup/status`** |
+| `/queue/*`, `/queues/*`, `/background-dispatch/*` | Queue management + dispatch | add, reorder, cancel, set-status, dispatch state; a printer queue's own state on `/queues/{id}` (pause, resume, `acknowledge-failure`) |
+| `/library/*` | File manager | upload, list, delete, tags, notes (`files/{id}/notes`, `notes/{id}`), photos (`files/{id}/photos`), a file's own link (`files/{id}/external-url`), folder rename, move and sharing (`PUT folders/{id}`), external folders and their scans (`folders/external`, `folders/{id}/scan`, `scan-jobs/{id}`) — also the inbox for virtual-printer uploads. Per-route rights: [File Manager → API endpoints](../features/file-manager.md#api-endpoints) |
+| `/model-sources/manyfold/*` | Manyfold model source | status, model list and search (`models`), a model with its files (`models/{model_id}`), its preview, the import of one file (`import`), and the connection (`connection`, `connection/test`). Per-route rights: [Manyfold library → Developer reference](../features/manyfold.md#developer-reference) |
 | `/projects/*` | Project grouping | CRUD, print plan, archives by project |
 | `/macros/*` | G-code + MQTT-action macros | CRUD, execute |
-| `/notifications/*`, `/notification-templates/*`, `/user-notifications/*`, `/telegram/*` | Outbound channels | provider CRUD, template overrides, test send, Telegram bot config |
+| `/notifications/*`, `/notification-templates/*`, `/user-notifications/*`, `/telegram/*` | Outbound channels | provider CRUD, template overrides, test send, Telegram bot config, [messages from external apps](../features/notifications.md#external-app-messages) (`POST /notifications/external-message`) |
 | `/spoolman/*`, `/inventory/*` | Spool tracking | sync, slot mapping, color/spool catalog |
 | `/smart-plugs/*` | Smart plug config | CRUD, energy snapshots, manual on/off |
 | `/system/*`, `/support/*`, `/updates/*`, `/firmware/*` | Health + diagnostics + updates | `health`, settings, backup, restore, debug bundle, firmware check |
 | `/local-backup/*`, `/git-backup/*` | Backup providers | run, restore, schedule |
 | `/maintenance/*`, `/kprofiles/*` | Service tracking + K-profiles | log, due, CRUD |
 | `/external-links/*`, `/ams-history/*` | Misc UX | dashboard links, AMS slot change history |
-| `/metrics`, `/webhook/*`, `/obico/*`, `/virtual-printers/*` | Integrations | Prometheus metrics, inbound webhooks, Obico AI, virtual printer (slicer target) |
+| `/metrics`, `/webhook/*`, `/obico/*`, `/octoeverywhere/*`, `/virtual-printers/*` | Integrations | Prometheus metrics, inbound webhooks, AI failure detection (Obico, OctoEverywhere), virtual printer (slicer target) |
 
 The full enumerated list is in `/docs` — this table just shows where to look.
 
@@ -218,17 +233,59 @@ The **media token** is minted by any signed-in user with `POST /auth/media-token
 
 | Endpoint | Permission |
 |----------|------------|
-| `GET /archives/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/plate-preview` · `/project-image/{path}` · `/qrcode` · `/timelapse` | `archives:read_all` / `archives:read_own` |
-| `GET /library/files/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/card-file/{path}` · `GET /makerworld/imports/{id}/cover` · `/cover-variant` | `library:read_all` / `library:read_own` |
+| `GET /archives/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/plate-preview` · `/project-image/{path}` · `/qrcode` · `/timelapse` · `/photos/{file}` | `archives:read_all` / `archives:read_own` |
+| `GET /library/files/{id}/thumbnail` · `/plate-thumbnail/{n}` · `/card-file/{path}` · `/image` · `/photos/{photo_id}/image` · `/photos/{photo_id}/thumbnail` · `GET /makerworld/imports/{id}/cover` · `/cover-variant` | `library:read_all` / `library:read_own` |
 | `GET /products/{id}/attachment-image/{file}` · `/cover-image` · `GET /projects/{id}/cover-image` | `products:read` for a product's pictures, `orders:read` for an order's cover |
 | `GET /printers/{id}/camera-cover` | `printers:read` — the current job's cover, served from the local archive (never triggers an FTP fetch) |
 | `GET /makerworld/thumbnail?url=...` | `makerworld:view` |
+| `GET /model-sources/manyfold/models/{model_id}/preview` | `manyfold:view` |
 
-Public, no token: `GET /archives/{id}/photos/{file}` (notifications link finished-print photos for services that fetch without credentials), `GET /external-links/{id}/icon` and `GET /auth/oidc/providers/{id}/icon` (the sign-in page). A Cam Wall, overlay or kiosk token opens no media endpoint.
+Public, no token: `GET /notifications/photos/{file}` (the copy of one photo that a notification links to, for services that fetch without credentials — the address is unguessable and stops working after 3 days), `GET /external-links/{id}/icon` and `GET /auth/oidc/providers/{id}/icon` (the sign-in page). A Cam Wall, overlay or kiosk token opens no media endpoint.
 
 The web UI keeps both tokens cached per session and refreshes them before expiry.
 
 ---
+
+## Download jobs
+
+A download of a printer's files, or of a print's videos, is a job: created once, prepared on the server's disk, polled, and then fetched. The older `GET /printers/{id}/files/download` and `POST /printers/{id}/files/download-zip` still answer with the file in one request; they are prepared the same way on disk, are subject to the same limits, and the ZIP one reports files it had to leave out in the `X-Download-Failed` header.
+
+| Endpoint | What it does |
+|----------|--------------|
+| `POST /printers/{id}/files/download-jobs` | Start a job. Body: `paths` (1–1000 absolute file paths), optional `storage`, `sizes` (path → bytes, as listed), `as_zip`, `filename`. Answers `202` with the job. Several files are always one ZIP. |
+| `GET /printers/{id}/files/download-jobs` | The caller's own jobs for this printer. |
+| `GET /printers/{id}/files/download-jobs/{job_id}` | The job: `phase`, counts, bytes received, `failures`, `error`. |
+| `DELETE /printers/{id}/files/download-jobs/{job_id}` | Cancel a job that is being prepared, or drop a finished one. A cancelled job reads `cancelling` until its transfer has really stopped, then `cancelled`. |
+| `GET /printers/{id}/files/download-jobs/{job_id}/artifact` | The finished file, for a client that sends headers (an API key). Add `?accept_partial=true` to take a partial result. |
+| `POST /printers/{id}/files/download-jobs/{job_id}/download-token` | Browser sessions only: a one-time URL the browser saves the file from. An API key is refused (`403`) and uses `/artifact`. |
+| `GET /archives/{id}/media-sources` | What can be downloaded for a print: `local`, `timelapse` and `camera`, each with its own `status`. Optional `offset_minutes` (the printer's clock ahead of UTC) and `margin_minutes`. |
+| `POST /archives/{id}/media-download-jobs` | Start a job over an archive: `assets` (ids from `local`) and/or `remote` (`printer_id`, `storage`, `path`, optional `size` — the archive's own printer only). The other job endpoints mirror the printer ones under `/archives/{id}/media-download-jobs/…`. |
+
+`phase` is one of `queued`, `preparing`, `cancelling`, `ready`, `failed`, `cancelled`, `expired`. A failed job carries an `error` code: `authority_lost`, `limit_exceeded`, `insufficient_storage`, `time_limit`, `nothing_downloaded`, `interrupted`, `cleanup_incomplete` or `internal`. A `ready` job with `partial: true` holds only the files that could be read; `failures` names the rest.
+
+A job belongs to the credential that created it — that browser session, or that API key: another user's job, a job of another session of the same account, another key's job and a job that does not exist are the same `404`. Printer jobs need `printers:files`; archive jobs need the right to read the archive, and `printers:files` only when they read the printer. Every endpoint of a job asks again for what the job was created with: once the caller no longer has it, the job's status, cancel, download token and file answer `403`, and the job leaves the list. When the server cannot check those rights at that moment, the job's endpoints and the list answer `503` with `Retry-After` — the job is still there; ask again. A job whose printer or archive has since been deleted — and its number taken by another — answers `404` (`401` on `/artifact`). `/artifact` takes its credential from the request headers only and refuses a request that also carries `?token=` (`400`). Refusals at creation carry a code in `detail.error`: `download_queue_full` and `download_user_limit` (`429`, with `Retry-After`), `insufficient_storage` (`507`), `limit_exceeded` and `too_many_files` (`413`), `downloads_unavailable` (`503`, during a restore).
+
+The finished file is always sent whole — `200` with `Accept-Ranges: none`; a `Range` header is ignored. Jobs live in memory: a restart forgets them, and a result that nobody fetched is removed after an hour.
+
+### Timelapse edits
+
+An edit of an archive's video runs in the background. Starting, reading and cancelling an edit need `archives:update_all`.
+
+| Endpoint | Description |
+|---|---|
+| `POST /archives/{id}/timelapse/process` | Start an edit. Query: `trim_start`, `trim_end` (seconds), `speed` (0.25–4), `save_mode` (`new` — the default, keeps the original — or `replace`), `audio_volume` (0–1), `mute`, and `audio_name` when music is sent. **The music is the request body itself** (`Content-Type: application/octet-stream`), 100 MB at most; there is no multipart form. Answers `202` with the job. |
+| `GET /archives/{id}/timelapse/edit-jobs` | The caller's own edits of this archive. |
+| `GET /archives/{id}/timelapse/edit-jobs/{job_id}` | One edit: `phase`, `progress` (0–1), `error`, `save_mode`, `result`. |
+| `DELETE /archives/{id}/timelapse/edit-jobs/{job_id}` | Ask the edit to stop. It reads `cancelled` only once its encoder has ended, and a cancel that is accepted saves nothing. Once the result is being saved the answer is `409 cancel_too_late`. |
+| `GET /archives/{id}/timelapse/variants` | The videos saved beside the original with `save_mode=new`. |
+| `DELETE /archives/{id}/timelapse/variants/{asset}` | Remove one of them (the right to delete the archive). |
+
+`phase` is one of `queued`, `encoding`, `publishing`, `cancelling`, `done`, `failed`, `cancelled`. `progress` is `1` only in `done`, that is, after the result was saved. A failed edit carries an `error` code: `source_changed` (the archive's video was replaced or removed meanwhile — nothing was saved), `target_gone`, `authority_lost`, `interrupted` (a restore or a restart), `encode_failed`, `encode_timeout`, `encode_stalled`, `output_invalid`, `process_unreaped`, `publish_failed`, `cleanup_failed`.
+
+Refusals at the start: `415 legacy_request` (a multipart or URL-encoded form — the request of before), `409 edit_in_progress` (this video is already being edited), `409 source_changed` (the video changed while the edit was being started), `429 edits_busy`, `400 edit_invalid` / `audio_invalid`, `413 audio_too_large`, `422 video_unreadable`, `503 restoring` / `ffmpeg_missing`. An edit belongs to the credential that created it; another caller's edit and one that does not exist are the same `404`. Edits live in memory: a restart forgets them and removes what they left on disk.
+
+!!! warning "Changed request"
+    `POST /archives/{id}/timelapse/process` used to take a multipart form and answer when ffmpeg had finished. It now takes the query parameters above, answers `202` at once, and its result is read from the job. A form is refused with `415 legacy_request` — it is never read as the new request.
 
 ## :material-bell-ring: Webhooks and realtime events
 
@@ -250,13 +307,15 @@ The `/webhook/*` group is the other direction: endpoints **your** automation cal
 
 | Endpoint | Scope needed | What it does |
 |---|---|---|
-| `GET /api/v1/webhook/queue` | `can_read_status` | Queue status for every printer, or one via `?printer_id=` |
-| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Connection, state, current print, progress, remaining time |
+| `GET /api/v1/webhook/queue` | `can_read_status` | Queue status for every printer that is not archived, or one via `?printer_id=` |
+| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Serial number, connection, state, current print, progress, remaining time (`remaining_time` in minutes, `remaining_seconds`), layer and total layers, the printer's job id (`subtask_id`, `null` for a print started on the printer), live HMS faults (`hms_errors`, as in `GET /printers/{id}/status`) |
 | `POST /api/v1/webhook/printer/{id}/start` | `can_control_printer` | Start the **next queued** print on that printer |
-| `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Stop the running print |
+| `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Stop a running **or paused** print |
 | `POST /api/v1/webhook/printer/{id}/cancel` | `can_control_printer` | Cancel a running **or paused** print |
 
-A key scoped to specific printers (`printer_ids`) is refused with **403** on any other printer. A printer that is not connected answers **503**, not an error — retry when it comes back. `start` answers **404** when the queue is empty.
+A key scoped to specific printers (`printer_ids`) is refused with **403** on any other printer. A printer that is not connected answers **503**, not an error — retry when it comes back. `start` answers **404** when the queue holds no job that is due (a job scheduled for later is not the next one), and **409** when the printer is busy, its queue is paused, the plate has not been confirmed as cleared, or the job was refused — the answer then says why. Only **200** means the print was started. `stop` and `cancel` answer **409** when no print is running or paused.
+
+A print ended through `stop` or `cancel` is recorded as stopped by a person, the same as a stop from the printer card: it ends as cancelled, not failed. No *print failed* notification goes out, the printer's queue is paused rather than put in error, and the job's owner gets the *stopped* e-mail.
 
 ```bash
 curl -H "X-API-Key: $KEY" https://<host>/api/v1/webhook/printer/3/status
@@ -264,7 +323,7 @@ curl -X POST -H "X-API-Key: $KEY" https://<host>/api/v1/webhook/printer/3/start
 ```
 
 !!! note "There is no add-to-queue endpoint here"
-    Queueing goes through `POST /api/v1/queue/` with an `archive_id`, a `library_file_id`, or a readable existing queue row as `source_queue_item_id` when copying a saved job. The webhook group used to carry its own version; it built the queue row by hand and so skipped the paused-queue check, the printer-model compatibility gate and the queue counters. One way in is the point.
+    Queueing goes through `POST /api/v1/queue/` with an `archive_id`, a `library_file_id`, or a readable existing queue row as `source_queue_item_id` when copying a saved job. The webhook group has no version of its own: a queue row built by hand would skip the paused-queue check, the printer-model compatibility gate and the queue counters. One way in is the point.
 
 
 ---
@@ -299,6 +358,24 @@ curl -X POST \
 curl -H "X-API-Key: bd_..." \
   "https://bamdude.example.com/api/v1/printers/2/status"
 ```
+
+### Read the same thing for several printers at once
+
+A page that shows many printers asks once instead of once per printer. Each route takes repeated `ids` (up to 100) and answers an object keyed by printer id, whose values are what the single-printer route answers. A printer outside the key's printer list is left out.
+
+```bash
+curl -H "X-API-Key: bd_..." \
+  "https://bamdude.example.com/api/v1/printers/status/batch?ids=1&ids=2&ids=3"
+```
+
+| Route | Per printer |
+|---|---|
+| `GET /printers/status/batch` | Live status |
+| `GET /printers/ams-labels/batch` | AMS labels by AMS id |
+| `GET /archives/last-by-printer` | The newest archive (`id`, `print_name`, `filename`, `status`, `completed_at`); a printer without one is left out |
+| `GET /smart-plugs/by-printer/batch` | `main` — the plug the card shows as the printer's power — and `scripts` |
+| `GET /ha-sensors/readings/batch` | Card-visible Home Assistant sensor readings |
+| `GET /firmware/updates/batch` | The automatic firmware check |
 
 ### Skip specific objects mid-print
 
@@ -362,6 +439,7 @@ The refresh response returns a new access token and rotates the refresh cookie i
 
 - The API version prefix is `/api/v1`. Breaking changes will ship under `/api/v2` rather than mutating v1.
 - Additive changes (new endpoints, new optional fields) land in patch / minor releases without notice. Pin the BamDude container version if you depend on response shape stability.
+- In a `PATCH` / `PUT` body, a field left out is unchanged. `null` clears a field that may be empty; for a field that cannot be empty, `null` is treated as left out.
 - Deprecations are announced in the [changelog](https://github.com/kainpl/bamdude/blob/main/CHANGELOG.md) at least one minor release before removal.
 
 > Originally based on [Bambuddy](https://github.com/maziggy/bambuddy).

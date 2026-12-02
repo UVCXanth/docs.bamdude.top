@@ -130,7 +130,9 @@ plugins:
             File Manager: Файловий менеджер
             "Library & Archive Trash": "Корзини бібліотеки і архіву"
             "Library & Slicing": "Бібліотека і слайсинг"
+            "Assemble Project": "Зібрати проєкт"
             "MakerWorld import": "Імпорт з MakerWorld"
+            "Manyfold library": "Бібліотека Manyfold"
             "Slicer API": "Slicer API"
             "Filament Families": "Сім'ї філаментів"
             "Cloud Profiles": "Cloud-профілі"
@@ -144,6 +146,7 @@ plugins:
             "G-code Injection": "Інжекція G-code"
             Notifications: Сповіщення
             "Obico AI Failure Detection": "AI-детекція фейлів Obico"
+            "OctoEverywhere AI Failure Detection": "Виявлення збоїв OctoEverywhere"
             "Library, Inventory & Orders": "Бібліотека, інвентар і замовлення"
             "Spool Inventory": "Інвентар котушок"
             "Orders, Products & Stock": "Замовлення, вироби та залишок"
@@ -161,6 +164,7 @@ plugins:
             Integrations: Інтеграції
             Spoolman: Spoolman
             MQTT: MQTT
+            WLED: WLED
             Prometheus: Prometheus
             Settings: Налаштування
             Authentication: Автентифікація
@@ -256,6 +260,8 @@ hooks:
   - hooks/sitemap_lastmod.py
   # Open Graph / Twitter / JSON-LD per page, printed by overrides/main.html.
   - hooks/seo_head.py
+  # llms.txt + llms-full.txt for AI tools, from the English nav; see the hook.
+  - hooks/llms_txt.py
 
 extra_css:
   - stylesheets/extra.css
@@ -300,7 +306,9 @@ nav:
       - File Manager: features/file-manager.md
       - Library & Archive Trash: features/library-trash.md
     - Library & Slicing:
+      - Assemble Project: features/assemble-project.md
       - MakerWorld import: features/makerworld.md
+      - Manyfold library: features/manyfold.md
       - Slicer API: features/slicer-api.md
       - Filament Families: features/filament-families.md
       - Cloud Profiles: features/cloud-profiles.md
@@ -315,6 +323,7 @@ nav:
       - G-code Injection: features/gcode-injection.md
       - Notifications: features/notifications.md
       - Obico AI Failure Detection: features/obico.md
+      - OctoEverywhere AI Failure Detection: features/octoeverywhere.md
     - Library, Inventory & Orders:
       - Spool Inventory: features/inventory.md
       - Spool Labels: features/labels.md
@@ -333,6 +342,7 @@ nav:
     - Integrations:
       - Spoolman: features/spoolman.md
       - MQTT: features/mqtt.md
+      - WLED: features/wled.md
       - Prometheus: features/prometheus.md
     - Settings:
       - Authentication: features/authentication.md

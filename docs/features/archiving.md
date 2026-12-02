@@ -9,6 +9,9 @@ BamDude archives every print automatically — the 3MF file, an extracted thumbn
 
 ---
 
+
+After the printer confirms the start, **Edit archive** shows the requested and loaded colour for each filament channel with a confirmed difference. The comparison uses the captured plate and the physical spool in the final printer snapshot. If the evidence changes during preparation, BamDude defers the start.
+
 ## :material-archive: How Archiving Works
 
 When a print starts, BamDude creates a `print_archives` row that mirrors the run from start to finish, then pulls the 3MF off the printer's SD card via FTP and attaches it to that row:
@@ -24,7 +27,7 @@ graph LR
 
 **The row comes first, and the file catches up.** Fetching the 3MF back off a printer is not quick: measured on a P1S, 22 MB took 8m40s while the printer was printing, because the file is read from the same SD card the print is reading from. (The identical fetch on an idle printer took 96 seconds.) Creating the row afterwards meant the print did not exist anywhere in BamDude until the download finished — no entry in Archives, no start notification, and the queue still showing the printer free. Worse, the smart-plug meter reading that a print's energy is measured against was taken at the end of that download, so everything the printer drew during it went uncounted, bed heating included.
 
-If the FTP fetch fails, the row simply keeps `file_path = ""` — see [3MF download recovery](#3mf-download-recovery) below. The dispatcher creates exactly one archive per physical print and wires `PrintQueueItem.archive_id` to it inside the same transaction (post-b1: there's no longer a race between scheduler and dispatcher creating duplicate rows). Prints BamDude dispatched itself already have their row before the file is uploaded, so the flow above describes prints started elsewhere — the printer's screen, a slicer's **Send to Printer**, Bambu Cloud.
+If the FTP fetch fails, the row simply keeps `file_path = ""` — see [3MF download recovery](#3mf-download-recovery) below. The dispatcher creates exactly one archive per physical print and wires `PrintQueueItem.archive_id` to it inside the same transaction (so the scheduler and the dispatcher never race to create duplicate rows). Prints BamDude dispatched itself already have their row before the file is uploaded, so the flow above describes prints started elsewhere — the printer's screen, a slicer's **Send to Printer**, Bambu Cloud.
 
 !!! warning "The 3MF has to be somewhere BamDude can reach"
     BamDude fetches it from the printer's SD card over FTP, so on most printers the card must be inserted. Without one, only the metadata reported over MQTT can be recorded; thumbnails and 3D preview are unavailable.
@@ -32,7 +35,7 @@ If the FTP fetch fails, the row simply keeps `file_path = ""` — see [3MF downl
     On **X2D, P2S and the H2 family** the file is also fetched from the printer's built-in storage when the card has nothing — including for prints started on the printer's own screen, which would otherwise leave an archive with nothing attached.
 
 !!! note "X2D / P2S firmware TLS quirk (handled automatically)"
-    Some firmware trips over modern Python's default TLS 1.3 on the FTPS channel — X2D fails the implicit-FTPS handshake outright, P2S hits a session-reuse bug — which left their archive cards empty (no filament / layers / MakerWorld link / thumbnail). BamDude now caps the FTPS session to TLS 1.2 for these models so the 3MF download at print start connects and the archive populates. No configuration needed.
+    Some firmware trips over modern Python's default TLS 1.3 on the FTPS channel — X2D fails the implicit-FTPS handshake outright, P2S hits a session-reuse bug — which left their archive cards empty (no filament / layers / MakerWorld link / thumbnail). BamDude caps the FTPS session to TLS 1.2 for these models so the 3MF download at print start connects and the archive populates. No configuration needed.
 
 ---
 
@@ -67,17 +70,19 @@ Each archive row carries the file, the parsed metadata, the run state, and full 
 
     | Field | Description |
     |-------|-------------|
-    | `status` | `printing`, `completed`, `failed`, `cancelled`, `stopped`, or `archived`. See [status badges](#archive-status-badges). |
+    | `status` | `printing`, `completed`, `failed`, `aborted`, `cancelled`, `stopped`, or the legacy `archived`. See [status badges](#archive-status-badges) and [changing a status by hand](#changing-a-prints-status-by-hand). |
+    | `outcome_checked_at` | When somebody checked what the print produced — see [Checking a print's result](#checking-a-prints-result). Empty on a completed print nobody has looked at yet. |
     | `started_at`, `completed_at` | Wall-clock bounds of the run (NULL until they happen). |
-    | `failure_reason` | Short cause code (e.g. `firmware_error`). |
+    | `failure_reason` | Short cause key (e.g. `layerShift`, `filamentRunout`, `userCancelled`). Empty when the printer gave no recognisable cause. |
     | `error_message` | Verbose diagnostic from the dispatcher / scheduler — shown on hover over the badge. |
-    | `energy_start_kwh`, `energy_kwh`, `energy_cost` | Per-print energy from the printer's smart plug. `energy_start_kwh` is captured at print start so the delta survives backend restarts mid-print. |
+    | `energy_start_kwh`, `energy_kwh`, `energy_cost` | Per-print energy from the printer's smart plug. `energy_start_kwh` is captured at print start so the delta survives backend restarts mid-print. `energy_cost` is the energy at the [electricity price of its own time](energy.md#cost-calculation). |
+    | `wear_cost`, `wear_rate` | [Printer wear](stats.md#printer-wear) charged to the print — its measured duration at the printer's hourly rate — and the rate that was applied. Both empty when the printer had no rate or the duration was not measured. |
 
 === "Provenance"
 
     | Field | Description |
     |-------|-------------|
-    | `printer_id` | Which printer produced it. |
+    | `printer_id` | Which printer produced it. A fixed fact of the print: it cannot be changed in the editor or through the API. |
     | `library_file_id` | The `library_files` row this archive was dispatched from. NULL for external prints (printer-screen, cloud, manual SD-card start). |
     | `project_id` | Optional project the archive was assigned to. |
     | `created_by_id` | User who triggered the print. |
@@ -90,7 +95,7 @@ Each archive row carries the file, the parsed metadata, the run state, and full 
     | Field | Description |
     |-------|-------------|
     | `content_hash` | SHA256 of the bytes actually stored in the archive directory. |
-    | `source_content_hash` | SHA256 of the chain-root (unpatched) source. **Always populated** since 0.4.2: when no chain ancestor exists, this archive becomes the chain root and the column is seeded with its own `content_hash`. Patched variants of a library file inherit this from the library row's hash. Migration **m039** backfills legacy NULLs to the same invariant. |
+    | `source_content_hash` | SHA256 of the chain-root (unpatched) source. **Always populated**: when no chain ancestor exists, this archive becomes the chain root and the column is seeded with its own `content_hash`. Patched variants of a library file inherit this from the library row's hash. Migration **m039** backfills legacy NULLs to the same invariant. |
     | `applied_patches` | JSON list of the patches the dispatch pipeline applied before upload — plain identifiers and descriptor objects side by side, e.g. `["mesh_mode_fast_check_off", {"name": "gcode_injection", "plate_id": 2}]`. The API returns it exactly as recorded. Informational only — never used to infer disk-file state. |
 
 === "Skip-objects metadata"
@@ -100,8 +105,8 @@ Each archive row carries the file, the parsed metadata, the run state, and full 
     | Key | Description |
     |-----|-------------|
     | `printable_objects` | `{ id: name }` dict from the 3MF — populated for both the modal and `M623` skip-objects calls. |
-    | `gcode_label_objects` | Whether the slicer wrote per-object identifiers into the gcode. Bambu Studio doesn't emit this field, so missing → `True` (BS default). OrcaSlicer writes it explicitly. *Added in 0.4.1.* |
-    | `exclude_object` | Whether the slicer enabled object exclusion in the print profile. *Added in 0.4.1.* |
+    | `gcode_label_objects` | Whether the slicer wrote per-object identifiers into the gcode. Bambu Studio doesn't emit this field, so missing → `True` (BS default). OrcaSlicer writes it explicitly. |
+    | `exclude_object` | Whether the slicer enabled object exclusion in the print profile. |
 
     The skip-objects button in the printer view requires **both** `gcode_label_objects` and `exclude_object` to be true — otherwise sending `M623` would fail at the firmware (the gcode lacks the per-object markers).
 
@@ -118,22 +123,61 @@ The Archives page renders a small status pill on each card. The common case (a f
 |-------|--------|---------|
 | :material-loading: blue (pulsing) | `printing` | The print is running on the printer right now. Click → jumps to the printer page. |
 | (none) | `completed` | The print finished successfully. No badge — keeps the grid clean. |
-| :material-alert-circle: red | `failed` | The print started but ended in firmware-error state. Hover the badge to see the full `error_message` from the dispatcher. |
-| :material-cancel: red | `cancelled` / `stopped` | The print was aborted — manual cancel from the printer, queue cancellation, or `IDLE` after `RUNNING` (treated as a user abort). Same red styling as `failed`. |
-| :material-archive-outline: grey | `archived` | The 3MF was registered (typically via dispatch dedup) but the print never actually ran. No `completed_at` / `failed_at`. Rare — usually only seen when an upload was deduped against an existing file. |
+| :material-alert-circle: red | `failed` | The printer reported the print as failed, or the job never started. A print cancelled on the printer's own screen also ends as `failed`, with the reason `userCancelled`. Hover the badge to see the failure reason and the `error_message`. |
+| :material-cancel: red | `cancelled` | A person stopped the print from BamDude — the printer card, the queue, the Telegram bot, a webhook or the HMS dialog — or a job was cancelled before it started. The reason is `userCancelled`. Same red styling as `failed`. |
+| :material-cancel: red | `aborted` | The printer ended the print without reporting it finished or failed. Counted with `failed` in statistics. |
+| :material-cancel: red | `stopped` | A status from older versions. BamDude no longer writes it; prints that carry it keep showing it and count with `cancelled`. |
+| :material-archive-outline: grey | `archived` | A status from older versions for a file that was registered but never printed. BamDude no longer writes it; rows that carry it keep the grey badge. |
+
+### Changing a print's status by hand { #changing-a-prints-status-by-hand }
+
+The edit dialog's **Status** field offers the finished statuses under their own names — **Completed**, **Failed**, **Aborted** and **Cancelled** — and opens on the print's real one (a print stored as **Stopped** shows as that). Statistics count **Failed** and **Aborted** as failures and keep **Cancelled** and **Stopped** in their own [Cancelled bucket](stats.md#cancelled-prints-have-their-own-bucket), so pick the one that says what happened.
+
+- **Printing is never set by hand.** It belongs to the print that is running: the field does not offer it, and the API refuses it.
+- **A running print's status is locked.** The field is shown disabled with the note *This print is still running — its status follows the printer and cannot be changed here.* The printer's own report closes the print.
+- **Changing to Completed clears the failure reason** and the error details — a completed print does not keep "cancelled by user".
+- **Free stock follows the change.** For a print filed under no order, leaving **Completed** takes the print's parts back off the product's shelf, and entering it counts the good ones in — see [Prints without an order](projects.md#prints-without-an-order). When those parts were already used, the status still changes and the editor says the stock needs correcting by hand on the product page.
 
 ---
 
-## :material-filter-variant: Printed / Not Printed filters
+## :material-check-circle-outline: Checking a print's result { #checking-a-prints-result }
 
-The Archives page header carries two single-click chips — **Printed** and **Not Printed** — that quickly slice the list by whether a file has any successful print history yet:
+A completed print carries a **Not checked** mark on its archive card and on its list row until somebody has looked at what came off the plate. The mark goes away when any of these happens:
 
-| Chip | Shows | Useful for |
-|---|---|---|
-| **Printed** | Archives whose `library_file_id` is referenced by at least one `completed` archive (i.e. you've actually run this file successfully at least once). | Reprint candidates — you've already validated the slice. |
-| **Not Printed** | The opposite — files with no `completed` archive yet. | The "what's still pending" pile from a multi-day batch, or library imports you haven't gotten around to printing. |
+- **Defects are recorded for the print** — by any of the [ways to record them](../scenarios/recording-defects.md), and a count of zero is an answer too.
+- **No defects** is pressed — in the print's menu, in its edit dialog, or for several prints at once in selection mode.
+- **The plate was swapped automatically** — on a printer in [swap mode](swap-mode.md), when the table-change macro answers successfully or the file's own swap sequence clears the plate. Nobody takes such a print off the plate, so it is counted as checked with no defects, at that moment. A swap that failed or was [held](swap-mode.md#a-held-table-swap), a swap settled by hand, and a print started from the printer's screen or a slicer keep the mark: somebody has to go to the printer anyway, and grades the print there. Defects can still be recorded later, from the archive or the Telegram buttons.
 
-The chips are mutually exclusive (toggle one off to enable the other) and stack with the freeform search box + status filters above them. Not Printed pairs naturally with the [Library Trash auto-purge](library-trash.md) **Include never-printed** toggle — flip Not Printed on first to see what you're about to purge.
+The **Unchecked** filter in the Archives header lists only the prints that still wait.
+
+This is not a pass/fail verdict. Whether the parts are good is the defect count, and marking a print changes neither that count nor any statistic — it only says somebody looked. Only a completed print can be unchecked: a failed, cancelled or running print never is, and neither is a calibration print. Prints that had already finished when BamDude began keeping the mark count as checked.
+
+Marking a print needs the right to edit it (`archives:update_own` for your own prints, `archives:update_all` for any). An optional reminder about prints that stay unchecked is described under [Notifications → Result not checked](notifications.md#result-not-checked), and the Telegram bot [answers it with buttons and reactions](telegram-bot.md#actionable-notifications).
+
+| API | |
+|---|---|
+| `POST /api/v1/archives/{id}/outcome-checked` | Mark a completed print as checked, no defects. `409` for a print that is not completed; marking twice is not an error. |
+| `GET /api/v1/archives/?outcome=unchecked` | Only the prints whose result nobody has checked. |
+| `outcome_checked_at`, `outcome_unchecked` | In every archive answer: when the result was checked, and whether this print still waits. |
+
+---
+
+## :material-filter-variant: Collections { #collections }
+
+The first dropdown in the Archives filter bar picks one collection — a ready-made slice of the list:
+
+| Collection | Shows |
+|---|---|
+| **All** | Every archive. |
+| **Last 24 Hours** | Archives created in the last 24 hours. |
+| **This Week** | Archives created in the last 7 days. |
+| **This Month** | Archives created since the first day of the current month. |
+| **Favorites** | Archives marked with the star. |
+| **Printed** | Prints that have ended, whatever the outcome — everything except the ones still running. |
+| **Failed Prints** | Prints that did not finish: failed, aborted, cancelled and stopped. |
+| **Duplicates** | Archives whose source file was printed more than once. |
+
+One collection is active at a time, and it combines with the search box and the other filters.
 
 ---
 
@@ -147,20 +191,20 @@ The reason: the dispatch pipeline can patch a 3MF before upload — for example,
 
 - When BamDude dispatches a patched print, it stores the SHA256 of the **unpatched** source in `source_content_hash` and the SHA256 of the bytes that landed on the SD in `content_hash`.
 - The on-disk file at `file_path` is **always** the unpatched original. Patched bytes live only in `/tmp/bamdude_patch_*` for the FTP-upload window and are cleaned up by the dispatcher; `archive/` never holds a patched variant. This is what lets reprint re-run the patcher per-job and toggle `mesh_mode_fast_check` / gcode injection in either direction — the patcher's `M970` regex only matches uncommented lines and couldn't undo a previously-baked patch if the on-disk source were post-patch.
-- Dedup queries use `effective_hash = COALESCE(source_content_hash, content_hash)`. Since 0.4.2 every new archive populates `source_content_hash` (chain root or self-seed), so `effective_hash` reads `source_content_hash` directly for new rows; `COALESCE` stays as defence-in-depth.
+- Dedup queries use `effective_hash = COALESCE(source_content_hash, content_hash)`. Every new archive populates `source_content_hash` (chain root or self-seed), so `effective_hash` reads `source_content_hash` directly; `COALESCE` stays as defence-in-depth.
 - Reprinting from an existing archive copies the unpatched file into a fresh archive directory — new `content_hash` if the new run patches differently, but the same `source_content_hash`, so reprint history stays linked to the original design.
-- External prints (started on the printer screen / cloud / manual SD start) get a one-SELECT lookup at archive creation: if any prior archive on **any** printer matches by `content_hash` or `source_content_hash`, the chain is inherited (cross-printer in 0.4.2 — was per-printer before).
+- External prints (started on the printer screen / cloud / manual SD start) get a one-SELECT lookup at archive creation: if any prior archive on **any** printer matches by `content_hash` or `source_content_hash`, the chain is inherited.
 
 The Archives page exposes a "duplicates" filter that groups rows by this effective hash. The "Original print" badge, the `original_archive_id` link, the detail-endpoint duplicates list, and library-file print counts all bind on `source_content_hash` with `content_hash` only as a defence fallback for legacy NULL rows. Consequence: a printer-A unpatched run + a printer-B mesh-mode-disabled run of the same library file are grouped together in the badge **and** share one on-disk file (see below).
 
-### Cross-printer file-on-disk dedup *(0.4.2)*
+### Cross-printer file-on-disk dedup
 
 When BamDude archives a print whose `effective_hash` matches an existing archive on **any** printer, the new archive row reuses the existing on-disk path instead of writing another copy. Match is on the chain-root hash (`COALESCE(source_content_hash, content_hash)`) — every row sharing an unpatched origin shares one on-disk file regardless of which patches each individual dispatch applied. Net effect: printing the same library file on N printers with M different patch combinations still stores **one** copy on disk + N×M archive rows. `delete_archive` ref-counts shared `file_path`s and only removes bytes when the last referencing row is hard-deleted. The same dedup runs in `attach_3mf_to_archive` (background download-retry path), so a fallback archive whose 3MF lands later joins the existing chain instead of writing the printer-fetched (patched) bytes when an unpatched copy already exists.
 
 If you upgrade from a pre-0.4.2 install where `archive/` may still contain leftover patched copies from the prior semantics, run `python scripts/prune_orphan_archive_files.py` (default dry-run, `--apply` to delete) to reconcile the directory against the current DB references.
 
 !!! info "Migrations m009 + m039"
-    `source_content_hash` and `applied_patches` were added in m009. Migration **m039** (0.4.2) backfills `source_content_hash = content_hash` for legacy NULL rows so the always-populated invariant holds across upgrade.
+    `source_content_hash` and `applied_patches` were added in m009. Migration **m039** backfills `source_content_hash = content_hash` for legacy NULL rows so the always-populated invariant holds across upgrade.
 
 ---
 
@@ -199,7 +243,7 @@ In the file manager, sort by **most printed** or **least recently printed** to f
 Every archive row starts with `file_path = ""` and gets its 3MF attached once BamDude has fetched it from the printer. That fetch can fail — the printer is slow, the network glitches, the file has already been moved on the SD card, the path doesn't match. When it does, the row keeps its empty `file_path` and gains `extra_data["no_3mf_available"] = True` together with `extra_data["no_3mf_reason"]` — why the fetch failed (see the banner below) — and is filled in retroactively.
 
 !!! tip "There is no size limit on the 3MF — `ftp_timeout` bounds a stall, not a slow transfer"
-    A print's 3MF comes back over the same SD card the print is reading from, so the transfer rate depends on what the printer is doing: 231 KB/s on an idle P1S, 43 KB/s on a printing one. `ftp_timeout` used to be applied to the whole download as well as to the socket, which quietly turned it into a **limit on file size** — at 30 seconds, anything past a few megabytes was abandoned mid-transfer and archived as "3MF unavailable". It now applies per socket operation: a connection that has gone quiet is dropped after the configured seconds, and one that keeps delivering is left to finish. Uploads to the printer are separately capped at 10 minutes, which `ftp_timeout` does not affect.
+    A print's 3MF comes back over the same SD card the print is reading from, so the transfer rate depends on what the printer is doing: 231 KB/s on an idle P1S, 43 KB/s on a printing one. `ftp_timeout` applies per socket operation, not to the whole download, so it is not a **limit on file size**: a connection that has gone quiet is dropped after the configured seconds, and one that keeps delivering is left to finish. Uploads to the printer are separately capped at 10 minutes, which `ftp_timeout` does not affect.
 
 !!! note "Empty `file_path` and `no_3mf_available` are not the same thing"
     The empty path is what the recovery triggers select on, and it is the normal state of a print that started ninety seconds ago. The flag means something narrower: **an attempt was made and it failed**. Only the flag raises the Archives banner below, which is why it is never set optimistically while a download is still running.
@@ -214,6 +258,8 @@ There are four recovery triggers — no periodic polling, so short prints aren't
 A recovered file must be the plate that was printed: a candidate whose sliced plates do not include the archive's own plate is discarded, never attached. It matters after the print-start download refused a file for holding another plate than the one running — the retries come back with the same stale name that fetched it. When that happens the row keeps the project's name (renamed to the running plate when the name carries a plate number), not `plate_1` from the G-code path.
 
 Concurrent triggers don't race: a per-archive `asyncio.Lock` returns `"in_progress"` immediately if another retry is already running. Five distinct return statuses (`recovered`, `already_has_file`, `in_progress`, `failed`, `error`) map to clean toasts in the UI. The print-start download takes the same lock even though it doesn't come from this service — a printer reconnect part-way through it would otherwise open a second FTP session for a file already on its way, and attach a second copy on top of the first. So does the download for a print BamDude adopts at start-up (below).
+
+One attempt fetches a file at most once. When a download starts and then fails, BamDude stops trying the other candidate names over that connection, which has just failed. The rest of the attempt — a search of the printer's directory listing over a fresh connection, then built-in storage — can still go ahead, but never fetches that same file again; the next trigger asks again. From the listing only a file with the print's own name is taken (`X.3mf` or `X.gcode.3mf`, whatever the letter case and spaces or underscores): a file whose name merely contains the print's name belongs to another print and is never attached. From built-in storage the file is checked as it arrives — every frame, and the whole file against the printer's own checksum when the printer sends one — and is written straight to disk rather than held in memory.
 
 While the row has no file yet:
 
@@ -238,7 +284,7 @@ When the file lands, `ArchiveService.attach_3mf_to_archive()` fills the existing
 
 ### A print that started while BamDude was off
 
-Until 0.5.6, a print begun from the printer's screen or the slicer while BamDude was down left no trace at all — no archive, no queue row — because the only place an external print's archive is created is the print-start event, and on a fresh start BamDude deliberately does not treat the first "running" it sees as a start (doing so would re-archive a print already under way). Now the print that is running when BamDude comes up is **adopted**: it gets the same row an external print gets at start, the queue row is claimed, the 3MF and thumbnails are fetched through the recovery path above, and the archive card appears like any other.
+A print begun from the printer's screen or the slicer while BamDude was down has no print-start event for BamDude to archive it from. Instead, the print that is running when BamDude comes up is **adopted**: it gets the same row an external print gets at start, the queue row is claimed, the 3MF and thumbnails are fetched through the recovery path above, and the archive card appears like any other.
 
 Two figures on such a row are honest rather than exact, and are marked so:
 
@@ -249,7 +295,7 @@ There is no late "print started" notification, and only the print in progress at
 
 ---
 
-## :material-broom: 3MF Auto-Cleanup *(0.4.1, drift-mode in 0.4.2)*
+## :material-broom: 3MF Auto-Cleanup {#3mf-auto-cleanup-041-drift-mode-in-042}
 
 The archive directory is the largest single chunk of disk BamDude owns — every print copies its 3MF in. The auto-cleanup feature lets you set a retention window: 3MF files belonging to designs that haven't been printed for N days are deleted, but the archive rows themselves stay so the history (thumbnails, costs, notes, energy data, project links) is preserved.
 
@@ -262,7 +308,7 @@ The archive directory is the largest single chunk of disk BamDude owns — every
 - **Live preview** — shows what would be cleaned right now: `X archives in Y groups, Z MB`.
 - **Last / Next run cards** — extracted into a shared `<LastNextRunCards>` component reused by the library auto-purge. Shows "cleared 5 archive(s), 240 MB freed, 4 hours ago" + "in ~20 hours" so admins can see the schedule without grepping logs. After a server restart the in-memory `archives_cleared` count is lost; the card shows "count was lost on restart — see logs" instead of a misleading zero (the persistent `archive_3mf_cleanup_last_run` timestamp survives, only the count goes).
 
-### Manual run — Archives page header *(0.4.2)*
+### Manual run — Archives page header
 
 The Archives page header has a **Cleanup 3MFs** button that opens the same cleanup with a per-run override:
 
@@ -281,9 +327,9 @@ Eligibility is evaluated **per design**, not per archive row. A "design" is a gr
     - An active queue item (pending / printing / paused) references any archive in the group.
     - The originating `library_files` row still exists with a matching hash. The library is your deliberate source of truth — no need to wipe an archive copy when it's still on the source path. The skip-set is built from the always-populated `source_content_hash` (the canonical chain root), so a patched archive variant correctly maps back to the library row that produced it.
 
-### Plan-phase optimisation *(0.4.2)*
+### Plan-phase optimisation
 
-The plan phase first does a SQL-side `GROUP BY effective_hash HAVING MAX(activity_ts) < cutoff` and only loads full rows for buckets that actually fell out of retention. Healthy installs (most groups still hot) skip the heavy row load entirely — significant win on installs with 10k+ archives where the previous "load every row, group in Python" path was a noticeable hot spot during the daily sweep.
+The plan phase first does a SQL-side `GROUP BY effective_hash HAVING MAX(activity_ts) < cutoff` and only loads full rows for buckets that actually fell out of retention. Healthy installs (most groups still hot) skip the heavy row load entirely — which matters on installs with 10k+ archives.
 
 ### What happens during cleanup
 
@@ -297,7 +343,7 @@ For each eligible design group:
 
 Re-printing a cleaned archive shows "3MF unavailable" in the same way as a fallback archive that never had a file. Re-upload from your library or slicer to print it again.
 
-### Schedule *(drift-mode since 0.4.2)*
+### Schedule
 
 | Aspect | Behaviour |
 |--------|-----------|
@@ -306,7 +352,7 @@ Re-printing a cleaned archive shows "3MF unavailable" in the same way as a fallb
 | First-fire delay | The loop sleeps `TICK_INTERVAL_SECONDS` (15 min) **before** evaluating, so the first auto-run lands ~15 min after enabling the toggle (or ~15 min after server boot if the toggle was already on). Click "Run now" in Settings or in the Archives page modal to fire instantly — the manual run stamps the same timestamp and starts the 24h drift cycle. |
 | Manual-run effect | A successful manual run stamps the same timestamp, so it postpones the next auto-tick by 24 h instead of stacking. |
 | Toggle effect | Consulted every tick — flipping it on/off takes effect without a restart. Toggle gates the auto-tick only; manual runs always work. |
-| Timezone | Independent of server-local time (the previous "midnight cron" anchored to the OS clock). |
+| Timezone | Independent of server-local time — the cycle counts 24 h from the last run, not from midnight. |
 
 The library auto-purge follows the same pattern (15 min tick, 24 h drift, manual runs reset). See [Library Trash](library-trash.md) for its analog of the Last/Next run cards.
 
@@ -318,8 +364,8 @@ The library auto-purge follows the same pattern (15 min tick, 24 h drift, manual
 
 The optional `?days=N` query param (1–3650, clamped) lets the manual dialog override the saved retention threshold without persisting it.
 
-!!! note "What changed in 0.4.2"
-    The upstream-ported per-row archive auto-purge (which moved old archive rows to trash on a separate 365-day timer) was **removed** in 0.4.2 — see [the trash docs](library-trash.md) for the rationale. The 3MF cleanup described above is the only auto-mechanism that touches archive storage now; manual delete → trash → restore → empty-trash is unchanged for "I want this row gone" workflows.
+!!! note "Archive rows are never moved to the trash automatically"
+    There is no per-row archive auto-purge — see [the trash docs](library-trash.md) for the rationale. The 3MF cleanup described above is the only auto-mechanism that touches archive storage; manual delete → trash → restore → empty-trash covers the "I want this row gone" workflows.
 
 ---
 
@@ -337,7 +383,7 @@ Three.js scene with proper Phong shading:
 - **Build-volume wireframe** — translucent box matching the printer's bed; pulled from the 3MF's `printer_settings` so an A1-mini archive renders against a 180×180 box, not a hardcoded 256³.
 - **Wireframe / X-ray toggle** — flip every mesh in the scene from solid to wireframe so thin walls, supports, and non-manifold edges are visible. Persists across modal opens via `localStorage`.
 - **Supported formats:** `.stl`, `.3mf`, `.obj` (OBJ via Three's stock `OBJLoader`, mounted alongside STL + the custom 3MF parser).
-- **Theme-synced background** — light SPA theme renders the scene against a light grey, dark theme keeps the off-black bed; the canvas no longer punches a black rectangle through a light modal.
+- **Theme-synced background** — light SPA theme renders the scene against a light grey, dark theme keeps the off-black bed; the canvas never punches a black rectangle through a light modal.
 
 For multi-plate prints the archive remembers which plate of the source 3MF was actually printed — the 3D preview, G-code preview, thumbnail, and per-plate slicer metadata (print time, filament weight, layers, printable objects) all reflect that plate. **There is no plate picker on archives** — the archive is a record of one specific print, not a browser. Migration **m038** populates `plate_index` on historical rows and re-parses 3MFs where `plate_index > 1` so older multi-plate archives gain the same correctness.
 
@@ -362,6 +408,8 @@ The viewer URL carries the archive reference, so refreshing the page keeps you i
 ## :material-printer-3d: Re-print with AMS Mapping
 
 **Reprint** opens the ordinary Print dialog with the archive's source file and plate. It compares the used channels with the destination printer's current sources — AMS or supported external feeds.
+
+An archive whose file is known to hold no sliced G-code is not reprinted, whatever the file is called: a project archived under a `.gcode.3mf` name is refused with "slice it first". An archive file that cannot be read is sent as it is.
 
 ### What the modal shows
 
@@ -408,6 +456,8 @@ Attach pictures to an archive — useful for documenting failures, showing finis
 - **Manual upload** — drag-and-drop image files onto the archive detail page, or use the **+ Add Photo** button in the photo strip. Multiple photos per archive are supported.
 - **Failure documentation** — attaching a photo of a failed print pairs nicely with the archive's `failure_reason` + `error_message` fields, so the post-mortem is all in one place.
 
+An archive's photos are served like its other pictures: they need a signed-in session, a media token or an API key, under the archive's own read permission. The photo a notification links to is a separate short-lived copy — see [Notifications → Finish Photo URL](notifications.md#finish-photo-url).
+
 ---
 
 ## :material-movie-edit: Timelapse Editor
@@ -421,17 +471,25 @@ BamDude attaches printer timelapses to the matching archive automatically and le
 | **MP4** | X1, X1C, X1E, A1, A1 mini, H2D | Attached directly |
 | **AVI** | P1S, P1P | Saved immediately + converted to MP4 in the background via ffmpeg (`-threads 1`, `nice -n 19`) — runs at low priority so your Pi doesn't choke on it |
 
-The timelapse is available in the archive viewer the moment the print finishes; AVI re-encoding happens silently in the background.
+Once the printer saves a timelapse and BamDude attaches it, you can watch it in the archive. This also works for failed and cancelled prints that were recording. AVI conversion runs in the background.
 
 ### Where the recording is looked for
 
 The SD card first. When the card has nothing — which is where recordings go on a printer with **built-in storage** and no card inserted — BamDude looks in the printer's internal timelapse catalogue instead, and downloads from wherever the file actually is. Both the automatic scan after a print and the **Scan for timelapse** button do this.
 
-That catalogue names the print each recording belongs to, so the video is matched to the right archive outright. The card carries no such information, which is why the SD path still has to match on timing and filename and can ask you when two are ambiguous.
+That catalogue names the print each recording belongs to, so the video is matched to the right archive outright. The card carries no such information, so there the automatic scan goes only by what appeared after the print started, and **Scan for timelapse** — which also looks at file names — asks you when several recordings fit.
 
 On both media the printer also reports the full path of the recording it has just finished writing, and the automatic scan takes **that** file by name instead of assuming the one new recording is the right one. It is still only accepted if it appeared after this print started — otherwise a video recorded from the printer's own screen mid-print, which the printer would honestly report as its most recent, could be attached to the wrong job.
 
-If the printer's storage did not answer when the print started, BamDude could not see what was already there, so "new since this print started" tells it nothing. A single new recording, or the one the printer names, is still attached. Between several others it will not guess — they stay on the printer for **Scan for timelapse**, rather than an arbitrary one being attached (and, with the clean-up below on, deleted from the printer).
+If the printer's storage did not answer completely when the print started — a folder it did not list, or a reply with a line BamDude could not read — BamDude could not see what was already there, so "new since this print started" tells it nothing. A folder the card simply does not have still counts as an answer. In that case nothing is attached automatically — not even a single recording, because an unread card is not an empty one. The recordings stay on the printer for **Scan for timelapse**, rather than an old one being attached (and, with the clean-up below on, deleted from the printer).
+
+The list of what was on the printer before the print started is kept with the print, so restarting BamDude during a print does not lose it. A print BamDude finds already running gets its list at that moment: what exists then is not treated as new. A print with no such list at all gets nothing attached automatically. The list covers the storage BamDude actually looked at: when the card already held recordings at the start, internal storage was not read, so a recording found there afterwards is not attached automatically — **Scan for timelapse** offers it. The automatic scan never attaches a recording because its name resembles the print's — that would pick up the video of an earlier print of the same model — and it stops as soon as the next print starts on that printer.
+
+One recording belongs to one archive. Attaching a recording that another archive already holds is refused with a message, whether the scan or you chose it. The recording stays that archive's when its video is later converted or replaced by another one; removing the video from the archive releases the recording, so it can be attached where it belongs.
+
+Work that takes a while does not win over what happened meanwhile. An upload, a scan or a pick that was started before somebody else replaced or removed the archive's video is refused with a message instead of overwriting the newer state — reload and try again. The same goes for an account that lost its rights while its video was still being read: nothing is published. A scan for a finished print attaches nothing once the next print has started on that printer, even if it had already downloaded the recording.
+
+A recording is downloaded for as long as it keeps arriving; only a connection that has gone quiet is dropped. When a printer's file service refuses the connection, the automatic scan leaves that printer alone for a short while that grows with each refusal and starts over once the printer answers. **Scan for timelapse** is never held back.
 
 !!! note "Which printers keep timelapses internally"
     Not the same set as those that keep models internally — a machine can do one and not the other, so BamDude checks the two capabilities separately and only asks for a catalogue the printer says it has.
@@ -440,22 +498,58 @@ If the printer's storage did not answer when the print started, BamDude could no
 
 **Settings → General → Remove timelapses from the printer once saved.** Off by default. With it on, a recording is deleted from the printer as soon as it has been attached to its archive — from the SD card or from built-in storage, whichever it was read from.
 
-Only ever after the copy is safely saved. If the attach fails, or the printer cannot be reached, the recording stays where it is.
+Only ever after the copy is safely saved, and only the very recording that was copied: BamDude reads the file on the printer again and deletes it in the same step, when it is still the same video and the archive still shows its copy. A different recording that has taken the same name stays on the printer, and so does everything when the printer cannot be read, when another print has started on it, when the attach failed, or when you replaced or removed the archive's video in the meantime. The second read is the price of the option — the recording is transferred twice.
 
 !!! warning "Why this is not on by default"
     Having a copy in BamDude is not the same as nobody needing the file on the machine — it can still be watched from the printer's own screen, or carried away on the card.
+
+### Downloading a print's videos
+
+**Download print videos** in an archive's menu opens one window with everything recorded for that print:
+
+| List | What it holds |
+|---|---|
+| **Attached to the archive** | The video BamDude keeps for the print. |
+| **Timelapse recordings on the printer** | Recordings still on the printer's card or in its built-in storage. |
+| **Camera recordings on the SD card** | The chunks the printer's own camera recorded to the card (`ipcam-record.*`), when video recording is on at the printer. |
+
+Tick what you want and press **Download selected**: one file is saved as it is, several as one ZIP archive. It is prepared and saved the same way as a [download from the printer's file browser](monitoring.md#downloading-files), with the same progress strip, limits and the choice to keep it running in the background.
+
+The three lists answer separately. The attached video needs nothing from the printer — it is offered when the printer is off, has been removed from BamDude, or when you have no access to its files. Each printer list says what happened to it instead of showing nothing: **Nothing found on the printer**, **The printer did not answer**, **The printer is still listing its files**, **You do not have access to this printer's files**, **This printer has no SD card to read these recordings from**, or **The printer of this archive is no longer configured**.
+
+**Nothing is selected for you**, and a file is marked **Recorded during this print** only when BamDude knows when it was written:
+
+- recordings in built-in storage carry an exact time and are compared as they are;
+- files on the card carry the printer's own clock, and the card does not say which time zone that clock is in. They are shown with the time the printer wrote and the note **Printer time — its time zone is not confirmed**.
+
+To compare card files as well, type how many hours the printer's clock is ahead of UTC into **Printer clock ahead of UTC, hours** (for example `2`, or `-5`). Files that then fall within the print are marked **Recorded during this print, by the offset you set**. An older file, for which the card gives only a date and no hour, is never marked that way: the offset can show that its day lies outside the print, not that it was recorded during it. **Time margin** widens the window around the print, from 10 minutes to 3 hours. Both settings change only this list: they do not change BamDude's time zone, and they never attach a video to an archive.
+
+Reading recordings from the printer needs the **printers:files** permission; an API key also needs that printer in its list. The attached video needs only the right to see the archive. A download of recordings that is already prepared is not handed out, and is no longer listed, once that permission is gone; a download of the attached video alone is unaffected.
 
 ### Editor controls
 
 Open an archive with a timelapse → click the timelapse thumbnail → **Edit** in the viewer header.
 
+The player and the editor show the whole picture inside the window whatever the video's shape: a recording made upright is not cut off and does not push the controls off the screen, on a desktop or on a phone.
+
 | Control | Description |
 |---|---|
 | **Trim handles** (two) | Drag the two markers on the timeline to set start / end of the kept segment |
 | **Speed selector** | 0.25× → 4× playback speed |
-| **Music dropdown** | Upload an MP3 / WAV / M4A / AAC / OGG and adjust volume; preview is synced with video playback |
+| **Music overlay** | Upload an MP3 / WAV / M4A / AAC / OGG (100 MB at most) and set its volume; the preview is synced with video playback. The volume you set is the volume of the saved video. A track shorter than the video is repeated, as in the preview |
+| **Save without sound** (the speaker button) | The saved video has no sound at all — neither the music nor the recording's own |
 | **Preview Play** | Plays only the trimmed range with the music overlay applied |
-| **Save** | Re-encodes via ffmpeg server-side and replaces the original timelapse with the edited version |
+| **Save** | Re-encodes on the server and replaces the video attached to the print with the edited one |
+| **Save as new** | Re-encodes on the server and keeps the result beside the original, which stays attached |
+
+Saving does not wait in the browser. The window shows what the server is doing — waiting for the encoder, encoding with a percentage, saving the result — and offers **Cancel the edit**. You can close the window meanwhile: the edit goes on, and opening the editor again in the same sign-in session shows it. The percentage reaches 100 only when the edited video is actually saved.
+
+- One video is edited by one edit at a time; a second **Save** for the same video is refused until the first ends. The server encodes one video at a time, so an edit may wait for its turn.
+- If the archive's video is replaced or removed while an edit is running, the edit's result is **not** saved, and the window says so. Nothing is overwritten by a result that arrives late.
+- An edit stops, and saves nothing, if your right to change archives is removed or your session ends while it runs, and when a restore from a backup starts.
+- A cancelled edit reads as cancelled only once the encoder has really stopped. If the encoder could not be stopped (the edit ends with `process_unreaped`), no other video is encoded — no edit and no layer timelapse — until that process has ended.
+- The edited video keeps the resolution of the original.
+- A video saved with **Save as new** is listed under **Download print videos**, marked **Saved from the editor, beside the original**. It can be downloaded there and, with the right to delete archives, removed with the bin button beside it. It is included in backups like the attached video.
 
 ### Manual upload + remove
 
@@ -465,6 +559,8 @@ For LAN-only printers or when the auto-attach picks the wrong timelapse:
 |---|---|---|
 | **Upload Timelapse** | No timelapse attached | Drag-drop or pick `.mp4`, `.avi`, or `.mkv` — AVI/MKV auto-convert to MP4 in the background |
 | **Remove Timelapse** | Timelapse attached | Detach the file and clear the reference (file is deleted from disk) |
+
+A new video replaces the old one only once it is complete: until then the archive keeps showing the previous one. A background conversion that finishes after you replaced or removed the video does not bring the old one back.
 
 ---
 
@@ -542,18 +638,24 @@ Designer attribution is searchable via the archive search box, so "all prints by
 
 Each card shows the thumbnail, filename, printer / model line, duration, status badge, filament, tags, and the order badge. The order badge is clickable — it jumps to that order's page (the click doesn't bubble up to open the archive modal).
 
-The printer / model line is **uniform across provenance**: archives tied to a real BamDude printer used to render `H2D-1 GCODE …` while slicer-only uploads rendered `Sliced for X1C GCODE …` — two different shapes on the same line. The `Sliced for ` prefix is gone, so both now read as `<name-or-model> [bed-icon] GCODE <hash>` and scan identically regardless of whether the archive came from a live printer or a slicer-only upload.
+The cost of a print that is **still running** is an estimate and is shown with a `~` prefix (`~12.50`), on cards and in the list view: it is the filament weight at the default filament price, and the cost is taken from the spools when the print ends. Hovering the figure says so.
+
+A print that **did not finish** and whose filament was never measured keeps the cost of one full print of its plate. Hovering that figure says so too, so a failed or cancelled print is not read as having used the whole plate's filament.
+
+The printer / model line is **uniform across provenance**: every archive reads as `<name-or-model> [bed-icon] GCODE <hash>` and scans identically regardless of whether the archive came from a live printer or a slicer-only upload.
 
 The **build-plate icon** sits next to the printer / model name and reflects the plate the 3MF was sliced for (Cool / Cool SuperTack / Engineering / High Temp / Textured PEI / Smooth PEI), with the full plate name in the hover tooltip — so you don't have to open the source 3MF in a slicer just to read the bed setting before a re-print. The icon is populated from `curr_bed_type` in the 3MF's `slice_info.config` (per-plate, authoritative) with a fallback to `project_settings.config` for older 3MF shapes; archives created before this feature shipped show no icon until you hit the per-archive **Rescan** action, which re-parses the on-disk 3MF.
 
 | Button | Description |
 |--------|-------------|
-| **Reprint** | Print immediately on a connected printer. Creates a new archive row but keeps the same `source_content_hash`, so reprint history stays linked. |
-| **Schedule** | Add to the print queue. |
+| **Reprint** | Print immediately on a connected printer. Creates a new archive row but keeps the same `source_content_hash`, so reprint history stays linked. Opens on the plate that was printed. |
+| **Schedule** | Add to the print queue. Opens on the plate that was printed. |
 | :material-cube-outline: | Open the 3D preview. |
 | :material-download: | Download the 3MF file. Disabled if `file_path` is empty. |
-| :material-pencil: | Edit archive details (tags, notes, order and line, filament used, photos). |
+| :material-pencil: | Edit archive details (tags, notes, order and line, filament used, defects, status, photos). The printer is not among them — it is a fixed fact of the print. |
 | :material-cloud-download: | Retry 3MF download. Only visible when `file_path = ""`. |
+
+**Printing from an archive needs the right to reprint it.** **Reprint**, **Schedule** — to a printer's queue or to the Auto-Queue — and **Slice** all make new print work from the archive, so each asks `archives:reprint_own` for your own prints or `archives:reprint_all` for any, beside its own permission (`queue:create` for queueing, `library:upload` for slicing). Reading the archive is not enough. With the default groups, Operators and Administrators can do this for any archive they can see.
 
 !!! tip "An archive can be filed under an order — or counted into stock"
     The edit dialog carries an **Order** and a **Line** picker, and the Archives page's selection
@@ -573,31 +675,37 @@ The **build-plate icon** sits next to the printer / model name and reflects the 
 
 **Edit → Filament used (g)** can supply or correct an archive's weight, including a print whose 3MF was never recovered. Statistics, cost and order figures read this value; saving it does **not** debit any spool. A missing cost or one calculated using the farm rate follows the new weight; a cost already calculated from spool tracking stays. Both decimal point and comma are accepted.
 
+A cost written through the API (`PATCH /api/v1/archives/{id}`) must be a number from 0 to 1,000,000; a negative, larger or non-numeric value is refused.
+
 ## :material-view-grid: View Modes
 
-- **Grid** — large thumbnails for visual browsing.
+The switch in the page header has three positions:
+
+- **Cards** — large thumbnails for visual browsing.
 - **List** — compact table for data-focused browsing; one row per archive with sortable columns and inline edit / delete.
-- **Calendar** — month-grid view of archives by date. Each day cell shows a count badge + colour coding (success / failure / mixed). Clicking a day filters the grid view to that day's prints.
+- **Calendar** — the last 30 days as a grid of days, with three totals above it: **Prints (30 days)**, **Successful** and **Failed**. Each day cell shows how many prints it holds and is coloured green when all of them succeeded, red when all failed and yellow when mixed. Clicking a day opens that day's prints in a panel beside the calendar — thumbnail, name, status, time, printer and filament for each; clicking the day again closes it. The view stays on the calendar, and the search box and filters are hidden while it is open. A day is the calendar day the print was created on, in your time zone, so the number in a cell and the prints an opened day lists are the same ones.
 
 ### Cross-view highlighting
 
-Hover an archive in the **List** or **Calendar** view and the matching cell / row highlights in the other; clicking jumps directly. Clicking an archive in the calendar also auto-switches to grid view, scrolls to the selected card, and highlights it with a yellow border for 5 seconds — useful for finding a specific print across views.
+On a card or list row that is a reprint, clicking its purple duplicate badge scrolls to the original and highlights it for 5 seconds. When the original is not on the current page or is filtered out, the page says **Original print not visible - try clearing filters**.
+
+**View archive** in a queued job's menu on the Queue page opens this page on the page of the list that holds that archive, under your current filters and sort, and highlights it the same way. When the list as filtered does not hold it, the page says **The linked archive is not in the current list - try clearing filters**.
 
 ---
 
 ## :material-tag: Tags & Filtering
 
-Organize archives with custom tags. Filter by printer, tags, material, color, file type, favorites, and the duplicates view (which uses `COALESCE(source_content_hash, content_hash)`). Tag management is under the gear icon next to the tag filter.
+Organize archives with custom tags. Filter by collection, printer, material, kind of print, tags, colour, favorites, and the duplicates view (which uses `COALESCE(source_content_hash, content_hash)`). Tag management is under the gear icon next to the tag filter.
 
 ### Sorting
 
-In **List** view, click a column header — **Name**, **Printer**, **Date** or **Size**. Click it again to reverse. Each column opens at the end worth looking at first: the newest print, the biggest file, names A-Z.
+In **List** view, click a column header — **Name**, **Printer**, **Print time**, **Date** or **Size**. Click it again to reverse. Each column opens at the end worth looking at first: the newest print, the biggest file, the longest print, names A-Z.
 
 Sorting by printer uses the name shown in the column, so a print from a printer you have since deleted keeps its place in the order rather than disappearing or collecting at one end.
 
-**Print time has no sorting.** The archive has never been able to order by it, and a header that looked clickable but did nothing would be worse than a plain one.
+**Print time** sorts on the real duration of the print, not the slicer's estimate, so a print that never finished sorts to the end.
 
-**Grid** view has no headers to click, so it keeps the sort dropdown beside the colour filter.
+**Cards** view has no headers to click, so it keeps a sort dropdown beside the colour filter — **Date**, **Name**, **Size**, **Printer**, **Cost**, **Energy**, **Filament** or **Print time** — with a button next to it that reverses the direction.
 
 ### Paging
 
@@ -609,16 +717,23 @@ Changing the page size returns you to the first page — staying on page 3 of a 
 
 ### Filter chips
 
-| Chip | Behaviour |
+The filter bar is shown in the **Cards** and **List** views. The page has no date-range picker: the **Last 24 Hours**, **This Week** and **This Month** collections narrow the list by date, and the **Calendar** view opens a single day.
+
+| Control | Behaviour |
 |---|---|
-| **Printer** | Single-select; defaults to "All printers". |
-| **Colour** | Multi-select. Default semantics is **OR** — pick *Red* + *Blue* to see archives that used Red **or** Blue. The chip strip exposes an **AND/OR toggle** — flip to AND when you need archives that used *Red* **and** *Blue* together (multi-colour prints). |
-| **Material** | Multi-select OR (PLA + PETG → either). |
-| **Kind** | Single-select: **All prints** / **Calibration prints** / **Regular prints**. Keyed on the `is_calibration` flag the Filament Calibration wizard stamps on every test print it dispatches (since 0.4.5). The old GCODE / SOURCE / ALL split lost meaning once archive went print-history-only in 0.4.2. |
-| **Favourites** | Toggle: show only archives flagged with the heart. |
-| **Date range** | Two-input picker: shows archives whose `started_at` falls inside the range. Pairs with the calendar view. |
-| **Status** | Multi-select status filter — printing / completed / failed / cancelled / archived. |
-| **Duplicates** | Toggle: groups rows by `effective_hash` so multi-printer reprints collapse into one card with a count badge. |
+| **Search archives...** | Free-text search box, full width above the other filters. |
+| Collection | Dropdown, one at a time — see [Collections](#collections). Defaults to **All**. |
+| Printer | Dropdown, single-select; defaults to **All Printers**. Archived printers are listed too. |
+| Material | Dropdown, single-select; defaults to **All Materials**. |
+| Kind of print | Dropdown, single-select: **All prints** / **Calibration prints** / **Regular prints**. Keyed on the `is_calibration` flag the Filament Calibration wizard stamps on every test print it dispatches. |
+| **Favorites** | Toggle: show only archives marked with the star. Hidden while the **Favorites** collection is selected. |
+| **Hide Failed** | Toggle: leaves out prints that did not finish — failed, aborted, cancelled and stopped, the same ones the **Failed Prints** collection shows. Hidden while that collection is selected. |
+| **Unchecked** | Toggle: only completed prints whose result [nobody has checked yet](#checking-a-prints-result). |
+| **Hide Duplicates** | Toggle: collapses reprints of the same source file (same `effective_hash`) into one row. Hidden while the **Duplicates** collection is selected. |
+| Tag | Dropdown, single-select; defaults to **All Tags**. Shown once any archive has a tag, with the gear button for tag management beside it. |
+| **Colors:** | A row of colour swatches, multi-select. With two or more picked, an **OR** / **AND** button appears: **OR** shows archives that used any of the selected colours, **AND** only those that used all of them. **Clear** drops the colour selection. |
+| File | A green chip with the file name, present when the page was opened from a file in the File Manager; it limits the list to that file's prints. Click it to remove the filter. |
+| **Reset** | Clears the search and every filter above except the collection and the colours. |
 
 !!! tip "Batch operations"
     Enter selection mode to tag, assign an order, or compare multiple archives at once.

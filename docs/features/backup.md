@@ -17,7 +17,7 @@ The on-demand and scheduled local backups produce the same ZIP layout. Top-level
 |-------|----------|
 | `bamdude.db` | Full database in portable SQLite format, including migration history. Works for restore onto SQLite or PostgreSQL. |
 | `archive/` | Print files and thumbnails, one folder per run, plus the 3MF download staging. |
-| `library/` | File Manager storage: files, thumbnails, MakerWorld covers. |
+| `library/` | File Manager storage: files, thumbnails, the [photos attached to files](file-manager.md#file-photos), MakerWorld covers. |
 | `virtual_printer/` | Virtual-printer working files. |
 | `queue-sources/` | Verified immutable copies owned by ready queued jobs. The ZIP includes exactly the files named by its database snapshot; unfinished `staging/` files are excluded. |
 | `plate_calibration/` | Plate-detection reference frames. |
@@ -25,6 +25,7 @@ The on-demand and scheduled local backups produce the same ZIP layout. Top-level
 | `projects/` | Order attachments. |
 | `products/` | Product attachments. |
 | `certs/` | Virtual-printer TLS certificates and keys. |
+| `overlay_branding/` | The custom logo of the [stream overlay](camera.md#your-own-logo). |
 | `.mfa_encryption_key` | Encryption key, when the source install stores it in a file. |
 | `zigbee/zigbee.db` | Zigbee driver database, including network state, when present. |
 | `.install_id` | Existing anonymous telemetry identity, when present. |
@@ -40,11 +41,11 @@ The database snapshot does not freeze the accompanying directories. For a comple
 
 ## :material-download: Manual Backup
 
-1. **Settings → System → Backup & Restore**
-2. Click **Create Backup**
+1. Open **Settings → Backup** and find the **Local Backup** card
+2. Click **Download**
 3. Browser downloads `bamdude-backup-YYYYMMDD-HHMMSS.zip`
 
-The ZIP is streamed from a temp file rather than buffered in memory, so multi-gigabyte backups don't OOM the process. The temp file is deleted automatically once the response finishes.
+The server streams the ZIP from a temporary file, so even multi-gigabyte backups use bounded memory. It closes and removes that file when delivery ends, including if the download is cancelled or the connection drops.
 
 API: `GET /api/v1/settings/backup` (requires `settings:backup`).
 
@@ -52,7 +53,7 @@ API: `GET /api/v1/settings/backup` (requires `settings:backup`).
 
 ## :material-clock-outline: Scheduled Local Backups
 
-Set under **Settings → System → Local Backup Schedule**. The scheduler ticks once per minute and fires due jobs into the same ZIP builder the manual button uses, then prunes older backups beyond the retention limit.
+Set under **Settings → Backup → Scheduled Local Backups**. The scheduler ticks once per minute and fires due jobs into the same ZIP builder the manual button uses, then prunes older backups beyond the retention limit.
 
 | Setting | Default | Notes |
 |---------|---------|-------|
@@ -87,15 +88,24 @@ ReadWritePaths=/mnt/your-nas-share
 sudo systemctl restart bamdude
 ```
 
-Reinstalling backs the old unit up as `bamdude.service.bak-<timestamp>` and carries any extra `ReadWritePaths` forward, so a carve-out you added by hand no longer disappears on the next update.
+Reinstalling backs the old unit up as `bamdude.service.bak-<timestamp>` and carries any extra `ReadWritePaths` forward, so a carve-out you added by hand survives the next update.
 
 In Docker the failure is quieter: a host path that was never bind-mounted is still *writable* — the write lands in the container's ephemeral layer and vanishes on the next `docker compose up`. BamDude compares the folder's device against the container root and warns, with the compose snippet that mounts it properly.
 
 ---
 
-## :material-source-branch: Git Backup (Profiles to GitHub / GitLab)
+## :material-source-branch: Git Backup (GitHub / GitLab / Gitea / Forgejo)
 
-Distinct from the ZIP flow. **Settings → System → Git Backup** pushes selected printer-profile data to a GitHub or GitLab repository — useful for off-site profile sync, multi-host farm coordination, and PR-based change history of your printer settings.
+Distinct from the ZIP flow. **Settings → Backup → Git Backup** pushes selected backup categories to a GitHub, GitLab, Gitea or Forgejo repository — useful for off-site profile sync, multi-host farm coordination, and PR-based change history of your printer settings.
+
+!!! warning "Approve existing schedules after upgrading"
+    Git backups can contain integration credentials and private farm data. Use a **private repository**. After upgrading, an active administrator with Git backup permission must explicitly save each existing configuration before exports resume. A successful connection test alone does not approve it.
+
+    Settings shows the block immediately, even before the first scheduled attempt. A blocked attempt is distinct from a no-change `skipped` run; the last attempt and last successful backup are shown separately, with blocked counts in support diagnostics. Each active subscribed administrator receives one in-app notice per continuous blocked period.
+
+    Approval belongs to the approving account. Disabling it or removing its administrator or Git backup access pauses exports. Restoring access to that same account resumes an unchanged configuration; deleting and recreating the account requires a new administrator save. Signing out or resetting its password does not remove configuration approval. A blocked manual run makes no export and does not move the next scheduled slot.
+
+    Partial Git restore validates supported ordinary settings and preserves local destinations, credentials and authentication policy. Preview is advisory: apply rechecks current local state and the original administrator's authority. With **Overwrite** off, final counts and refusal reasons can differ from preview. Full ZIP backup retains its complete snapshot contract.
 
 ### :material-cog-outline: Configuration
 
@@ -112,25 +122,27 @@ Distinct from the ZIP flow. **Settings → System → Git Backup** pushes select
 
 === ":material-github: GitHub"
 
-    1. **Create a GitHub repository** (private is fine).
+    1. **Create a private GitHub repository**.
     2. **Generate a Personal Access Token (PAT)**:
         - Go to [GitHub Personal Access Tokens](https://github.com/settings/tokens){ target="_blank" rel="noopener" }.
         - Click **Generate new token** → **Generate new token (classic)**.
         - Choose your expiration (`No expiration` is recommended for unattended scheduled backups).
         - Under **Select scopes**, check `repo` (required for repository access and commits).
     3. **Configure in BamDude**:
-        - **Settings** → **Backup & Restore** → Git Backup.
+        - **Settings** → **Backup** → **Git Backup**.
         - Provider: `github`.
         - Repository URL: e.g. `https://github.com/username/bamdude-backup`.
         - Enter the PAT.
         - Click **Test Connection**.
 
+    If the repository has no commits, the first backup initializes its default branch with a small text marker. The backup files go to the branch configured in BamDude. If neither the configured branch nor the default branch can be read, BamDude requires GitHub to confirm the repository is empty before it writes anything.
+
     !!! note "Fine-grained tokens"
-        Instead of classic tokens, you can use GitHub's fine-grained tokens. Grant `Read access to Metadata` — `Read and Write access to code` is automatically included on creation.
+        For a fine-grained token, select the backup repository and grant **Contents → Read and write**.
 
 === ":material-gitlab: GitLab"
 
-    1. **Create a GitLab repository** (private is fine).
+    1. **Create a private GitLab repository**.
     2. **Generate a Personal Access Token**:
         - Go to [GitLab Personal Access Tokens](https://gitlab.com/-/user_settings/personal_access_tokens){ target="_blank" rel="noopener" }.
         - Click **Add new token** (Legacy / classic shape).
@@ -147,7 +159,7 @@ Distinct from the ZIP flow. **Settings → System → Git Backup** pushes select
 
 === ":material-git: Gitea"
 
-    1. **Create a new repository** (private is fine).
+    1. **Create a private repository**.
     2. **Generate a Personal Access Token**:
         - **Settings** → **Applications** in your Gitea profile.
         - Under **Access Tokens**, name the token.
@@ -196,12 +208,14 @@ Toggle each independently. Defaults are tuned for "back up the things most opera
 |----------|-------------|:-------:|
 | **K-profiles** | Per-printer pressure-advance profiles (organized by serial number). | :material-check: On |
 | **Cloud profiles** | Filament, printer, and process profiles from Bambu Cloud. | :material-check: On |
-| **Spools** | Full inventory dump (rows + usage history). | :material-check: On |
+| **Spools** | Full inventory dump: every spool's full record, archived spools included, plus the complete usage history with the print each record belongs to — of the built-in inventory and of [Spoolman mode](spoolman.md#spoolman-usage-history). | :material-check: On |
 | **Archives (metadata)** | Print history metadata — filament, temperatures, times, costs, energy (no 3MF / no thumbnails). | :material-check: On |
-| **App settings** | Application settings table (sensitive fields excluded). | :material-close: Off |
+| **App settings** | Application settings table. The sign-in tokens of Bambu Cloud and Orca Cloud — access and refresh tokens, and a pending Orca Cloud sign-in — are never exported. Neither is the client secret of the [Manyfold connection](manyfold.md#client-secret); its address and client ID are. Credentials of connected services (MQTT, Home Assistant, Prometheus) are part of the settings and are exported, which is why the repository must be private. | :material-close: Off |
 | **Archives (3MF + thumbnails)** | Bulk 3MF + thumbnail file content — bumps repo size by ~50–500 MB per 100 prints. | :material-close: Off |
 
 Only changed files generate commits — a no-op run is recorded as `skipped`.
+
+Library files and the photos attached to them are in none of these categories: a Git backup does not carry them. They travel in the ZIP backup's `library/`.
 
 ### :material-folder-tree: Repository structure
 
@@ -223,18 +237,25 @@ repo/
 │   └── app_settings.json
 ├── spools/
 │   ├── inventory.json
-│   └── usage_history.json
+│   ├── usage_history.json
+│   └── spoolman_usage_history.json
 └── archives/
     └── print_history.json
 ```
 
 The flat structure makes partial restore unambiguous — you can pull just `kprofiles/{serial}/` for one printer, or just `spools/inventory.json` for inventory recovery, without touching the rest.
 
+What a restore brings back for these categories:
+
+- **Spool usage history** — every record is restored with its spool and its print. The link to a print is resolved through the print archives restored in the same run, so select **Print Archives** alongside **Spool Inventory** to keep it; without them the records come back unlinked, and the restore says how many. A backup whose usage file does not name the prints restores its records without that link too.
+- **Spoolman-mode usage history** — `spools/spoolman_usage_history.json` is written whatever the inventory mode and is restored onto the Spoolman the restoring installation uses. Records already present are not written twice. With no Spoolman address set on the restoring installation they are skipped, and the restore says so.
+- **K-profiles** — a nozzle whose K-profile table the printer did not answer for is skipped: its profiles are not restored, and the result names the printer and the nozzle. Restore again once the printer answers.
+
 ### :material-monitor-dashboard: Status panel
 
 The settings page shows the live status:
 
-- **Last backup** — timestamp, status (`success` / `failed` / `skipped`), commit SHA, and message.
+- **Last backup** — timestamp, status (`success` / `failed` / `skipped`; also `blocked`), commit SHA, and message.
 - **Next scheduled run** — when the scheduler will fire next.
 - **Log table** — historical runs with trigger (`manual` / `scheduled`), duration, and any error message.
 - **Run Now** button — fires an immediate push regardless of schedule.
@@ -246,20 +267,25 @@ Push frequency, content checkboxes, and credentials can all be edited live witho
 ## :material-upload: Restoring a Backup ZIP
 
 1. Keep a backup of the current installation if you may need to return to it. Use the same or a newer BamDude version than the one that created the backup.
-2. While BamDude is running, open **Settings → System → Restore** and upload the ZIP. Placing a ZIP in the data directory does not start a restore automatically.
+2. While BamDude is running, open **Settings → Backup**, press **Restore** in the **Restore Backup** row of the **Local Backup** card and upload the ZIP. Placing a ZIP in the data directory does not start a restore automatically.
 3. BamDude checks ZIP paths, CRC, the manifest (when present), the application database and any included Zigbee database before stopping background services. Unsafe entries, corrupt or missing files, missing application tables and unknown migration versions are rejected before changing live data.
 4. Restore prepares and verifies all incoming files on their destination filesystems. It retains the old contents, replaces the files, then replaces the database. Directory roots and Docker mount points stay in place. Pending migrations run after the replacement; recorded migrations are not replayed.
 5. **Restart BamDude after restore**, then verify printers, archive search, File Manager files and sign-in. If restore failed after services were paused, restart before returning to normal work as well.
+6. If the backup had [OctoEverywhere](octoeverywhere.md) on, it is **off** after the restore, so a copy from another farm or another time never starts sending camera frames to the cloud by itself. Every administrator finds an inbox notice after the restart; turn it on again in **Settings → Failure Detection** if this is the same farm. Its key and other settings are kept. Obico is restored as it was.
 
 A preparation or file-replacement failure aborts before the database swap. If replacement of the database fails, all replaced directories, the MFA key, telemetry identity and Zigbee database/sidecars are rolled back. PostgreSQL schema, rows, sequences and foreign keys still use one database transaction. Zigbee is shut down before its database is replaced; an unsuccessful shutdown aborts restore.
 
-New backups preserve empty directories: restoring one removes old contents there. Older ZIPs without a manifest remain supported; a directory or optional file absent from an older ZIP leaves the destination unchanged. Manual backups, scheduled backups and restores cannot overlap in one running BamDude process (API returns HTTP 409 for a second request).
+New backups preserve empty directories: restoring one removes old contents there. Older ZIPs without a manifest remain supported; a directory or optional file absent from an older ZIP leaves the destination unchanged. Manual backups, scheduled backups and restores cannot overlap in one running BamDude process (API returns HTTP 409 for a second request). A restore also waits for an archive video that is being attached, converted or removed; if that work is still running after the wait, the restore is refused with a message and can be repeated once it has finished. The wait covers attaching, converting and removing a video; saving an edited timelapse is not part of it. While a restore runs, an archive's video cannot be attached, replaced or removed — and after a restore that was refused this way, not until BamDude is restarted.
 
 Allow space for the extracted ZIP in the system temporary directory and for the incoming files alongside the existing files on every destination volume. Old contents are retained until the database replacement succeeds. If a file lock or external write also prevents rollback, BamDude reports failure and retains recovery copies in `.bamdude-restore-*` directories named in server logs: keep them for recovery. A failure to remove staging after a successful restore is logged and leaves the restored files usable.
 
 Perform restore during a maintenance window, without uploads or other file-changing work. This is a reversible file replacement, not an operating-system snapshot or a distributed transaction: power loss, external writers and loss of the database connection during commit can still require recovery. A later migration failure keeps the newly restored database and its matching files together.
 
 API: `POST /api/v1/settings/restore` (multipart `file=…`, requires `settings:restore`).
+
+When you restore a Windows ZIP on Linux or macOS, BamDude converts separators in managed archive and library paths when the backup contains the matching file. This covers relative paths under the configured archive and library directories inside the data directory. External library sources and host-specific paths can be configured for the destination installation.
+
+The backup or restore keeps its lock until a background worker finishes cleaning up its staging files, including when the request is cancelled. A manual backup releases that lock before the download starts.
 
 ### :material-database-arrow-right: Cross-backend restore
 
@@ -342,7 +368,7 @@ DB is corrupted, deleted, or otherwise unrecoverable:
 1. Stop BamDude.
 2. Remove the corrupted `bamdude.db` (or drop the PostgreSQL database).
 3. Start BamDude — it creates a fresh empty DB on first boot.
-4. **Settings → System → Restore** → upload your latest backup ZIP.
+4. **Settings → Backup → Restore Backup** → upload your latest backup ZIP.
 5. BamDude replaces the empty DB with the restored one and runs pending migrations.
 
 ### New installation
@@ -352,7 +378,7 @@ Moving to a new server / new Docker host:
 1. Install BamDude on the new host (Docker compose, bare metal, whichever).
 2. Boot once so the data directory is created and the setup-gate is sitting on `setup_required`.
 3. Copy your backup ZIP onto the new host.
-4. **Settings → System → Restore** → upload the ZIP — note the same setup-gate whitelists `/restore`-style flow when no admin exists yet, but in practice the easiest path is to complete setup with a placeholder admin first, then restore (which replaces the placeholder with your real users).
+4. **Settings → Backup → Restore Backup** → upload the ZIP — note the same setup-gate whitelists `/restore`-style flow when no admin exists yet, but in practice the easiest path is to complete setup with a placeholder admin first, then restore (which replaces the placeholder with your real users).
 
 ### Data migration
 
@@ -447,3 +473,27 @@ docker run -d \
     [`UPDATING.md`](https://github.com/kainpl/bamdude/blob/main/UPDATING.md) recommends a fresh manual backup before every minor-version upgrade. Migrations are idempotent and one-shot but a downgrade has no automatic path.
 
 > Originally based on [Bambuddy](https://github.com/maziggy/bambuddy) documentation.
+
+
+## Restore admission and recovery
+
+Restore requires an idle farm: stop printing and file-changing work first. Before replacement, BamDude closes new work and proves that accepted Virtual Printer uploads have finished publishing their library and queue records. Accepted local uploads are not cancelled. Transparent proxy connections, including persistent MQTT sessions, are disconnected; the result reports their counts. If shutdown cannot be proven in the deadline, restore returns 409 before replacing data. The farm and Virtual Printers can remain stopped: restart when the refusal requires it; a restart does not resume an interrupted transaction.
+
+ZIP backup/restore and Git backup/restore share one operation guard. A busy scheduled local ZIP backup keeps its scheduled slot and retries no more frequently than once a minute. Restoring is separate from a backup schedule's successful completion.
+
+Git restores preserve execution identity and event time. A backup of a print still running cannot replace a newer local result or its attached-file metadata; only operator notes, tags and favourites may overwrite that advanced row. A new row without a proven result is marked uncertain. Usage links are accepted only for the same print identity, never by its name. Two rows with different print UUIDs but identical filename and start time can conflict when their printers cannot be distinguished; the skipped row is reported. Spool inventory includes archived spools; history and spool bookkeeping travel together.
+
+### Database repair maintenance
+
+SQLite-to-PostgreSQL import requires a database from BamDude v0.4.2 or newer. Source/schema checks happen before restore stops services. Old SQLite-to-SQLite restores keep their migration path. A completed data replacement carries a durable repair obligation: a crash cannot make an incomplete schema look ready merely because its migration marker is current.
+
+An unrepaired technical failure keeps the application in maintenance, with health 503. Two automatic attempts are recorded durably; process restarts do not replenish them. Stop the application and use the same application version, DATA_DIR and DATABASE_URL for offline recovery:
+
+```sh
+python -m backend.app.cli schema_repair status
+python -m backend.app.cli schema_repair retry
+```
+
+`status` is read-only. `retry` makes one explicit attempt and returns a nonzero status when incomplete; neither command clears debt by force. In Docker use a one-shot container of the same image with the same mounts, environment and UID after stopping the app container. For a Windows service, stop the service and invoke its bundled Python from the application directory. Keep an external database service running. Complete pending repair before a schema-changing application upgrade; an incompatible repair manifest requires the original application version.
+
+Recognised data violations can remain as reported residuals rather than silently changing rows. A restore of duplicate active filament calibrations needs fresh, explicit operator confirmation; the backup cannot supply its own consent. A later retry can recreate the missing guard after the data is fixed. Keep private backups and diagnostic logs private: legacy auto-import and foreign-key helpers can include raw database-driver errors.
