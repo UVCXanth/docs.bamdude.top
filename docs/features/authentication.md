@@ -12,19 +12,19 @@ description: Always-on authentication with MFA, OIDC SSO, refresh-token sessions
 
     Saved integration passwords and tokens are private even to administrators. Editors show whether a value is configured and let you keep, replace or clear it. Keeping a secret requires the same destination and account; a new destination needs a replacement credential. Connection tests use the current draft without saving it. MQTT and metrics changes require an explicit **Save connection**; enabled metrics requires a token.
 
-    API clients should follow the [credential-editing contract](https://github.com/kainpl/bamdude/blob/feature/v0.7.3-fixes/docs/development/credential-edits.md), including explicit secret actions and camera PATCH payloads that contain only editable fields. Private full backups still retain credentials; partial Git restore preserves local integration destinations.
+    API clients should follow the [credential-editing contract](https://github.com/kainpl/bamdude/blob/main/docs/development/credential-edits.md), including explicit secret actions and camera PATCH payloads that contain only editable fields. Private full backups still retain credentials; partial Git restore preserves local integration destinations.
 
 !!! warning "Credential upgrade"
     Upgrading requires signing in again and replacing **all legacy API keys and long-lived camera/monitor tokens**, including ownerless keys and old `bb_` keys. Old secrets cannot be re-enabled. This is a one-time upgrade action; newly issued credentials survive ordinary restarts.
 
     An administrator can review the affected counts in **Settings**. Create replacement API keys for a specific active owner, selecting the required permissions and printers, and generate fresh camera/monitor tokens. Removing an inactive token's list entry does not restore its secret or change historical retirement counts.
 
-    Update Home Assistant, scripts/webhooks, BamDude Bridge, MCP/AI adapters, OrcaBamDude and API-key camera clients. Replace saved camera-wall, overlay, monitor and TV links too. The [replacement checklist](https://github.com/kainpl/bamdude/blob/feature/v0.7.3-fixes/docs/development/credential-lifetimes.md#updating-an-existing-installation) identifies each consumer and its replacement setting. Store new secrets privately; do not paste them into logs or support reports.
+    Update Home Assistant, scripts/webhooks, BamDude Bridge, MCP/AI adapters, OrcaBamDude and API-key camera clients. Replace saved camera-wall, overlay, monitor and TV links too. The [replacement checklist](https://github.com/kainpl/bamdude/blob/main/docs/development/credential-lifetimes.md#updating-an-existing-installation) identifies each consumer and its replacement setting. Store new secrets privately; do not paste them into logs or support reports.
 
 !!! info "Open views and revocation"
     Open WebSockets, camera views and covered private media recheck current access. Logging out one device ends that session's views; revoking a key or token ends its own views within five seconds. Other device sessions and shared camera viewers keep running. Live events respect current permissions and printer scope. Data already handed to the network cannot be recalled.
 
-    An explicitly supplied API key must be valid, even beside a valid browser session or URL token. Remove an obsolete `X-API-Key` header when using a browser or token-only link. Short-lived WebSocket/media tokens end at their own expiry and can be renewed through a still-valid parent. See the [live access contract](https://github.com/kainpl/bamdude/blob/feature/v0.7.3-fixes/docs/development/live-access.md) for delivery boundaries and retry behavior.
+    An explicitly supplied API key must be valid, even beside a valid browser session or URL token. Remove an obsolete `X-API-Key` header when using a browser or token-only link. Short-lived WebSocket/media tokens end at their own expiry and can be renewed through a still-valid parent. See the [live access contract](https://github.com/kainpl/bamdude/blob/main/docs/development/live-access.md) for delivery boundaries and retry behavior.
 
 BamDude ships with always-on authentication: every API endpoint is protected, the first boot walks you through creating an admin, and from there users sign in with passwords, optional 2FA, or OIDC single sign-on. This page is the single source of truth for the auth stack -- groups, sessions, MFA, SSO, rate limits, and recovery.
 

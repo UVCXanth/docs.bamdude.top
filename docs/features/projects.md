@@ -429,7 +429,7 @@ Calibrate the empty-plate detector for the actual camera and the plate's positio
 
 The order can adjust the image-difference threshold. It is not a probability of an empty plate, and raising it may miss a retained part. **Skip OpenCV plate check** is an explicit opt-out behind two warnings; jobs then display a red no-check badge, and BamDude cannot verify ejection. Camera errors never enable this option automatically.
 
-Mode and camera policy are copied into each new job. Later order edits do not change existing jobs; copies and repeats retain their saved policy. Details and the operator-supplied reference setup: [prepared-file auto-eject guide](https://github.com/kainpl/bamdude/blob/feature/v0.7.0-fixes/docs/order-auto-eject-mvp.md).
+Mode and camera policy are copied into each new job. Later order edits do not change existing jobs; copies and repeats retain their saved policy. Details and the operator-supplied reference setup: [prepared-file auto-eject guide](https://github.com/kainpl/bamdude/blob/main/docs/order-auto-eject-mvp.md).
 
 ## :material-shield-key: Permissions
 
