@@ -308,7 +308,7 @@ The `/webhook/*` group is the other direction: endpoints **your** automation cal
 | Endpoint | Scope needed | What it does |
 |---|---|---|
 | `GET /api/v1/webhook/queue` | `can_read_status` | Queue status for every printer that is not archived, or one via `?printer_id=` |
-| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Connection, state, current print, progress, remaining time |
+| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Serial number, connection, state, current print, progress, remaining time (`remaining_time` in minutes, `remaining_seconds`), layer and total layers, the printer's job id (`subtask_id`, `null` for a print started on the printer), live HMS faults (`hms_errors`, as in `GET /printers/{id}/status`) |
 | `POST /api/v1/webhook/printer/{id}/start` | `can_control_printer` | Start the **next queued** print on that printer |
 | `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Stop a running **or paused** print |
 | `POST /api/v1/webhook/printer/{id}/cancel` | `can_control_printer` | Cancel a running **or paused** print |

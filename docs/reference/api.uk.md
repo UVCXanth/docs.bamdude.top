@@ -308,7 +308,7 @@ BamDude **не** надає вихідних webhook-ів для подій за
 | Ендпоінт | Потрібне право | Що робить |
 |---|---|---|
 | `GET /api/v1/webhook/queue` | `can_read_status` | Стан черги всіх принтерів або одного через `?printer_id=` |
-| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Зв'язок, стан, поточний друк, прогрес, час до кінця |
+| `GET /api/v1/webhook/printer/{id}/status` | `can_read_status` | Серійний номер, зв'язок, стан, поточний друк, прогрес, час до кінця (`remaining_time` у хвилинах, `remaining_seconds`), шар і загальна кількість шарів, ідентифікатор завдання принтера (`subtask_id`, `null` для друку, запущеного на самому принтері), активні HMS-помилки (`hms_errors`, як у `GET /printers/{id}/status`) |
 | `POST /api/v1/webhook/printer/{id}/start` | `can_control_printer` | Запустити **наступний у черзі** друк на цьому принтері |
 | `POST /api/v1/webhook/printer/{id}/stop` | `can_control_printer` | Зупинити поточний **або призупинений** друк |
 | `POST /api/v1/webhook/printer/{id}/cancel` | `can_control_printer` | Скасувати поточний **або призупинений** друк |
