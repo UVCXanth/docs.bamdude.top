@@ -66,7 +66,7 @@ Use **Configure for the whole batch** below the printer rows. Check only the fie
 
 The counter shows how many common fields are set. **Use profiles for everything** removes them all. Layer height must fit the chosen nozzle's machine profile; an unusable target reports its reason separately. Layer counts and minimum shell thickness apply together: reducing layer height does not force a thinner shell when a minimum thickness is set.
 
-Projects embed these overrides and list them as design settings, so the Slice dialog can carry them onto the selected process. Explicit edits in that dialog win. Re-layout retains the common choices. An explicitly changed brim reserves extra clearance between model outlines and nozzle boundaries; support geometry is generated during slicing, so inspect the resulting preview before printing a dense plate.
+Projects embed these overrides and list them as design settings, so the Slice dialog can carry them onto the selected process. Explicit edits in that dialog win. Re-layout retains the common choices. A fixed outer brim set in the common settings reserves clearance at the bed edge and excluded areas. The chosen gap between parts stays the same. The slicer calculates auto brim and supports, so inspect their footprint in the sliced preview. If Bambu Studio cannot use a selected pattern or seam position, the affected printer row shows the unsupported value.
 
 ## :material-progress-clock: While it runs
 
