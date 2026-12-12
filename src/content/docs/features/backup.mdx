@@ -267,6 +267,7 @@ The flat structure makes partial restore unambiguous — you can pull just `kpro
 
 What a restore brings back for these categories:
 
+- **Print archives** — a print brought back is history: it adds nothing to its printer's print and filament counters for [maintenance](/features/maintenance/). Overwriting a print the printer already counted with a different weight moves the printer's grams by the difference.
 - **Spool usage history** — every record is restored with its spool and its print. The link to a print is resolved through the print archives restored in the same run, so select **Print Archives** alongside **Spool Inventory** to keep it; without them the records come back unlinked, and the restore says how many. A backup whose usage file does not name the prints restores its records without that link too.
 - **Spoolman-mode usage history** — `spools/spoolman_usage_history.json` is written whatever the inventory mode and is restored onto the Spoolman the restoring installation uses. Records already present are not written twice. With no Spoolman address set on the restoring installation they are skipped, and the restore says so.
 - **K-profiles** — a nozzle whose K-profile table the printer did not answer for is skipped: its profiles are not restored, and the result names the printer and the nozzle. Restore again once the printer answers.

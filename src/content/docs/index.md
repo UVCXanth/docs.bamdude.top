@@ -159,7 +159,7 @@ Flow-rate and pressure-advance runs with the K-profiles they produce, plus devic
 <div class="feature-card">
 
 ### :material-wrench-clock: [Maintenance](/features/maintenance/)
-Per-printer service intervals counted in print hours, with what is due surfaced on the printer card and markable from the web or the bot.
+Per-printer service intervals counted in print hours, days, prints or grams of filament, with what is due surfaced on the printer card and markable from the web or the bot.
 
 </div>
 

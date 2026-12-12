@@ -379,7 +379,7 @@ The inventory page colour-codes each spool by remaining percentage, with a confi
 
 If a print fails partway through, the deducted amount is the slicer-estimate × completion ratio (best effort) rather than the full estimate. External-print fallback archives — the ones from prints started directly on the printer touchscreen — get reconciled the same way once their 3MF is recovered.
 
-Deleting a usage entry returns its weight to the spool. Runout closure and AMS-sync corrections affect lifetime spool consumption, not the print archive’s grams; deleting them leaves the archive unchanged. Ordinary print entries still reduce the archive’s grams when removed. Recalculate Costs also excludes these corrections from print costs. History, export and backup retain them as separate entries.
+Deleting a usage entry returns its weight to the spool and leaves the print archive’s grams alone: the archive holds what the print itself used, whichever spool it was charged to. Runout closure and AMS-sync corrections affect lifetime spool consumption, not the print’s grams; Recalculate Costs excludes them from print costs. History, export and backup retain them as separate entries.
 
 ### Usage tracking detail
 
@@ -393,6 +393,8 @@ The deduction pipeline is more nuanced than a flat "subtract slicer estimate at 
 | **Single-filament print** | The printer's currently-active tray | — |
 | **G-code-only print, no 3MF** | AMS `remain%` delta between print start and end (integer-precision, ~10 g per 1 % step on a 1 kg spool) | — |
 | **External print, fallback archive recovered later** | Re-uses the 3MF source the moment recovery completes, retroactively reconciling the deduction | — |
+
+**The archive's weight does not depend on the inventory.** A failed or cancelled print's archive records what the print used up to where it stopped — the same per-layer calculation, for every slot, whether a spool is assigned to it or not, and with the inventory not used at all. A print stopped before its first layer — while heating or levelling — records 0 g, even when loading the filament took some off a spool; the spool keeps that charge, and a priced spool's charge is the print's cost. A spool's charge is priced against that weight; filament no spool was charged for is costed at the default filament price. Only a print whose 3MF never arrived, or names no weight, records the grams the inventory measured.
 
 On an **H3C** the completion ratio of a stopped print is its layers, not the printer's percentage: the H3C's progress counts its start sequence (about 20 % before the first layer), so a print stopped before layer 1 is charged nothing, and one stopped at layer 50 of 200 is charged a quarter.
 
@@ -501,7 +503,7 @@ In **Spoolman mode** the view shows BamDude's own record of the prints it charge
 
 ### Removing usage records
 
-Each row has a hover **×** to delete just that entry — in a spool's own **History** tab and in the farm-wide History view alike; the spool tab's bulk **Clear** button does the same for that spool's whole list. Removing a record treats that consumption as if it never happened: its weight is **returned to the spool** (`weight_used` drops, so remaining weight goes back up) and the same amount is subtracted from the linked print's recorded filament, so the [Stats](/features/stats/) page stays in step with inventory. For a multi-colour print the deduction is per-record — removing one colour's entry only reclaims that colour's share and leaves the rest of the print intact. Handy for un-counting a mistaken or test print against a roll.
+Each row has a hover **×** to delete just that entry — in a spool's own **History** tab and in the farm-wide History view alike; the spool tab's bulk **Clear** button does the same for that spool's whole list. Removing a record treats that consumption as if it never happened: its weight is **returned to the spool** (`weight_used` drops, so remaining weight goes back up) and the linked print keeps its recorded filament — the archive holds what the print itself used, whichever spool it was charged to, so the [Stats](/features/stats/) page does not move. For a multi-colour print only the removed colour's entry goes back to its spool. Handy for un-counting a mistaken or test print against a roll.
 
 ---
 

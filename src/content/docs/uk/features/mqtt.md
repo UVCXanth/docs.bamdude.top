@@ -78,7 +78,7 @@ BamDude взаємодіє з MQTT у трьох незалежних місця
 
 | Топік | Опис |
 |-------|------|
-| `bambuddy/maintenance/alert` | Завдання обслуговування настало або наближається. Payload: `maintenance_type`, `current_value` (скільки минуло від останнього виконання), `threshold` (інтервал) і `unit` (`hours` друку або `days`). |
+| `bambuddy/maintenance/alert` | Завдання обслуговування настало або наближається. Payload: `maintenance_type`, `current_value` (скільки минуло від останнього виконання), `threshold` (інтервал) і `unit` (`hours` друку, `days`, `prints` або `g` філаменту). |
 | `bambuddy/maintenance/reset` | Maintenance-counter скинуто (завдання позначено виконаним) |
 
 :::note[Топіка `maintenance/acknowledged` немає]

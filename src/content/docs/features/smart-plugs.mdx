@@ -494,6 +494,17 @@ Click the plug icon in the **sidebar footer** to open the global switchbar — e
 
 A printer's plugs can also be seen and switched from the [Telegram bot](/features/telegram-bot/#plugs-and-sensors): its card shows the power, and **Plugs & sensors** switches them.
 
+### Who may do what
+
+A button you may not use is greyed out and says why — on hover, on keyboard focus and to a screen reader; it is never pressed only to fail.
+
+| Action | Permission |
+|--------|------------|
+| Switch a plug on or off – on its card, in the switchbar, **All On** / **All Off**, a printer's power menu – and run a printer's Home Assistant script | `smart_plugs:control` |
+| Edit a plug and its settings, and switch a printer card's auto-off | `smart_plugs:update` |
+| Delete a plug | `smart_plugs:delete` |
+| Add a plug | `smart_plugs:create` |
+
 ---
 
 ## :material-robot: Automation
@@ -521,9 +532,10 @@ When a queued print is ready and its printer is off, BamDude turns on the printe
 
 Completion automation remains active while its own print finishes background work. Starting a new print permanently cancels the old run's delayed power-off authority, so a late timer cannot switch off the next print. This does not enable auto-off: the plug's own settings still decide whether to use it.
 
-After a print completes, BamDude waits for bed cooldown, checks for more queued prints, then powers off.
+After a print completes, BamDude checks for more queued prints, then powers off in the way the plug's **Turn Off Delay Mode** says (**Settings → Smart Plugs**, on the plug's card):
 
-Configure in **Settings → Smart Plugs** with cooldown temperature and time settings.
+- **Time** — after **Delay (minutes)**, 5 by default.
+- **Temp** — once the printer has cooled. **Wait for** picks what must cool: the **Nozzle** below its threshold (70 °C by default; on a printer with two nozzles, both), or the **Bed** below its own (35 °C by default, 20–100 °C). The bed holds its heat long after the nozzle has cooled, so waiting for it keeps the printer on until the print can be taken off. Keep the bed threshold at or below the bed-cooled notification's, so that notification goes out before the power does. A temperature the printer has not reported counts as hot; after an hour without cooling the plug stays on. Existing plugs wait for the nozzle.
 
 **Keep enabled toggle**: per-plug **Keep enabled** flag overrides auto-off — useful for the print-room HVAC plug or chamber lights you don't want auto-cycling. The Auto Power Off block on the plug card greys out when Keep enabled is on.
 
@@ -557,10 +569,10 @@ After a restart of BamDude a plug that is still outside its range is announced o
 
 ### Safety considerations
 
-- Auto-off **never fires** while bed temp is above the cooldown threshold (default 50 °C, configurable per-plug). Stops you from yanking power off a still-hot bed.
-- Auto-off **never fires** while a print is `paused` (paused-by-user, paused-by-AMS, paused-by-runout). Resume the print first; if you cancel it instead, auto-off fires once cooldown completes.
+- In **Temp** mode, auto-off **never fires** before the nozzle or the bed (whichever the plug waits for) is below its threshold. To keep the power on until the bed is cool enough to take the print off, wait for the **Bed**.
+- Auto-off **never fires** while a print is `paused` (paused-by-user, paused-by-AMS, paused-by-runout). Resume the print first; if you cancel it instead, the plug stays on, as after any print that did not complete.
 - Auto-off **never fires** while the queue still has any non-completed jobs targeted at this printer. The next dispatch wakes the plug back up anyway, so spinning down would just add a wake-cycle delay.
-- Auto-off **does fire** from `failed` and `cancelled` states once the bed is cool — same logic as `completed`.
+- Auto-off **never fires** after a `failed` or `cancelled` print: the printer stays on so you can see what went wrong. Only a queue job's own **Power off printer when done** switches it off after a print that did not complete.
 
 If the plug is wired to control more than just the printer (PSU, chamber heater, lights — see the HA scripts section above), the Keep-enabled flag is what stops auto-off from killing your chamber heater mid-cooldown.
 

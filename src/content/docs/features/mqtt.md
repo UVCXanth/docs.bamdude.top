@@ -78,7 +78,7 @@ All topics are prefixed with your configured prefix. **The default prefix is `ba
 
 | Topic | Description |
 |-------|-------------|
-| `bambuddy/maintenance/alert` | A maintenance task is due or close to it. Payload: `maintenance_type`, `current_value` (what has passed since it was last done), `threshold` (its interval) and `unit` (`hours` of printing or `days`). |
+| `bambuddy/maintenance/alert` | A maintenance task is due or close to it. Payload: `maintenance_type`, `current_value` (what has passed since it was last done), `threshold` (its interval) and `unit` (`hours` of printing, `days`, `prints` or `g` of filament). |
 | `bambuddy/maintenance/reset` | A maintenance counter was reset (task marked done) |
 
 :::note[There is no `maintenance/acknowledged`]

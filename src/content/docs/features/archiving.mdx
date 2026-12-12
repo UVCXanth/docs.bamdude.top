@@ -65,7 +65,7 @@ Each archive row carries the file, the parsed metadata, the run state, and full 
 |-------|-------------|
 | `print_name` | Slicer-set print name. |
 | `filament_type`, `filament_color` | Primary filament(s) for the print. **Colour** prefers the inventory spool loaded on each AMS slot (per slot), falling back to the sliced colour for any slot without an assigned spool. |
-| `filament_used_grams` | Total grams the slicer estimated. |
+| `filament_used_grams` | Grams of filament: the slicer's estimate, or for a failed or cancelled print what it used up to where it stopped (0 g when it stopped before its first layer) — also when its 3MF arrives only after the end. |
 | `layer_height`, `total_layers` | Layer geometry. |
 | `nozzle_diameter`, `nozzle_temperature`, `bed_temperature` | Hotend / bed setpoints. |
 | `print_time_seconds` | Slicer's estimate. |
