@@ -737,3 +737,9 @@ The distributor can assign the job immediately, even back to this printer. Movin
 A restart during an already running print's pause rejoins that execution. Reconnect after completion does not create another printing claim. When old claims conflict, the queue stays paused and Info explains the records it cannot safely resolve.
 
 Use [duplicate-claim recovery](/features/system-info/#duplicate-queue-claims) for the complete-group preview, manual SWAP settlement and the final plate inspection. A queue row cancelled as a stale claim does not mean the physical print was cancelled: the archive keeps its outcome. Retry, Clone and plate-clear Repeat are unavailable for those rows, including batch operations. Resetting the queue status alone does not resolve an execution claim.
+
+## Release a stale file reservation {#release-file-reservation}
+
+A print command that went out but was never confirmed can leave its file name reserved. If a retry says another print owns the file, open **File Manager** from that printer's card. A warning above the file list names the file and offers **Release file reservation** while the printer is idle and BamDude can verify the reservation belongs to the failed start. The action requires **Printer Files** and the right to update all queue jobs for that printer.
+
+Confirm that the printer is idle, then release the reservation. The file stays on the printer. Use the normal **Retry** action in the queue when you want to print it.
