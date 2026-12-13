@@ -27,7 +27,7 @@ A VP runs in **exactly one mode**. The mode is set per-VP and validated server-s
 | Mode | What happens to uploads | Use case |
 |------|-------------------------|----------|
 | **`file_manager`** (default) | Upload is saved to the **[File Manager](/features/file-manager/) library** and nothing else happens — no print, no queue entry. An operator prints it from there when ready. | Multi-user / multi-machine inbox where every upload gets a look before printing — also the right mode if you only want to **keep** the file without printing. |
-| **`print_queue`** | Upload is saved to the File Manager library **and** queued on a **specific** target printer. Without a target printer (the printer list's **Any available** entry), each job goes to the least busy online printer of the VP's model that fits it, or stays in the File Manager when none does. With `auto_dispatch=true` the queue item starts immediately; with `auto_dispatch=false` it waits for an explicit Start click. | You always print this VP's uploads on the same machine. |
+| **`print_queue`** | Upload is saved to the File Manager library **and** queued on a **specific** target printer. When the target is offline or does not fit the file — and always without a target (the printer list's **Any available** entry) — each job goes to the least busy online printer that fits it: the model the file was sliced for, or a compatible one when **Use compatible printers in Auto Queue** is on. With none, the file stays in the File Manager. With `auto_dispatch=true` the queue item starts immediately; with `auto_dispatch=false` it waits for an explicit Start click. | You always print this VP's uploads on the same machine. |
 | **`auto_queue`** | The file is saved to the library and, after plate validation, added to [Auto-Queue](/features/auto-queue/). The machine is chosen by exact model and the complete filament, feed, and nozzle requirements. **Force colour match** requires the colors of every used channel. | Load-balancing across a farm. |
 | **`proxy`** | The slicer's TLS session is TCP-proxied to a real `target_printer_id` — BamDude is just the public endpoint. | Remote printing — slicer reaches BamDude over LAN/VPN, BamDude reaches the printer. |
 
@@ -175,7 +175,7 @@ The handshake uses port 3000 or 3002 — the slicer machine has to be able to TC
 
 Everyone who signs in to BamDude has an access code of their own. Typed into Bambu Studio or OrcaSlicer instead of the VP's access code, it binds the slicer to the VP the same way, and what the slicer sends is then that person's:
 
-- **The file** in the [File Manager](/features/file-manager/) is theirs. Sending the same file again reuses only their own copy, never someone else's. A group that sees only its members' own files sees it.
+- **The file** in the [File Manager](/features/file-manager/) is theirs. It goes into the VP's folder only when the person may put files there — their own folder, a shared one, or any when they see every file; otherwise it goes to the top of the library. Sending the same file again reuses only their own copy, never someone else's. A group that sees only its members' own files sees it.
 - **The jobs** it queues name them as the author. A `print_queue` VP with no target printer picks a printer only among those the person may use ([Printer access](/features/authentication/#printer-access)); an `auto_queue` job goes only to their printers.
 - **Their filament limits** apply ([Filament access](/features/authentication/#filament-access)): a file asking for a filament their groups do not allow stays in their File Manager without a job, and a notice in their inbox says why.
 - **Commands** from the slicer's Device tab — stop, pause, AMS, … — reach the printer only when the person may control it (`printers:control` and the printer within their reach).
@@ -194,7 +194,7 @@ The code is checked at every sign-in, and again before the file is stored, again
 | any of the above with a target printer | also `printers:read`, and the target printer within their reach |
 | `proxy` | never — the real printer checks the code itself, so the slicer needs the printer's code |
 
-A disabled account signs in no more, and a person who loses a right or the printer is refused at the next sign-in or upload.
+A disabled account signs in no more, and a person who loses a right or the printer is refused at the next sign-in or upload. A slicer that stays connected is checked again every 30 seconds and disconnected once the code no longer lets the person in.
 
 ### Where people find it
 
@@ -609,7 +609,7 @@ The VP impersonates a real Bambu model so the slicer's compatibility check passe
 | `O1C2` | H2C from 2026 | 31B |
 | `O1S` | H2S | 094 |
 
-The slicer syncs a printer's details only with a VP that reports that printer's own code, and two H2C codes share one name: a VP bound to an H2C takes the code from the printer's serial (`31B…` → `O1C2`, `094…` → `O1C`). When you pick the model yourself, each H2C entry shows the serial it starts with — pick the one whose serial starts like your printer's.
+The slicer syncs a printer's details only with a VP that reports that printer's own code, and two H2C codes share one name: a VP bound to an H2C takes the code from the printer's serial (`31B…` → `O1C2`, `094…` → `O1C`). When you pick the model yourself, each H2C entry shows the serial it starts with — pick the one whose serial starts like your printer's. A VP that already reported `O1C2` now has a serial starting `31B8B`, like a real one, so the slicer sees it as a new printer: add it in the slicer again once.
 
 :::note[Model change restarts the VP]
 Changing the model regenerates the serial and restarts the listeners. The slicer will see a new printer and you'll likely need to re-add it (the cached pairing on the slicer side keys on serial).
