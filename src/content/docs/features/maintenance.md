@@ -20,7 +20,7 @@ The maintenance tracker helps you:
 
 The Maintenance page renders all printers in a 3-column responsive grid (1 column on mobile, 2 on tablet, 3 on desktop). The in-header toolbar carries search-by-name, **Status** filter (All / Overdue / Due Soon / OK), **Location** filter (auto-populated from the `storage_location` field on each printer), **Hide offline** toggle, and a sort selector (Name / Status / Hours / Location). When a Location filter is active, printer cards are grouped under that location header — the same `storage_location` value is the grouping key everywhere across BamDude (Stats, Inventory).
 
-The page has three tabs: **Status** (the printer cards with their due/warning counts and per-task progress bars), **History** (every logged reset, see [Maintenance History](#maintenance-history)) and **Settings** (the reset confirmation switch, the [Extended maintenance](#extended-maintenance) switch, the maintenance types, which printers carry them and per-printer interval overrides). The search, filters and sort of the Status tab are remembered in the browser.
+The page has two tabs: **Status** (the printer cards with their due/warning counts and per-task progress bars) and **History** (every logged reset, see [Maintenance History](#maintenance-history)). The gear button beside them opens **Settings → Maintenance**: the reset confirmation switch, the [Extended maintenance](#extended-maintenance) switch, the maintenance types, which printers carry them and per-printer interval overrides. The search, filters and sort of the Status tab are remembered in the browser.
 
 ---
 
@@ -89,7 +89,7 @@ Bambu's guides give an interval only for the air filter (1440 hours of printing)
 
 ### Custom Types
 
-Create your own maintenance tasks on the **Maintenance** page, under **Maintenance Types** → **Add Custom Type**.
+Create your own maintenance tasks in **Settings → Maintenance**, under **Maintenance Types** → **Add Custom Type**. **Printer models** limits a type to some models: picking a model takes the place of **All models**.
 
 Deleting a custom type removes it from every printer. Its maintenance history stays, under the task's name at each reset.
 
@@ -114,7 +114,7 @@ Remove irrelevant default types by clicking the delete icon. Restore all default
 | **Number of Prints** | Based on the printer's successful prints (e.g., every 50 prints) |
 | **Filament (g)** | Based on the grams of filament the printer has printed (e.g., every 1000 g) |
 
-A task type has its interval type, and a printer's task can take another one under **Interval Overrides** on the **Settings** tab. Changing only the unit there keeps the number: 100 print hours become 100 prints, not the type's default.
+A task type has its interval type, and a printer's task can take another one under **Interval Overrides** in **Settings → Maintenance**. Changing only the unit there keeps the number: 100 print hours become 100 prints, not the type's default.
 
 **What counts as a print hour.** The hours counter grows only while BamDude sees the printer connected and printing: it adds the time between two consecutive checks that both find the printer connected and in the printing state. Paused time is not counted — a paused printer does not move. Time the printer spent offline is not counted either: when a printer drops off the network and comes back later with a print running, the gap is not added, and counting resumes from the moment it is seen printing again. The same holds for a printer that was in Maintenance Mode or archived.
 
@@ -136,7 +136,7 @@ The maintenance check after a print runs for every print that ran, failed and ca
 
 **Esc** closes the dialog while the comment is empty; once you have typed one it stays open, so the text is not lost — **Cancel** still closes it.
 
-To reset without the dialog, switch off **Show the reset confirmation dialog** on the **Settings** tab (on by default). Then **Reset** resets the task at once and the history entry has no comment. The switch applies to everyone on the farm; changing it needs the `settings:update` permission. A reset from Telegram is logged the same way, without a comment. A reset made with an API key is logged under the key's owner.
+To reset without the dialog, switch off **Show the reset confirmation dialog** in **Settings → Maintenance** (on by default). Then **Reset** resets the task at once and the history entry has no comment. The switch applies to everyone on the farm; changing it needs the `settings:update` permission. A reset from Telegram is logged the same way, without a comment. A reset made with an API key is logged under the key's owner.
 
 ---
 
@@ -183,7 +183,7 @@ Telegram bot users receive actionable notifications with a **Mark Done** inline 
 
 ## :material-wrench-cog: Extended maintenance {#extended-maintenance}
 
-The **Extended maintenance** switch on the **Settings** tab (off by default, for the whole farm) adds two pages under **Maintenance** in the menu: [Downtime and repairs](/features/downtime/), a journal of every stretch a printer could not print — why it stopped, what was done, which parts went in — and [Spare parts](/features/spare-parts/), the farm's stock of spare parts — what came in and at what price, what went where — with its catalog. This page becomes the menu's **Overview** and works as before.
+The **Extended maintenance** switch in **Settings → Maintenance** (off by default, for the whole farm) adds two pages under **Maintenance** in the menu: [Downtime and repairs](/features/downtime/), a journal of every stretch a printer could not print — why it stopped, what was done, which parts went in — and [Spare parts](/features/spare-parts/), the farm's stock of spare parts — what came in and at what price, what went where — with its catalog. This page becomes the menu's **Overview** and works as before.
 
 A downtime record can mark this printer's tasks done: each resets exactly as **Reset** here does, and its history entry belongs to the record.
 

@@ -27,7 +27,7 @@ Every printer shows what is due on it and when, measured in **print hours** rath
 
 2. **Tell it about the used machines.** The three X1Cs came second-hand with three thousand hours on them. On each card, edit the **total print time** and set the real figure: intervals count from the printer's runtime plus this offset, so a machine that has printed for two years is not treated as new.
 
-3. **Tune an interval for the shop.** The A1 minis run PETG-CF all week and need their nozzles more often. On the card's **Settings** tab, override **Clean Nozzle** on those printers from 100 to 50 print hours; the farm default stays.
+3. **Tune an interval for the shop.** The A1 minis run PETG-CF all week and need their nozzles more often. In **Settings → Maintenance**, under **Interval Overrides**, override **Clean Nozzle** on those printers from 100 to 50 print hours; the farm default stays.
 
 4. **Add what the wiki says and the list does not.** **Maintenance Types → Add Custom Type**: *Replace carbon filter*, **Calendar Days** `90`, **Printer models** X1C and P1S only, and the wiki page as its **Documentation Link**. It appears on exactly those cards.
 

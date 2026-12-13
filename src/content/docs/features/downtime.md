@@ -9,7 +9,7 @@ With **Extended maintenance** switched on, BamDude keeps a journal of printer do
 
 ## :material-toggle-switch: Turning it on {#turning-it-on}
 
-On the **Maintenance** page, **Settings** tab, switch on **Extended maintenance**. The switch applies to the whole farm; changing it needs the `settings:update` permission. It is off on a new farm.
+Under **Settings → Maintenance**, switch on **Extended maintenance**. The switch applies to the whole farm; changing it needs the `settings:update` permission. It is off on a new farm.
 
 With it on, **Maintenance** in the menu opens a second level:
 
@@ -63,7 +63,7 @@ The filters: **State** (All / Open / Closed), **Printer**, **Without cause only*
 
 ### A record by hand {#a-record-by-hand}
 
-**New record** opens a record yourself — for a stop the triggers could not see, or one in the past. Choose the **Printer**, the **Start**, the **End** (leave it empty for a downtime still going on), a **Cause** and a **Description**, then **Create**. The end may equal the start but not come before it.
+**New record** opens a record yourself — for a stop the triggers could not see, or one in the past. Choose the **Printer**, the **Start**, the **End** (leave it empty for a downtime still going on), a **Cause** and a **Description**, then **Create**. The end may equal the start but not come before it. **Cause** lists the causes [offered](#causes) for the chosen printer.
 
 A printer has one open record at most: when you open a second one for a printer that already has one, BamDude takes you to the open record instead.
 
@@ -176,18 +176,18 @@ The record also shows its duration, the printer's print hours at the start, who 
 
 ## :material-tag-multiple: Causes and HMS codes {#causes-and-hms-codes}
 
-The tab **Causes and HMS codes** holds the farm's two lists.
+The farm's two lists are cards of **Settings → Maintenance**, shown there while Extended maintenance is on; the gear button beside the tabs of **Downtime and repairs** leads to them.
 
 ### Causes {#causes}
 
-A cause is what a downtime is put down to. Ten come with BamDude, each in a category:
+A cause is what a downtime is put down to. Eleven come with BamDude, each in a category:
 
 | Category | Causes |
 |---|---|
 | Hotend and nozzle | Nozzle clog, Hotend replacement |
 | Extruder | Extruder grinding filament |
 | Motion | Belt or rod problem |
-| Bed and adhesion | Bed adhesion |
+| Bed and adhesion | Bed adhesion, Swap Mode failure |
 | AMS and feed | AMS feed problem |
 | Electrics and board | Electrical fault |
 | Firmware and connection | Firmware or network |
@@ -195,6 +195,8 @@ A cause is what a downtime is put down to. Ten come with BamDude, each in a cate
 | Planned maintenance | Planned maintenance |
 
 There is also the category **Other**. **Add cause** needs `maintenance:create`; renaming a cause, its **Category**, **Planned** (a planned stop such as scheduled maintenance, counted apart from failures) and **Archive** need `maintenance:update`. A cause is archived, never deleted: the records that name it keep it. **Show archived** lists the archived ones, and **Restore** brings one back.
+
+A cause is offered for the printer models it names. **Printer models** under it is **All models** or a list of models: picking a model takes the place of **All models**, and removing the last one gives **All models** back. **Swap Mode only** offers a cause only for a printer with Swap Mode on – **Swap Mode failure** comes that way. The cause lists of a record, of [several records](#bulk-cause), of the Maintenance Mode prompt and of the Telegram bot show the causes offered for the record's printer. A record keeps the cause it has when the cause stops being offered for its printer; giving a record a cause that is not offered for its printer is refused: **This downtime cause is not offered for this printer**. A record of a deleted printer takes any cause. Changing a cause's models or **Swap Mode only** needs `maintenance:update`.
 
 ### HMS codes that open no record {#hms-codes}
 
@@ -210,7 +212,7 @@ Adding a code needs `maintenance:update`, removing one `maintenance:delete`.
 
 The [Telegram](/features/telegram-bot/) alert of a printer error, a failed print, an AI detection or a printer that went offline carries a row of buttons while the printer has an open record:
 
-- **Cause** — pick a category, then the cause.
+- **Cause** — pick a category, then the cause; only the causes offered for the printer are listed.
 - **Description** — your next text message becomes the record's description, replacing the one it had; **Cancel** leaves it.
 - **Close downtime** — closes the record now.
 
