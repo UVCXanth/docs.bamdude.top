@@ -14,14 +14,14 @@ Twelve delivery channels, one editor, one routing config. Subscribe each provide
 | **Telegram** | Medium | Via the BamDude bot, with actionable inline buttons (clear plate, mark maintenance done, pause/stop). Each Telegram provider routes only to its own authorised chats that subscribed to the event. |
 | **Discord** | Easy | Channel webhook URL, embed formatting, image attachments. |
 | **Email (SMTP)** | Medium | STARTTLS / SSL / plain. Per-provider `to_email` so different users see different bodies. |
-| **Pushover** | Easy | Priority levels, image attachment up to 2.5 MB. |
+| **Pushover** | Easy | Priority levels, a sound of your choice, image attachment up to 2.5 MB. |
 | **ntfy** | Easy | Topic-based, optional bearer token, image attachments. |
 | **Bark** | Easy | iOS-only, no account. Interruption levels — **Critical** delivers through Silent mode and Focus. Public relay or your own `bark-server`. |
 | **Gotify** | Easy | Your own Gotify server — app token in a header, per-event priority, photo as a link. |
 | **Notify!** | Easy | iOS app (also Mac, browser, groups) — device ID and token; iOS Live Activities and Lock Screen widgets; photo as a link. |
 | **CallMeBot** | Easy | WhatsApp / Signal bridge — phone + API key, URL-encoded message. |
 | **Signal CLI API** | Medium | Self-hosted [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) — recipient numbers or one group, image attachments. |
-| **Home Assistant** | Easy | `persistent_notification.create` or any `notify.*` service. Single global HA URL/token from Settings (or `HA_URL` / `HA_TOKEN` env). |
+| **Home Assistant** | Easy | `persistent_notification.create`, any `notify.*` service, or any other action (`light.turn_on`, `script.turn_on`). Single global HA URL/token from Settings (or `HA_URL` / `HA_TOKEN` env). |
 | **Webhook** | Flexible | Generic JSON or Slack-format POST, custom field names, base64 image, optional bearer token. |
 
 ---
@@ -101,6 +101,8 @@ Per-user push service with native iOS/Android apps and on-device priority escala
 | **App token** | From the Application you just created |
 
 Pushover has one **Priority** per provider (`-2…+2`, `0` = normal), applied to everything that provider sends. Per-event priority is ntfy's and Gotify's (see below).
+
+**Notification Sound** is optional: pick one of Pushover's built-in sounds from the suggestions (clear the field to see them all), or type the name of a custom sound uploaded to your Pushover account, then press **Test Configuration** to hear it. Left empty, the phone plays its own default sound.
 
 :::note[Priority 2 (Emergency) needs two extra fields]
 Pushover *mandates* a retry interval and an expiry for Emergency alerts — they re-alert until you acknowledge them, so it refuses any priority-2 message that doesn't say how often and for how long. Set **Priority** to `2` and two fields appear:
@@ -195,7 +197,8 @@ Zero-config when HA is already wired up under **Settings** → **Network** → *
 
 | Field | Value |
 |---|---|
-| **Home Assistant service** | Optional — any HA service, e.g. `notify.mobile_app_myphone`. Accepted as `notify.x`, `notify/x` or `api/services/notify/x`. Empty = `persistent_notification.create` |
+| **Mode** | **Notification** (default) sends a title and a message; **Action** calls a service with the Data object alone — see [Action mode](#home-assistant-action-mode) |
+| **Home Assistant service** | Optional for a notification — any HA service, e.g. `notify.mobile_app_myphone`. Accepted as `notify.x`, `notify/x` or `api/services/notify/x`. Empty = `persistent_notification.create`. Required for an action |
 | **Data (JSON)** | Optional — a JSON **object** forwarded as HA's nested `data`, the same place an automation puts it |
 
 The **Data** field is what makes an Android push behave. HA's mobile-app integration takes its options there, not in the title and message:
@@ -211,6 +214,19 @@ So `ttl: 0` stays the number HA expects, and so nested options are possible at a
 
 Leave it empty and nothing changes: it is only sent when filled in, because `persistent_notification.create` rejects extra keys.
 :::
+
+Text values in the Data object can hold the event's [template variables](#message-template-variables) — `{printer}`, `{filename}` and the rest: they are filled in for each event, in both modes. A placeholder the event doesn't have stays as written, and **Test Configuration** sends them all as written.
+
+#### Action mode { #home-assistant-action-mode }
+
+With **Mode** set to **Action**, the channel calls its service with the Data object as the whole request — no title, no message. That is what services other than notifications accept: `light.turn_on`, `light.turn_off`, `script.turn_on`, `scene.turn_on`. Home Assistant then does the rest — which device, when, under which conditions. Flash the workshop light red when a print fails: subscribe the channel to **Print Failed**, set the service to `light.turn_on` and the Data to
+
+```json
+{ "entity_id": "light.workshop", "color_name": "red", "flash": "long" }
+```
+
+- An action needs a service: the form does not save one without it.
+- It runs on every event the channel is subscribed to, as it happens: there is no daily digest for it, and no photo is attached.
 
 :::tip[Forward HA notifications to other channels]
 Use HA automations to mirror these persistent notifications to the HA Companion app, Telegram, ntfy, etc. — gives you a single audit log in HA plus your usual mobile push.
@@ -553,7 +569,7 @@ This is independent of the daily digest / quiet hours pipeline below — a quiet
 
 Configuration shape varies by provider type — the Telegram bot is special.
 
-**Non-telegram providers (email / ntfy / pushover / discord / webhook / homeassistant / callmebot / signal / gotify / notify)** carry both settings on the provider row itself:
+**Non-telegram providers (email / ntfy / pushover / discord / webhook / homeassistant / callmebot / signal / gotify / notify)** carry both settings on the provider row itself (a Home Assistant channel in [Action mode](#home-assistant-action-mode) has no digest):
 
 | Setting | Where | Effect |
 |---|---|---|
@@ -639,6 +655,8 @@ Templates substitute `{variable}` placeholders. The schema is locked per event, 
 | `{material}` | Aggregate material name |
 | `{reason}` | Failure reason (failed/stopped only) |
 | `{finish_photo_url}` | Camera snapshot URL (see below) |
+| `{submitted_by}` | The account that sent the job — empty when nobody is known (start / complete / failed / stopped) |
+| `{submitted_by_email}` | That account's email — empty unless an administrator turned on **Submitter's email in notifications**; see [below](#submitter-email) |
 
 **Printer events** (`printer_offline`, `printer_error`):
 
@@ -725,13 +743,20 @@ Templates substitute `{variable}` placeholders. The schema is locked per event, 
 
 Click **Reset to default** in the editor to restore the original template from `notification_templates_{en,uk}.json`.
 
+### Who sent the job { #submitter-email }
+
+`{submitted_by}` names the account that sent the job, so a print notification can say whose print it is. `{submitted_by_email}` is that account's email, for a webhook bridge that turns it into a mention in a chat app. Both are empty when nobody is known: a print started on the printer itself, an account since deleted.
+
+The email stays empty until an administrator turns on **Submitter's email in notifications** under Settings → Notifications. Off by default: with it on, anyone who may edit notification templates or channels can send every submitter's email to a server of their choosing.
+
 ### Photos in notifications
 
-Events that have a camera frame carry it: the finish photo on print completion and failure, the first-layer snapshot, the frame the detector flagged on **AI Failure Detection**, the frame the check judged on **Plate Not Empty**, and a snapshot with a printer error.
+Events that have a camera frame carry it: a snapshot when a print starts and at each progress milestone, the finish photo when a print completes, fails or is stopped, the first-layer snapshot, the frame the detector flagged on **AI Failure Detection**, the frame the check judged on **Plate Not Empty**, and a snapshot with a printer error.
 
 - **Most channels receive the picture itself** — Telegram, Discord, Pushover, ntfy, Signal and generic-format webhooks. Email embeds the finish photo when its template uses `{finish_photo_url}` (see below).
 - **Home Assistant, Bark, Gotify, Notify! and Slack / Mattermost-format webhooks receive a link** to a copy of that one picture, because these services fetch it themselves. Home Assistant gets it only with a custom `notify.*` service, as `data.image` — unless your **Data (JSON)** field sets its own `image`. Bark shows it as the notification's icon, Gotify as a large picture in its Android app, Notify! as the notification's picture (an HTTPS link only; browser and group recipients get none). This needs the **External URL** setting; without it these channels get text only.
 - **Attach photos** — every channel has this switch, on by default. Off, that channel gets text only.
+- **Attach the photo to** — with **Attach photos** on, the channel's dialog lists the events it is subscribed to that can carry a photo. Untick one and that event goes out as text only — keep the photo on a failed print and leave it off the progress milestones, say. A Telegram channel lists every such event, because its chats choose their own events. The channel's card names the events sent without a photo (**No photo for:**).
 
 The copy a link points to has an unguessable address, needs nothing but the link to open, and stops working after 3 days. It opens that one picture only — not the archive and not a camera.
 

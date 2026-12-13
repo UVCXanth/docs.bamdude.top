@@ -170,7 +170,9 @@ description: "Кожен ключ налаштувань — загальні, �
 | `mqtt_username` / `mqtt_password` | пусто | Auth брокера. Пароль шифрується at-rest. |
 | `mqtt_use_tls` | `false` | TLS для з'єднання з MQTT-брокером. |
 | `mqtt_tls_verify` | `false` | Коли TLS увімкнено — звіряти сертифікат та ім'я хоста брокера з довіреними центрами системи й не підключатися, якщо перевірка не пройшла. Вимкнено — приймається будь-який сертифікат (самопідписаний брокер працює). |
-| `mqtt_topic_prefix` | `bambuddy` | Prefix для всіх республікованих топіків. Успадковано з апстрім Bambuddy — змініть на `bamdude` на свіжих інсталяціях, якщо так зручніше. |
+| `mqtt_topic_prefix` | `bamdude` | Prefix для всіх республікованих топіків. Інсталяція, що його ніколи не задавала, раніше публікувала під `bambuddy/` — виставте `bambuddy`, щоб лишити ті топіки. |
+| `mqtt_ha_discovery_enabled` | `false` | Публікувати конфіги [виявлення в Home Assistant](/uk/features/mqtt/#home-assistant-discovery), щоб принтери й модулі AMS з'являлися в Home Assistant як пристрої. Лише адміністратори. |
+| `mqtt_ha_discovery_prefix` | `homeassistant` | Префікс виявлення Home Assistant. Без `+` і `#`; поки виявлення ввімкнене, має відрізнятися від `mqtt_topic_prefix`. Лише адміністратори; відновлення з Git лишає значення цієї інсталяції. |
 | `ftp_retry_enabled` | `true` | Перевикачувати FTP 3MF, коли принтер був недосяжний на старті. Див. [Print Archive](/uk/features/archiving/). |
 | `ftp_retry_count` | `3` | Максимум retry на цикл (1–10). |
 | `ftp_retry_delay` | `2` | Секунди між retry (1–30). |
@@ -188,6 +190,7 @@ description: "Кожен ключ налаштувань — загальні, �
 |---|---|---|
 | `telegram_registration_open` | `false` | Коли `true`, невідомі Telegram-чати авто-реєструються з `is_active=False, group_id=NULL` (pending admin activation). Коли `false`, невідомі чати відхиляються одразу. Окремого "approval"-режиму немає — auto-register-then-activate flow робить саме `true`. |
 | `user_notifications_enabled` | `true` | Увімкнути per-user email-нотифікації для друків, які користувач власник (потрібен Advanced Authentication). |
+| `notification_submitter_email_enabled` | `false` | Заповнювати `{submitted_by_email}` у сповіщеннях про друк email-ом відправника. Лише адміністратори; відновлення з Git його не вмикає. Див. [Хто надіслав завдання](/uk/features/notifications/#submitter-email). |
 
 ## :material-puzzle: Інтеграції
 

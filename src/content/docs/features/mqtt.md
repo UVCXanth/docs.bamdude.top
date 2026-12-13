@@ -33,6 +33,10 @@ Navigate to **Settings > Network > MQTT Publishing**.
 | **Topic Prefix** | Prefix for all topics | `bamdude` (set to `bambuddy` to keep the topics of an install that still used the old default) |
 | **Use TLS** | Enable TLS/SSL encryption | Off |
 | **Verify the broker's certificate** | Shown when Use TLS is on. Check the certificate and the host name against the system's trusted authorities; refuse to connect when the check fails. | Off |
+| **Home Assistant discovery** | Printers and AMS units appear in Home Assistant as devices — see [below](#home-assistant-discovery) | Off |
+| **Discovery prefix** | Home Assistant's MQTT discovery prefix. Cannot contain `+` or `#`, and must differ from the Topic Prefix | `homeassistant` |
+
+All of these are saved with **Save connection**; it stays disabled while the discovery prefix is one BamDude would refuse.
 
 :::tip[Port auto-population]
 When you toggle **Use TLS** on, the port field auto-fills `8883` (the default MQTT-over-TLS port). Toggle it off and the port snaps back to `1883`. You can override either default — auto-fill only fires when the field still holds the default for the previous mode.
@@ -113,9 +117,12 @@ All payloads are JSON objects. Example printer status payload:
   "printer_id": 1,
   "printer_name": "X1C-1",
   "printer_serial": "00M09C411500579",
+  "model": "X1C",
+  "firmware_version": "01.08.02.00",
   "timestamp": "2026-05-04T12:00:00.000000",
   "connected": true,
-  "state": "PRINTING",
+  "state": "RUNNING",
+  "stg_cur_name": "Printing",
   "progress": 45.5,
   "remaining_time": 3600,
   "layer_num": 150,
@@ -151,13 +158,44 @@ All payloads are JSON objects. Example printer status payload:
 
 The status payload is throttled to roughly 1/second — the printer-side MQTT can fire several times per second on heavy prints, so BamDude coalesces. A printer going offline or coming back is published at once, never held back by the throttle.
 
-`door_open`, `active_extruder`, `tray_now`, `ams`, `vt_tray` and `hms_errors` are built by the same code as the printer's REST status (`GET /api/v1/printers/{id}/status`) and the web interface's live updates, in the same shape; the AMS example above is shortened. One case reads differently from the REST answer: on a printer without an AMS `ams` is `null` (REST: `[]`). A drying cycle started from BamDude shows its filament and target temperature, as the card does. `vt_tray` and `hms_errors` are empty lists when there is nothing to report.
+`model` is the printer's model, `firmware_version` its firmware and `stg_cur_name` what it is doing within its state, as the printer card names it (`null` when it says nothing more). `door_open`, `active_extruder`, `tray_now`, `ams`, `vt_tray` and `hms_errors` are built by the same code as the printer's REST status (`GET /api/v1/printers/{id}/status`) and the web interface's live updates, in the same shape; the AMS example above is shortened. One case reads differently from the REST answer: on a printer without an AMS `ams` is `null` (REST: `[]`). A drying cycle started from BamDude shows its filament and target temperature, as the card does. `vt_tray` and `hms_errors` are empty lists when there is nothing to report.
 
 ---
 
-## :material-home-assistant: Home Assistant Example
+## :material-home-assistant: Home Assistant discovery { #home-assistant-discovery }
 
-BamDude does not currently publish Home Assistant MQTT-discovery messages — you wire sensors manually under your `configuration.yaml`. The flat topic / JSON payload structure is mature, so manual configuration is straightforward.
+Turn on **Home Assistant discovery** under Settings → Network → MQTT Publishing and press **Save connection**: every printer appears in Home Assistant as a device of its own, no YAML. Home Assistant's MQTT integration must be connected to the same broker; the devices show up under **Settings → Devices & services → MQTT**.
+
+A printer device has:
+
+| Entity | Notes |
+|---|---|
+| State | The device's main entity: idle, printing, paused, finished, failed, preparing, slicing |
+| Stage | What the printer is doing within that state, as the printer card names it |
+| Progress · Remaining time · End time | End time only while printing, to the minute |
+| Layer · Total layers · Job | |
+| Nozzle and bed temperature, each with its target | Plus a second nozzle on dual-nozzle printers, and the chamber on models that report it |
+| Part cooling fan · Auxiliary fan · Chamber fan · Heatbreak fan | The last three start disabled — enable them in Home Assistant if you want them |
+| Speed level | silent, standard, sport, ludicrous |
+| Wi-Fi signal · HMS errors | Diagnostic; HMS errors counts the active errors and lists them as an attribute |
+| Online · Problem · Chamber light · Plate needs clearing | Online stays available while the printer is off |
+| Door | Only on models with a door sensor |
+| External spool | One per external spool holder: the filament type, with its colour, remaining, brand and name as attributes |
+| Print · Printer error · Filament low | Event entities; Print fires `started`, `completed` and `failed` |
+
+And device triggers for automations: print started, print completed, print failed, printer error, filament low.
+
+Each AMS unit is a device of its own, named after its printer (`X1C-1 AMS-A`) and linked to it, with humidity and temperature (not on an AMS Lite), drying time remaining (AMS 2 Pro and AMS HT) and a sensor per slot like the external spool's.
+
+- **Read-only.** Nothing in Home Assistant controls a printer through it.
+- **Availability.** The entities are unavailable while BamDude is not connected to the broker or the printer is offline — all but **Online**.
+- **Discovery prefix.** `homeassistant`, Home Assistant's own default; change it only if you changed it there. It must differ from the Topic Prefix.
+- **Kept in step.** A renamed printer, a firmware update, an AMS unit added or removed follow with the printer's next status. Home Assistant restarting gets every device again. With the **External URL** setting, a device's page in Home Assistant links to BamDude.
+- **Cleared.** A deleted printer, a removed AMS unit, and the devices of a discovery switched off or moved to another prefix are removed from Home Assistant — also when the broker was unreachable at the time: BamDude clears them once it is back.
+
+### Sensors by hand
+
+For a sensor discovery doesn't make, wire it under your `configuration.yaml` from the status topic:
 
 ```yaml
 mqtt:
@@ -256,6 +294,7 @@ The Settings page shows a connection-status dot:
 | TLS handshake error | Broker doesn't actually speak TLS on the configured port — `1883` is plain, `8883` is TLS by convention. Toggle Use TLS to match. |
 | Topic not publishing | The event isn't firing yet — check the printer / queue is actually doing the thing the topic claims to track. `bambuddy/printers/.../print/started` only fires when a print begins, not on every reconnect. |
 | Subscriber sees nothing | Subscriber's topic filter doesn't match. Use `bambuddy/#` to see everything, then narrow once you confirm the prefix. |
+| No devices in Home Assistant | Home Assistant's MQTT integration must use the same broker, and the discovery prefix must match its own (`homeassistant` unless you changed it). A printer appears after it has reported once. |
 
 ### Testing with mosquitto_sub
 

@@ -170,7 +170,9 @@ public internet, is checked by the stricter rule it always should have used.
 | `mqtt_username` / `mqtt_password` | empty | Broker auth. Password is encrypted at rest. |
 | `mqtt_use_tls` | `false` | Use TLS for the MQTT broker connection. |
 | `mqtt_tls_verify` | `false` | With TLS on, check the broker's certificate and host name against the system's trusted authorities and refuse to connect when the check fails. Off accepts any certificate (a self-signed broker works). |
-| `mqtt_topic_prefix` | `bambuddy` | Prefix for all republished topics. Inherited from upstream Bambuddy — change to `bamdude` on fresh installs if you prefer. |
+| `mqtt_topic_prefix` | `bamdude` | Prefix for all republished topics. An install that never set it published under `bambuddy/` before — set `bambuddy` to keep those topics. |
+| `mqtt_ha_discovery_enabled` | `false` | Publish [Home Assistant discovery](/features/mqtt/#home-assistant-discovery) configs so printers and AMS units appear in Home Assistant as devices. Administrators only. |
+| `mqtt_ha_discovery_prefix` | `homeassistant` | Home Assistant's discovery prefix. No `+` or `#`; must differ from `mqtt_topic_prefix` while discovery is on. Administrators only; a Git restore keeps this installation's value. |
 | `ftp_retry_enabled` | `true` | Retry FTP 3MF downloads when the printer was unreachable at print start. See [Print Archive](/features/archiving/). |
 | `ftp_retry_count` | `3` | Maximum retries per attempt cycle (1–10). |
 | `ftp_retry_delay` | `2` | Seconds between retries (1–30). |
@@ -188,6 +190,7 @@ public internet, is checked by the stricter rule it always should have used.
 |---|---|---|
 | `telegram_registration_open` | `false` | When `true`, unknown Telegram chats are auto-registered as inactive (pending admin activation). When `false`, unknown chats are rejected outright. There is no separate "approval" mode — the auto-register-then-activate flow is what `true` does. |
 | `user_notifications_enabled` | `true` | Enable per-user email notifications for prints the user owns (requires Advanced Authentication). |
+| `notification_submitter_email_enabled` | `false` | Fill `{submitted_by_email}` in print notifications with the submitter's email. Administrators only; a Git restore does not turn it on. See [Who sent the job](/features/notifications/#submitter-email). |
 
 ## :material-puzzle: Integrations
 
