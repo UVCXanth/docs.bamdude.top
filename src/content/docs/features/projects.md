@@ -37,6 +37,14 @@ An order carries a name, an optional customer, a description, a colour badge, ta
 
 The **External ID** field, beside **Link** in the order form, holds the order's number in another system — a shop or an accounting system — up to 128 characters; spaces around it are dropped, and two orders may share one. It is shown in brackets after the order's code wherever the code names the order — the order's header, the orders table, the cards and the board: `OR-0042 (12345)`. The orders search finds an order by it, and a change of it shows in the order's activity. **Duplicate** copies neither the external ID nor the link: both name the source order in that other system, and a repeat order is a different order there.
 
+### Production and dispatch
+
+In **Settings → General → Appearance → Order progress**, choose the standard summary, one stacked bar, separate production and dispatch bars, or both views. The setting applies across the farm. Orders for stock and cancelled orders keep the standard summary.
+
+For example, if you print 370 of 1,000 units and issue 200, **Printed** stays at 370. You still owe the customer 800 units. **Available (est.)** shows 170 and **Still needed** shows 630. For each partial delivery, record only the quantity on its dispatch note in your external system.
+
+Expand **Held for this order** to see what the estimate covers. It includes stock held for the order, kits ready to assemble and output eligible for receipt, including unchecked prints. Check the physical count before handing goods over. The dispatch target includes separately ordered extra parts.
+
 ### Order lines
 
 Orders also have a stage and a responsible operator, separate from active/completed/cancelled status. Use the list's cards, table, kanban, workspace or deadline view to follow the same work. The readiness forecast names missing estimates or unplaceable plates instead of treating them as zero; the order detail shows machine-hours by printer model. See [When will it be ready?](/scenarios/when-will-it-be-ready/).
