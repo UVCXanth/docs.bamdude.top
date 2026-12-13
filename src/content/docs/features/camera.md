@@ -256,9 +256,10 @@ If its containment or local connection fails, camera functions become
 unavailable; the application health endpoint and unrelated printing/queue work
 continue. Jobs that explicitly require a camera check may wait for recovery.
 The worker restarts with bounded backoff after a process failure. Check
-**Information → Camera worker** for the reason and next retry time. A Virtual Printer
-camera passthrough is a worker-owned, byte-for-byte raw TCP lease; its other
-functions keep running during a camera outage.
+**Information → Camera worker** for the reason and next retry time. A Virtual Printer's
+camera runs in the worker too, as a lease: it checks the access code the slicer
+signs in with and signs in to the printer with the printer's own code. The VP's
+other functions keep running during a camera outage.
 
 Process isolation does not replace a hardware test. Camera firmware, Wi-Fi, `ffmpeg`
 and hardware-decoder behaviour still depend on the host and the camera model.

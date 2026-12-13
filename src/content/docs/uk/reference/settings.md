@@ -88,6 +88,7 @@ description: "Кожен ключ налаштувань — загальні, �
 | `virtual_printer_enabled` | `false` | Master-toggle для [фічі віртуального принтера](/uk/features/virtual-printer/). Per-VP рядки живуть у таблиці `virtual_printers`. |
 | `virtual_printer_access_code` | пусто | 8-символьний код, яким мають автентифікуватися слайсери до будь-якого VP. Per-VP override живе на рядку `virtual_printers`. |
 | `virtual_printer_mode` | `file_manager` | Default-режим для нових VP-рядків: `file_manager`, `print_queue` або `proxy`. Див. [Режими VP](/uk/features/virtual-printer/#modes). |
+| `virtual_printer_connect_instructions` | пусто | Markdown до 4000 символів, який кожна людина бачить угорі сторінки **Підключити слайсер** — скажімо, *спершу підключіться до VPN*. Задається в **Налаштування → Віртуальний принтер → Підключити слайсер**. Див. [Особисті коди доступу](/uk/features/virtual-printer/#personal-access-codes). |
 | `preferred_slicer` | `bambu_studio` | `bambu_studio` або `orcaslicer`. Який слайсер пропонувати у workflows, що лінкають назовні. |
 
 ## :material-content-cut: Slicer API

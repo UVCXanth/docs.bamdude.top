@@ -123,7 +123,7 @@ Each user has their own Bambu Cloud login -- signing in as User A doesn't affect
 | `queue:update_own` | Edit only queue items you added. |
 | `library:update_all` | Rename / move / delete any library file. |
 
-**Ownerless items.** Some content has no owner -- e.g. archives created before authentication existed, prints triggered by an auto-virtual-printer, or webhook-uploaded library files. These require `*_all` to modify; users with only `*_own` see them as read-only.
+**Ownerless items.** Some content has no owner -- e.g. archives created before authentication existed, files and jobs a Virtual Printer received under its own access code, or webhook-uploaded library files. These require `*_all` to modify; users with only `*_own` see them as read-only.
 
 Users in multiple groups inherit the **union** of all groups' permissions -- assignments are additive, not least-privilege-min.
 
@@ -199,6 +199,7 @@ What follows the person:
 - an **API key** reaches the printers on its own list that its owner reaches ([API keys](/features/api-keys/));
 - a **Telegram chat** reaches the printers on its own list that its group reaches — the linked user adds nothing; its daily digest lists only their events, and a chat limited to printers does not add Auto Queue jobs ([Telegram permissions](/features/telegram-auth/));
 - **Cam Wall**, streaming-overlay and status-monitor links show their owner's printers ([Camera](/features/camera/));
+- a slicer signed in to a **Virtual Printer** with a [personal access code](/features/virtual-printer/#personal-access-codes) reaches only a VP whose target printer the person reaches, a queue VP without a target picks among their printers, and the slicer's commands and camera need that printer in their reach;
 - an **Auto Queue** job goes only to its author's printers, and waits with the reason when none of them fits ([Auto Queue](/features/auto-queue/#eligibility-rules)). When a limited person is deleted, their waiting jobs wait for an administrator to start them.
 
 For an administrator only:
@@ -225,7 +226,7 @@ The rule holds for every job and every spool, for whoever the job is for:
 
 - an **API key** follows its owner; a slicer connector and every other way of adding a job follow whoever adds it;
 - a **Telegram chat** follows its group and its linked user: a filament both allow ([Telegram permissions](/features/telegram-auth/));
-- a queued or **Auto Queue** job follows its **author**, asked again at every decision and just before the start. A job with no author — from a Virtual Printer, or a chat with no linked user — may use any filament. When a limited person is deleted, their waiting jobs wait for an administrator to start them; whoever presses **Release to auto-start** on such a job becomes its author, and that person's groups judge its filaments. Such an **Auto Queue** job placed with *Assign now*, or taken off manual start, keeps no author and may use any filament.
+- a queued or **Auto Queue** job follows its **author**, asked again at every decision and just before the start. A job with no author — from a Virtual Printer under its own access code, or a chat with no linked user — may use any filament. A file sent with a [personal access code](/features/virtual-printer/#personal-access-codes) is its person's: a filament they may not use queues nothing, and their inbox says why. When a limited person is deleted, their waiting jobs wait for an administrator to start them; whoever presses **Release to auto-start** on such a job becomes its author, and that person's groups judge its filaments. Such an **Auto Queue** job placed with *Assign now*, or taken off manual start, keeps no author and may use any filament.
 
 What is judged:
 

@@ -88,6 +88,7 @@ The source of truth is `backend/app/schemas/settings.py::AppSettings`. If a sett
 | `virtual_printer_enabled` | `false` | Master toggle for the [virtual printer feature](/features/virtual-printer/). Per-VP rows live in the `virtual_printers` table. |
 | `virtual_printer_access_code` | empty | 8-character access code that slicers must use to authenticate against any virtual printer. Per-VP overrides live on the `virtual_printers` row. |
 | `virtual_printer_mode` | `file_manager` | Default mode for new VP rows: `file_manager`, `print_queue`, or `proxy`. See [Virtual printer modes](/features/virtual-printer/#modes). |
+| `virtual_printer_connect_instructions` | empty | Markdown, up to 4000 characters, shown to every person at the top of the **Connect slicer** page — *connect to the VPN first*, say. Set in **Settings → Virtual Printer → Connect slicer**. See [Personal access codes](/features/virtual-printer/#personal-access-codes). |
 | `preferred_slicer` | `bambu_studio` | `bambu_studio` or `orcaslicer`. Which slicer to suggest in workflows that link out. |
 
 ## :material-content-cut: Slicer API

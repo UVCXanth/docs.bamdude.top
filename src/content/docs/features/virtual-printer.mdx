@@ -1,6 +1,6 @@
 ---
 title: "Virtual Printer"
-description: "Emulate a Bambu printer for slicer uploads — review, per-printer queue, auto-queue, or proxy"
+description: "Emulate a Bambu printer for slicer uploads — File Manager, per-printer queue, auto-queue, or proxy; a personal access code per person"
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -15,7 +15,7 @@ Each VP:
 
 - Advertises itself over **SSDP** with a real Bambu model code (X1C / P1S / A1 Mini / H2D / …) so slicers discover it automatically.
 - Runs its **own FTPS + MQTT + SSDP servers** on its Bind IP. Each simultaneously enabled VP needs a different local IP because the service ports are fixed. Add IP aliases when the host does not already have enough suitable addresses.
-- Carries an **access code** like a real printer — slicers prompt for it on first use and cache it afterwards.
+- Carries an **access code** like a real printer — slicers prompt for it on first use and cache it afterwards. Each person may type their own [personal access code](#personal-access-codes) instead, and what they send is then theirs.
 - Has a **serial number** and **model code** that match Bambu's real format, so the slicer's compatibility checks pass.
 
 ---
@@ -27,7 +27,7 @@ A VP runs in **exactly one mode**. The mode is set per-VP and validated server-s
 | Mode | What happens to uploads | Use case |
 |------|-------------------------|----------|
 | **`file_manager`** (default) | Upload is saved to the **[File Manager](/features/file-manager/) library** and nothing else happens — no print, no queue entry. An operator prints it from there when ready. | Multi-user / multi-machine inbox where every upload gets a look before printing — also the right mode if you only want to **keep** the file without printing. |
-| **`print_queue`** | Upload is archived **and** queued on a **specific** target printer. With `auto_dispatch=true` the queue item starts immediately; with `auto_dispatch=false` it waits for an explicit Start click. | You always print this VP's uploads on the same machine. |
+| **`print_queue`** | Upload is saved to the File Manager library **and** queued on a **specific** target printer. Without a target printer (the printer list's **Any available** entry), each job goes to the least busy online printer of the VP's model that fits it, or stays in the File Manager when none does. With `auto_dispatch=true` the queue item starts immediately; with `auto_dispatch=false` it waits for an explicit Start click. | You always print this VP's uploads on the same machine. |
 | **`auto_queue`** | The file is saved to the library and, after plate validation, added to [Auto-Queue](/features/auto-queue/). The machine is chosen by exact model and the complete filament, feed, and nozzle requirements. **Force colour match** requires the colors of every used channel. | Load-balancing across a farm. |
 | **`proxy`** | The slicer's TLS session is TCP-proxied to a real `target_printer_id` — BamDude is just the public endpoint. | Remote printing — slicer reaches BamDude over LAN/VPN, BamDude reaches the printer. |
 
@@ -47,10 +47,10 @@ How it works (operator-relevant subset):
 - The VP caches the printer's last `push_status` and `info.get_version` and serves a near-byte-identical copy to the slicer. Only the upload-state fields BamDude owns (`gcode_state`, `gcode_file`, `prepare_percent`, `subtask_name`) are overridden.
 - **The slicer's Device tab shows the target printer's live print progress** — current stage, percentage, layer count and time remaining — so you can watch a running job from the slicer you sent it from. The **Send button stays enabled the whole time**, so you can queue the next job while the current one prints. See the note below for why that combination needs a small deception.
 - Slicer-issued commands (AMS load / unload, xcam toggles, `extrusion_cali_get` k-profile fetches, …) are forwarded to the real printer. `project_file` / `gcode_file` still terminate locally — the file lives on BamDude.
-- Camera streaming uses a raw TCP passthrough on `<bind_ip>:322` → `printer:322` (same approach proxy mode uses).
+- The slicer's camera goes through the VP on the target printer's camera port — `<bind_ip>:322` for X1 / H2 / P2, `:6000` for A1 / P1. BamDude answers it itself: it ends the slicer's TLS with the VP's certificate, checks the access code the slicer signs in with, and signs in to the printer with the **printer's own** code.
 
-:::caution[Same access code on the VP and its target]
-BambuStudio authenticates RTSPS with whatever access code is in its slicer profile — the VP and its target printer must share the same access code, or the camera button will hit "LAN connection failed". MQTT and FTPS work either way. Set both via **Settings → Virtual Printer → Edit** and **Settings → Printers → Edit**.
+:::note[Which codes open the camera]
+A VP with a target printer takes that printer's access code (the field on its card is read-only; change the printer's code to change it). The camera accepts that code and the [personal access code](#personal-access-codes) of anyone who may view that printer's camera — `camera:view` and the printer within their reach. A code that matches nothing closes the connection and counts as a failed sign-in.
 :::
 
 :::note[Why the slicer says ‘Finished’ while showing progress]
@@ -107,7 +107,7 @@ Changing an unbound pair does not restart the VP or disconnect the slicer. Uploa
 | Name | Display label (e.g. `Studio inbox`). |
 | Model | SSDP model code — pick the printer model you want the VP to impersonate so slicer compatibility checks pass. |
 | Bind IP | **Required to enable the VP.** A local IP assigned to the machine running BamDude, reachable by the slicer. Each enabled VP needs a different IP. Entering an address here does **not** add it to Windows/Linux; configure the address first using the alias instructions below. |
-| Access code | 8-character code the slicer authenticates with. |
+| Access code | 8-character code the slicer authenticates with. With a target printer (any mode but `proxy`) it is that printer's code, read-only on the card. People may use their [personal access codes](#personal-access-codes) instead. |
 | Mode | One of the four above. |
 | Auto-dispatch | Active in `print_queue` and `auto_queue` modes — see below. |
 | Target printer | `print_queue` mode (specific target) and `proxy` mode only. Hidden when `auto_queue` or `file_manager` is selected. |
@@ -171,10 +171,52 @@ The handshake uses port 3000 or 3002 — the slicer machine has to be able to TC
 
 ---
 
+## :material-account-key: Personal access codes {#personal-access-codes}
+
+Everyone who signs in to BamDude has an access code of their own. Typed into Bambu Studio or OrcaSlicer instead of the VP's access code, it binds the slicer to the VP the same way, and what the slicer sends is then that person's:
+
+- **The file** in the [File Manager](/features/file-manager/) is theirs. Sending the same file again reuses only their own copy, never someone else's. A group that sees only its members' own files sees it.
+- **The jobs** it queues name them as the author. A `print_queue` VP with no target printer picks a printer only among those the person may use ([Printer access](/features/authentication/#printer-access)); an `auto_queue` job goes only to their printers.
+- **Their filament limits** apply ([Filament access](/features/authentication/#filament-access)): a file asking for a filament their groups do not allow stays in their File Manager without a job, and a notice in their inbox says why.
+- **Commands** from the slicer's Device tab — stop, pause, AMS, … — reach the printer only when the person may control it (`printers:control` and the printer within their reach).
+- **The camera** works when the person may view that printer's camera.
+
+The VP's own access code works as before: what it sends belongs to no one, and its jobs may use any printer and any filament.
+
+### Who may sign in
+
+The code is checked at every sign-in, and again before the file is stored, against what the person may do at that moment:
+
+| VP | The person needs |
+|---|---|
+| `file_manager` | **Upload** to the library (`library:upload`) |
+| `print_queue`, `auto_queue` | **Upload** to the library and **add** to the queue (`queue:create`) |
+| any of the above with a target printer | also `printers:read`, and the target printer within their reach |
+| `proxy` | never — the real printer checks the code itself, so the slicer needs the printer's code |
+
+A disabled account signs in no more, and a person who loses a right or the printer is refused at the next sign-in or upload.
+
+### Where people find it
+
+The person icon at the foot of the sidebar opens the account menu, with **Change Password** and **Connect slicer**. The **Connect slicer** page needs no settings access and shows:
+
+- the steps to follow and the instructions an administrator wrote for the farm;
+- **Slicer access code** — **Show code**, **Copy code** and **New code**. A new code replaces the old one at once: bind the VP in the slicer again with it;
+- **Virtual printers you can send to** — exactly the VPs the sign-in admits, each with its **Address**, **Serial number** and **Model** to copy, where files sent to it go, and whether the slicer shows a printer's live status. A VP's own access code is never shown here;
+- **Slicer certificate** — the CA and its [install script](#install-script).
+
+In **Settings → Virtual Printer**, an administrator finds the same code card and **Connect slicer** with **Instructions for everyone** — Markdown up to 4000 characters, shown at the top of the page (*connect to the VPN first*, say) — and **Open page**.
+
+:::caution[It works like a password]
+Do not share a personal access code. Five failed sign-ins within a minute from one address block that address on every VP, over FTP and MQTT alike, for up to a minute. An attempt counts before its code is checked, and a successful sign-in does not clear the failures before it. The camera counts its own failed sign-ins the same way.
+:::
+
+---
+
 ## :material-send: Sending prints — Send vs Print
 
 :::caution[Click **Send**, not **Print**]
-- **Send** → ships the 3MF to BamDude, hits the VP mode (review / queue / auto-queue / archive). **Correct.**
+- **Send** → ships the 3MF to BamDude, hits the VP mode (File Manager / queue / auto-queue). **Correct.**
 - **Print** → tells the slicer to start printing immediately on a real printer. The VP isn't a printer — it'll either time out or trigger an error.
 :::
 
@@ -191,6 +233,15 @@ When you use the slicer's **Send all plates** on a multi-plate 3MF into a Queue-
 ## :material-certificate: Certificate Installation
 
 The VP serves MQTT + FTPS + RTSP behind a self-signed CA that BamDude generates the first time you enable a VP. **Bambu Studio and OrcaSlicer don't trust it out of the box** — they ship with a hard-coded list of Bambu's own CAs and (on macOS / Windows) ignore the system trust store. You have to add BamDude's CA to the slicer's bundled `printer.cer` file (or, on Linux, to the system CA store if your slicer build honours it).
+
+### Install script {#install-script}
+
+The quickest way: **Settings → Virtual Printer → Slicer certificate** (also on the **Connect slicer** page) shows the CA with its SHA-256 fingerprint, **Copy** and **Download**, and offers a script under **Add it to the slicer automatically**:
+
+- **Windows** (`bamdude-slicer-cert.cmd`) — double-click it and confirm the prompt. It adds the CA to every Bambu Studio and OrcaSlicer installed, and installs a task that adds it again after each slicer update.
+- **Linux / macOS** (`bamdude-slicer-cert.sh`) — run it with `bash`, and again after a slicer update.
+
+The CA is written into the script, so it needs no key and no connection to BamDude. It keeps a copy of each file it changes and leaves a slicer that already has the CA alone. Restart the slicer afterwards. The steps below do the same by hand.
 
 :::note[When you must repeat this]
 - First-time setup (every new install)
@@ -554,8 +605,11 @@ The VP impersonates a real Bambu model so the slicer's compatibility check passe
 | `N1` | A1 Mini | 030 |
 | `O1D` | H2D | 094 |
 | `O1E` / `O2D` | H2D Pro *(experimental — codes transcribed from the model reference, not yet confirmed against a live H2D Pro)* | 094 |
-| `O1C` / `O1C2` | H2C *(O1C2 = dual-nozzle variant)* | 094 |
+| `O1C` | H2C, older units | 094 |
+| `O1C2` | H2C from 2026 | 31B |
 | `O1S` | H2S | 094 |
+
+The slicer syncs a printer's details only with a VP that reports that printer's own code, and two H2C codes share one name: a VP bound to an H2C takes the code from the printer's serial (`31B…` → `O1C2`, `094…` → `O1C`). When you pick the model yourself, each H2C entry shows the serial it starts with — pick the one whose serial starts like your printer's.
 
 :::note[Model change restarts the VP]
 Changing the model regenerates the serial and restarts the listeners. The slicer will see a new printer and you'll likely need to re-add it (the cached pairing on the slicer side keys on serial).
@@ -774,7 +828,7 @@ Two behaviours worth knowing:
 - **Every mode goes through the library.** `print_queue` and `auto_queue` also save the file here first and then queue against the resulting library file — so the library is the complete record of what a VP received, whatever mode it runs in.
 
 :::note[There is no separate review queue]
-Uploads are reviewed in the library itself. If you are following an older guide: the review modal and the `/api/v1/pending-uploads/…` endpoints do not exist.
+Uploads are looked at in the library itself. If you are following an older guide: the review mode, its review modal and the `/api/v1/pending-uploads/…` endpoints do not exist.
 :::
 
 ---
@@ -785,11 +839,11 @@ A VP in either Queue mode (`print_queue` or `auto_queue`) honours the `auto_disp
 
 | `auto_dispatch` | `print_queue` | `auto_queue` |
 |-----------------|---------------|--------------|
-| **true** | Slicer upload → archived → queued → dispatched immediately. | Slicer upload → archived → dropped into the [auto-queue router](/features/auto-queue/) → next 30 s tick assigns it to an eligible idle printer. |
-| **false** | Slicer upload → archived → queued in `pending`, waits for an explicit Start click in the queue UI. | Slicer upload → archived → router row is created with `manual_start=true` so it's ignored by the scheduler until released from the auto-queue panel. |
+| **true** | Slicer upload → saved to the library → queued → dispatched immediately. | Slicer upload → saved to the library → dropped into the [auto-queue router](/features/auto-queue/) → next 30 s tick assigns it to an eligible idle printer. |
+| **false** | Slicer upload → saved to the library → queued in `pending`, waits for an explicit Start click in the queue UI. | Slicer upload → saved to the library → router row is created with `manual_start=true` so it's ignored by the scheduler until released from the auto-queue panel. |
 
 :::tip[Trusted upstream only]
-Auto-dispatch removes the human gate. Use it when the upstream source is yourself or a trusted automation (slicer plugin, CI job, MakerWorld webhook). For shared / multi-tenant uploads, prefer `file_manager` mode + the review modal.
+Auto-dispatch removes the human gate. Use it when the upstream source is yourself or a trusted automation (slicer plugin, CI job, MakerWorld webhook). For shared / multi-tenant uploads, prefer `file_manager` mode, and [personal access codes](#personal-access-codes) so each upload names who sent it.
 :::
 
 ---
@@ -858,8 +912,8 @@ To force timelapse on every silent-slicer dispatch to your P1S printers — even
 
 `auto_queue` is the natural pairing between the VP and the [auto-queue router](/features/auto-queue/). On upload the VP:
 
-1. Archives the 3MF (full per-plate metadata, thumbnails, source-hash chain).
-2. Calls `extract_auto_queue_requirements` on the archived file to pull out:
+1. Saves the 3MF to the library (full per-plate metadata, thumbnails).
+2. Calls `extract_auto_queue_requirements` on the saved file to pull out:
     - `target_model` (from `sliced_for_model` in the 3MF)
     - `required_filament_types` (from `slice_info.config`)
     - `plate_id` if the slicer specified a single plate
@@ -869,21 +923,6 @@ To force timelapse on every silent-slicer dispatch to your P1S printers — even
 The router takes over from there: 30 s tick, eligible-printer search, AMS mapping at assign time. See the [auto-queue doc](/features/auto-queue/) for the full routing flow.
 
 There's no Target Printer to set on an `auto_queue` VP — that's the whole point. The dialog hides the field and clears any value left over from a mode switch.
-
----
-
-## :material-file-edit-outline: Archive name source
-
-By default a VP-archived 3MF takes its display name from the slicer-set `print_name` baked into the project metadata — that's usually the human-readable "Calibration Cube v3" the operator typed in Bambu Studio. Some workflows prefer the **upload filename** instead — for example a batch system that names each upload `2026-04-30_jobid-1234.gcode.3mf` and wants those identifiers preserved as-is.
-
-**Settings → Virtual Printer → Archive name source**:
-
-| Value | Effect |
-|---|---|
-| `metadata` (default) | Use 3MF metadata `print_name`. Falls back to filename if metadata is missing. |
-| `filename` | Use the upload filename's stem. Falls back to metadata if the filename is empty / generic. |
-
-The toggle is install-wide and applies to every VP except `proxy`-mode (proxy uploads aren't archived by BamDude — the real printer's archive flow takes over).
 
 ---
 
@@ -927,7 +966,7 @@ The log line `MQTT bridge net.info IP encoding armed: … (VIRTUAL_PRINTER_ADVER
 
 - **Windows `WinError 10049` / Linux `Cannot assign requested address`:** the configured Bind IP is not available locally. Check `Get-NetIPAddress -AddressFamily IPv4` on native Windows, or `ip -br addr` on Linux. Add the alias to the correct adapter and wait for it to become usable. A router reservation or Network Interface Override does not create an alias.
 - **Address already in use:** another VP or service owns the required IP/port. Check `Get-NetTCPConnection -State Listen` on Windows or `ss -ltnp` on Linux. Give simultaneous VPs distinct local IPs; do not stop an unrelated service without identifying it.
-- After correcting the address/port, **disable and re-enable the affected VP**. This retries startup without restarting all of BamDude. Check its running status and the log, then test from the slicer PC.
+- After correcting the address/port, the VP comes up by itself: BamDude checks the enabled VPs every 10 seconds and restarts one whose services are down — the first retry after 10 seconds, then less often, up to every 5 minutes. The log names the VP and the service that stopped, and says when it is running again. **Disable and re-enable the VP** to retry at once, without restarting all of BamDude. Then test from the slicer PC.
 
 On builds with the startup-cleanup fix, a failed non-proxy VP releases its partially started listeners and MQTT bridge and stays stopped. Older builds could log `services started` immediately after bind errors; that line was not proof of success. Bind failures and certificate-trust failures are separate issues. See [Windows socket error meanings](https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2).
 
@@ -967,6 +1006,8 @@ The slicer profile model and the VP's [SSDP code](#printer-model-ssdp-codes) don
 
 - Access code is exactly **8 characters** — no more, no less.
 - Slicer caches the access code per discovered printer; if you changed it on BamDude, remove + re-add the printer in the slicer.
+- A [personal access code](#personal-access-codes) signs in only where its person may send: the VP must be listed on their **Connect slicer** page, and never in `proxy` mode. After **New code**, the old code stops working.
+- Five failed sign-ins within a minute block the address on every VP for up to a minute.
 
 ### Wrong IP advertised in SSDP / TLS SAN mismatch
 
@@ -1024,11 +1065,11 @@ Large 3MFs over slow uplinks. Either run a VPN (Tailscale / WireGuard) so the da
 - **Bind** (3000, 3002): unencrypted TCP — transmits printer identity only, no sensitive payload. In proxy mode BamDude responds with the VP's identity and never forwards the bind to the printer.
 - **MQTT control** (8883): TLS 1.2, terminated at BamDude. Proxy mode rewrites the printer's IP inside MQTT payloads so the slicer can't bypass the proxy.
 - **File transfer tunnel** (6000): end-to-end TLS, transparent proxy.
-- **RTSP camera** (322): end-to-end TLS, transparent proxy.
+- **RTSP camera** (322): end-to-end TLS, transparent proxy in `proxy` mode. In the other modes BamDude ends the slicer's TLS, checks its code and signs in to the printer with the printer's own code (322 for X1 / H2 / P2, 6000 for A1 / P1).
 - **A1 / P1S proprietary** (2024–2026): end-to-end TLS, transparent proxy.
 - **FTPS control** (990): end-to-end TLS, transparent proxy.
 - **FTP data** (per-VP 10-port slice from `50000`; proxy mode forwards the target printer's range): in proxy mode it's a transparent proxy — actual encryption depends on slicer/printer negotiation. Bambu Studio sends file data **in cleartext** even when it negotiates `PROT P`. Use a VPN if you care about data-channel confidentiality.
-- All connections require the 8-char access code — slicer auth on every TLS handshake.
+- All connections require an 8-char access code — the VP's own or, outside `proxy` mode, a person's [personal code](#personal-access-codes). Failed sign-ins are counted per address across every VP.
 - CA persists in `<DATA_DIR>/virtual_printer/certs/`; per-VP device certs in `<DATA_DIR>/virtual_printer/certs/{id}/` regenerate when serial changes.
 
 ### Limitations
@@ -1043,9 +1084,9 @@ Large 3MFs over slow uplinks. Either run a VPN (Tailscale / WireGuard) so the da
 
 ## :material-rocket: Use Cases
 
-- **Multi-user farm inbox** — `file_manager` + review modal lets several people slice into the same VP without stepping on each other.
-- **Print archiving without printing** — `file_manager` + the **bulk-archive** action in the review modal turns slice → send into a permanent record (thumbnails, metadata, source 3MF) without committing to a print.
-- **Library building** — same `file_manager` mode: archive uploads from the review modal so you can attach them to projects, batch-print, or share with the team before the first build.
+- **Multi-user farm inbox** — `file_manager` + [personal access codes](#personal-access-codes) lets several people slice into the same VP without stepping on each other: each file is its sender's.
+- **Keeping files without printing** — `file_manager` saves every send to the library (thumbnails, metadata, the 3MF) without committing to a print.
+- **Library building** — same `file_manager` mode: attach the uploads to projects, batch-print them, or share them with the team before the first build.
 - **Single-target hands-off** — `print_queue` + a fixed Target Printer + `auto_dispatch=true` is the closest you get to "Cloud Print but local" for one machine.
 - **Manual gate on a queue** — `print_queue` + `auto_dispatch=false` queues the upload but waits for an explicit Start click before the dispatcher picks it up.
 - **Farm load-balancing** — `auto_queue` + `auto_dispatch=true` is the killer workflow for a multi-printer farm: slicer doesn't know which printer will run the job, the router decides at dispatch time.
@@ -1056,7 +1097,7 @@ Large 3MFs over slow uplinks. Either run a VPN (Tailscale / WireGuard) so the da
 ## :material-lightbulb: Tips
 
 :::tip[One VP per workflow]
-Nothing stops you running multiple VPs at once on different IPs — one for production auto-dispatch, one for review, one for archiving. They share the same backend so all data stays unified.
+Nothing stops you running multiple VPs at once on different IPs — one for production auto-dispatch, one as a File Manager inbox, one per team. They share the same backend so all data stays unified.
 :::
 
 :::tip[Slicer auth caching]
