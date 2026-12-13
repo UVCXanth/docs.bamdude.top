@@ -240,7 +240,7 @@ A BIQU Panda Breath chamber heater with firmware 1.0.4 or later joins an MQTT br
 - **On the printer card.** A tile beside the temperatures shows the chamber temperature and, while the heater is on, its target. A click opens a window to switch it on or off, pick **Auto**, **Always on** or **Drying**, and set a target of 0–60 °C. The card of a printer that is off or not connected keeps the tile: the heater runs without the printer.
 - **Who can switch it.** Whoever may control that printer (`printers:control`), within their printers – an API key within its own. The command goes to the heater bound to that printer; nothing a request sends names the heater.
 - **Offline.** A heater that reports itself offline – and every heater while BamDude is not connected to the broker – shows **Offline** and opens no window.
-- **In Settings.** Under the switch, the heaters BamDude has heard are listed with the printer each is bound to; a printer you cannot see is not named.
+- **In Settings.** Under the switch, the heaters BamDude has heard are listed with the printer each is bound to – except those bound to a printer you cannot see. A heater bound to a printer that is not added to BamDude is listed without a name.
 - **Topics.** The heater's `panda_breath/<id>/state` and `panda_breath/<id>/availability`; a change goes to `panda_breath/<id>/command` with QoS 1 and is never retained, so a reconnect cannot switch the heater again later.
 
 Not tested on a real device.
