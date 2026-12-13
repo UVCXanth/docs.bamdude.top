@@ -49,8 +49,12 @@ A Bambu printer prints from its own storage, so the file has to land there first
 The **Queue** page shows the farm's work three ways, switched at the top right. The choice is remembered, and a link can name it: `?view=list`, `printer` or `timeline`.
 
 - **List** — the whole farm as one list: the prints waiting for their plate, the prints running, the printers' queued jobs, the jobs that stopped, and the AutoQueue last. It runs by expected start until you choose another order.
-- **By printer** — a section per printer with its own jobs, and the AutoQueue's section always last. A section folds to its header and stays folded on your next visit.
+- **By printer** — Each printer has a section for its jobs. In **Classic**, the default layout, AutoQueue comes last. The page remembers which sections you fold.
 - **Timeline** — the server's forecast of the hours ahead; see [Timeline view](#timeline-view).
+
+For a larger farm, choose **Settings → General → Appearance → Queue by printer → Conveyor**. This farm-wide setting changes only **By printer**. Each printer starts as one compact row. AutoQueue sits beside the printers on wide screens and above them on smaller screens. Its jobs and batches keep their usual actions, including **Rebalance** for eligible order lines.
+
+Use the controls beside the current print to pause or stop it. The buttons at the end of the row pause the queue or change whether the printer accepts automatic assignments. You can retry a failed job, copy or cancel any of the first three waiting jobs, or cancel all waiting jobs after confirmation. The last option disappears while you filter by job. Expand the printer to see the jobs vertically, reorder them and edit a batch. Conveyor remembers open printers separately from Classic.
 
 **A row** shows the job's picture, name and plate, its printer (in the List, a link to that printer on the Printers page), the slicer's time and the expected start and finish — hover **ETA** for both. **Edit** and **Cancel** sit on the row; **More** moves it up, down, to the top or the bottom, clones it (with or without its order), skips it, switches the manual start and opens its archive. Copies of a batch that stand together are one row: expand it for the copies. Whether they are grouped is the farm setting **Group batches** (Settings → Printing, on by default); see [Group, collapse, and reorder batches](#group-collapse-and-reorder-batches).
 
