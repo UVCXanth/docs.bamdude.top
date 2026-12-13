@@ -102,6 +102,10 @@ To be told about a pause before it happens, subscribe to the [Pause coming up](/
 | :material-circle:{ style="color: #ff9800" } | Connecting / reconnecting |
 | :material-circle:{ style="color: #f44336" } | Disconnected or error |
 
+Until a printer's first status arrives, its card says **Checking…** instead of **Offline**, and **Status unavailable** when the status cannot be read; **Offline** and the **Run diagnostic** button appear only once the printer is known to be offline. The compact card's status line says the same.
+
+A printer that drops off and does not come back leaves a trace in the log: the first failed reconnect attempt of an outage is logged with its reason, and the number of failed attempts when the printer answers again; an offline printer whose MQTT port does not answer is noted once per outage. A connection whose own retry has stopped is rebuilt even while the printer is off, so it connects as soon as the printer is back.
+
 ### Nozzle details (H2 series)
 
 H2 printers expose extended nozzle metadata on hover:

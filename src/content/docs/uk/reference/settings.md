@@ -174,6 +174,7 @@ description: "Кожен ключ налаштувань — загальні, �
 | `mqtt_topic_prefix` | `bamdude` | Prefix для всіх республікованих топіків. Інсталяція, що його ніколи не задавала, раніше публікувала під `bambuddy/` — виставте `bambuddy`, щоб лишити ті топіки. |
 | `mqtt_ha_discovery_enabled` | `false` | Публікувати конфіги [виявлення в Home Assistant](/uk/features/mqtt/#home-assistant-discovery), щоб принтери й модулі AMS з'являлися в Home Assistant як пристрої. Лише адміністратори. |
 | `mqtt_ha_discovery_prefix` | `homeassistant` | Префікс виявлення Home Assistant. Без `+` і `#`; поки виявлення ввімкнене, має відрізнятися від `mqtt_topic_prefix`. Лише адміністратори; відновлення з Git лишає значення цієї інсталяції. |
+| `panda_breath_enabled` | `false` | Стежити за обігрівачами [BIQU Panda Breath](/uk/features/mqtt/#panda-breath) на MQTT-брокері й показувати кожен на картці його принтера. Діє лише з `mqtt_enabled`; зберігається разом із підключенням MQTT. Лише адміністратори. |
 | `ftp_retry_enabled` | `true` | Перевикачувати FTP 3MF, коли принтер був недосяжний на старті. Див. [Print Archive](/uk/features/archiving/). |
 | `ftp_retry_count` | `3` | Максимум retry на цикл (1–10). |
 | `ftp_retry_delay` | `2` | Секунди між retry (1–30). |

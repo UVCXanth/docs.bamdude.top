@@ -73,8 +73,8 @@ The chamber phase behaves differently depending on what the printer physically h
 
 | Tier | Models | What happens |
 |---|---|---|
-| **Active chamber heater** | X1E, X2D, H2C, H2D, H2D Pro, H2S | Sends `M141` to drive the chamber heater to target, then waits for the chamber sensor to reach it (or the max-wait cap). |
-| **Chamber sensor only** | X1, X1C, P2S | No active heater — the bed warms the chamber by radiation. BamDude waits for the chamber sensor to rise toward target, falling through on the max-wait timeout (radiant warm-up can take 15–30 minutes). |
+| **Active chamber heater** | X1E, X2D, H2C, H2D, H2D Pro, H2S, H3C | Sends `M141` to drive the chamber heater to target, then waits for the chamber sensor to reach it (or the max-wait cap). |
+| **Chamber sensor only** | X1, X1C, P2S, P3C | No active heater — the bed warms the chamber by radiation. BamDude waits for the chamber sensor to rise toward target, falling through on the max-wait timeout (radiant warm-up can take 15–30 minutes). |
 | **No chamber sensor** | P1S, P1P, A1, A1 Mini | No chamber reading at all — BamDude heats the bed and holds on the **soak timer** alone. |
 
 :::tip[The bed phase runs on every model]

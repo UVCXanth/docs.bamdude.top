@@ -35,6 +35,7 @@ Navigate to **Settings > Network > MQTT Publishing**.
 | **Verify the broker's certificate** | Shown when Use TLS is on. Check the certificate and the host name against the system's trusted authorities; refuse to connect when the check fails. | Off |
 | **Home Assistant discovery** | Printers and AMS units appear in Home Assistant as devices — see [below](#home-assistant-discovery) | Off |
 | **Discovery prefix** | Home Assistant's MQTT discovery prefix. Cannot contain `+` or `#`, and must differ from the Topic Prefix | `homeassistant` |
+| **BIQU Panda Breath** | Show and control Panda Breath heaters that use this broker on their printers' cards — see [below](#panda-breath) | Off |
 
 All of these are saved with **Save connection**; it stays disabled while the discovery prefix is one BamDude would refuse.
 
@@ -229,6 +230,20 @@ mqtt:
       payload_off: "offline"
       device_class: connectivity
 ```
+
+---
+
+## :material-radiator: BIQU Panda Breath { #panda-breath }
+
+A BIQU Panda Breath chamber heater with firmware 1.0.4 or later joins an MQTT broker through its Home Assistant binding. Point it at this broker, turn on **BIQU Panda Breath** under Settings → Network → MQTT Publishing and press **Save connection**: BamDude follows each heater and matches it to a printer by the serial number of the printer the heater is bound to.
+
+- **On the printer card.** A tile beside the temperatures shows the chamber temperature and, while the heater is on, its target. A click opens a window to switch it on or off, pick **Auto**, **Always on** or **Drying**, and set a target of 0–60 °C. The card of a printer that is off or not connected keeps the tile: the heater runs without the printer.
+- **Who can switch it.** Whoever may control that printer (`printers:control`), within their printers – an API key within its own. The command goes to the heater bound to that printer; nothing a request sends names the heater.
+- **Offline.** A heater that reports itself offline – and every heater while BamDude is not connected to the broker – shows **Offline** and opens no window.
+- **In Settings.** Under the switch, the heaters BamDude has heard are listed with the printer each is bound to; a printer you cannot see is not named.
+- **Topics.** The heater's `panda_breath/<id>/state` and `panda_breath/<id>/availability`; a change goes to `panda_breath/<id>/command` with QoS 1 and is never retained, so a reconnect cannot switch the heater again later.
+
+Not tested on a real device.
 
 ---
 

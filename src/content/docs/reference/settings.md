@@ -174,6 +174,7 @@ public internet, is checked by the stricter rule it always should have used.
 | `mqtt_topic_prefix` | `bamdude` | Prefix for all republished topics. An install that never set it published under `bambuddy/` before — set `bambuddy` to keep those topics. |
 | `mqtt_ha_discovery_enabled` | `false` | Publish [Home Assistant discovery](/features/mqtt/#home-assistant-discovery) configs so printers and AMS units appear in Home Assistant as devices. Administrators only. |
 | `mqtt_ha_discovery_prefix` | `homeassistant` | Home Assistant's discovery prefix. No `+` or `#`; must differ from `mqtt_topic_prefix` while discovery is on. Administrators only; a Git restore keeps this installation's value. |
+| `panda_breath_enabled` | `false` | Follow [BIQU Panda Breath](/features/mqtt/#panda-breath) heaters on the MQTT broker and show each on its printer's card. Takes effect only with `mqtt_enabled`; saved with the MQTT connection. Administrators only. |
 | `ftp_retry_enabled` | `true` | Retry FTP 3MF downloads when the printer was unreachable at print start. See [Print Archive](/features/archiving/). |
 | `ftp_retry_count` | `3` | Maximum retries per attempt cycle (1–10). |
 | `ftp_retry_delay` | `2` | Seconds between retries (1–30). |

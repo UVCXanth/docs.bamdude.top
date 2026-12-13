@@ -52,11 +52,15 @@ per hotend — see [K-Profiles](/features/kprofiles/#direct-rack); a filament
 calibration, manual or automatic flow, is saved like on any printer — see
 [Filament Calibration](/features/filament-calibration/#h3c-and-p3c). On the
 H3C a chamber target that switches the printer to heating asks first, and the
-chamber target is not changed while printing in cooling mode. Their faults are
+chamber target is not changed while printing in cooling mode. Their chamber
+temperature shows on the card, in the status API and in Home Assistant, and the
+preheat waits for it: for the H3C's heater to reach its target, and for the
+P3C's chamber to warm from the bed, as on a P2S — see
+[Preheat & heat-soak](/features/preheat/). Their faults are
 described in English and Ukrainian, with Bambu's buttons — see
 [HMS Error Monitoring](/features/monitoring/#hms-error-monitoring); a spool
 that runs out in a rack slot or input is booked on it, and a print stopped on an
-H3C is charged by its layers — see [Inventory](/features/inventory/); both
+H3C or a P3C is charged by its layers — see [Inventory](/features/inventory/); both
 have their own maintenance tasks — see
 [Maintenance](/features/maintenance/#h3c-p3c). The printer's
 other controls — stop, pause, light, fans, temperatures, G-code —

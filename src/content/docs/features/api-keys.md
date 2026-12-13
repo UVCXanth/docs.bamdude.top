@@ -52,14 +52,14 @@ The full token is returned only in the response of `POST /api/v1/api-keys/`. Bam
 | Field | Purpose |
 |---|---|
 | **Name** | Human label — name keys after their consumer (`Home Assistant Dashboard`, `Print-farm Grafana`, `n8n queue-poster`) so you can spot them on the list later |
-| **Can queue** | Allow this key to add jobs to the print queue (`POST /queue`) |
-| **Can control printer** | Allow commands to the printer: start / pause / stop / cancel, the light, temperatures, fans, axes, the AMS and its slots, the printer's print options and AMS settings, and its K-profiles — the controls of a slicer's Device tab. Never the AMS firmware switch |
-| **Can read status** | Allow live printer state, archive lists, statistics — the read surface |
-| **Manage Library** | Optional. Upload / rename / move / delete library files — **any owner**, not just the key creator's — plus notes and MakerWorld and Manyfold import (`can_manage_library`). Read-only library access stays under **Can read status** |
-| **Manage Inventory** | Optional. Create / edit / delete spools, catalogue entries, and forecast settings (`can_manage_inventory`). Read-only inventory stays under **Can read status** |
-| **Manage Projects** | Optional. Every workshop write — orders, products, customers, stock — filing prints under orders, and reading customers' contacts (`can_manage_projects`). Reading orders, products and stock stays under **Can read status** |
-| **Manage Archives** | Optional. Create / edit / delete print archives (`can_manage_archives`) — **excluding** the destructive purge, which stays admin-only. Read-only archive access stays under **Can read status** |
-| **Manage Maintenance** | Optional. Log maintenance, reset counters, edit intervals, and manage the maintenance-type catalog (`can_manage_maintenance`). Read-only maintenance stays under **Can read status** |
+| **Manage Queue** | Allow this key to add jobs to the print queue (`POST /queue`) |
+| **Control Printer** | Allow commands to the printer: start / pause / stop / cancel, the light, temperatures, fans, axes, the AMS and its slots, the printer's print options and AMS settings, and its K-profiles — the controls of a slicer's Device tab. Never the AMS firmware switch |
+| **Read Status** | Allow live printer state, archive lists, statistics — the read surface |
+| **Manage Library** | Optional. Upload / rename / move / delete library files — **any owner**, not just the key creator's — plus notes and MakerWorld and Manyfold import (`can_manage_library`). Read-only library access stays under **Read Status** |
+| **Manage Inventory** | Optional. Create / edit / delete spools, catalogue entries, and forecast settings (`can_manage_inventory`). Read-only inventory stays under **Read Status** |
+| **Manage Workshop** | Optional. Every workshop write — orders, products, customers, stock — filing prints under orders, and reading customers' contacts (`can_manage_projects`). Reading orders, products and stock stays under **Read Status** |
+| **Manage Archives** | Optional. Create / edit / delete print archives (`can_manage_archives`) — **excluding** the destructive purge, which stays admin-only. Read-only archive access stays under **Read Status** |
+| **Manage Maintenance** | Optional. Log maintenance, reset counters, edit intervals, and manage the maintenance-type catalog (`can_manage_maintenance`). Read-only maintenance stays under **Read Status** |
 | **Use Bambu Cloud** | Optional. When ticked, the key resolves the creating user's per-user Bambu Cloud token for `cloud:*` routes (slicer presets, MakerWorld imports). Off by default so legacy keys can never silently spend the owner's cloud token. Rejected at save time on ownerless keys — see badge note below. |
 | **Printer scope** | Optional. Leave empty for "all printers", or pick specific printer IDs to narrow the key. A request that names any other printer returns 403 — in the address, the query or the request body, and through what belongs to a printer (its queue and queued jobs, a smart plug, a maintenance item). Printer, status, queue and job lists show only the key's printers. The auto-queue picks the printer itself, so a key with a printer scope cannot use it |
 | **Expires at** | Optional ISO timestamp. After that, the key is rejected even if it isn't revoked |
