@@ -173,7 +173,7 @@ The slot mapping actually sent to the printer is used for filament attribution. 
 
 ## Edit, copy, retry, and repeat {#editing}
 
-A schedule-only edit preserves the original physical pin, even when it sends the same tray numbers again: it does not approve a spool changed since queueing. A manual choice for one printer or plate does not pin other automatically mapped targets. Within one target, a source picked by hand for one channel pins the whole mapping: the channels you did not touch keep the sources the dialog showed for them – the server's plan once it has answered, before that the dialog's own provisional match.
+A schedule-only edit preserves the original physical pin, even when it sends the same tray numbers again: it does not approve a spool changed since queueing. A manual choice for one printer or plate does not pin other automatically mapped targets. Within one target, a source picked by hand for one channel pins the whole mapping: the channels you did not touch keep the sources the dialog showed for them – the server's plan once it has answered, before that the dialog's own provisional match. Only the channels you set count as picked by hand: set them back to **-- Select slot --** and the target is mapped automatically again.
 
 Each printer-queue item keeps its own routing rules after Auto-Queue assigns it. Removing the original Auto-Queue row does not remove those rules. Changing only the schedule, cloning, retrying, or repeating retains them.
 
