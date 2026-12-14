@@ -111,7 +111,7 @@ authoritative "a spool is physically here" signal Bambu Studio does, so:
   BamDude what's loaded.
 - **Empty** — the slot really is empty.
 
-A slot the printer reports blank while a spool is assigned to it in BamDude — after a runout, for example, when a new reel was put in and assigned — shows that spool instead of "?". The slot is drawn in the spool's colour, and its hover card names the spool, notes *Assigned in BamDude; the printer has not taken it yet*, and offers **Replace spool** and **Unassign**. A slot that is feeding a print gets its setting once the print is over; any other slot is configured at once. A "?" slot with no spool assigned offers **Assign Spool**.
+A slot the printer reports blank while a spool is assigned to it in BamDude — after a runout, for example, when a new reel was put in and assigned — shows that spool instead of "?". The slot is drawn in the spool's colour, and its hover card names the spool, notes *Assigned in BamDude; the printer has not taken it yet*, and offers **Replace spool** and **Unassign**. A slot that is feeding a print gets its setting once the print is over – on an H3C or P3C so does a slot loaded into a hotend in the rack, which a multi-tool print switches to without reloading; any other slot is configured at once. A "?" slot with no spool assigned offers **Assign Spool**.
 
 ### When a print pauses on a filament runout
 
