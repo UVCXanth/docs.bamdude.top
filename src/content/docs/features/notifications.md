@@ -373,6 +373,7 @@ The pause-state is also visualised on the Printers page in real time — a pause
 | `print_missing_spool_assignment` | Print started without complete spool→AMS mapping |
 | `filament_low` | Spool remaining below `low_stock_threshold` (or the spool's own override). A spool bound to your inventory is checked when a print's consumption lands, right when it is put into a slot already below the threshold (assigned by hand, matched by its RFID tag, or loaded from stock automatically), and when its weight, label weight or own threshold is edited by hand while it sits in a slot — once per run-down, and only for a spool in a slot; a Spoolman-bound slot is checked on every AMS change, once per spool in a slot. A slot with no inventory binding is never judged by the printer's own counter — a spool without an RFID tag reports 0 %, which is no answer — so an unbound slot stays silent. |
 | `ams_humidity_high` / `ams_temperature_high` | AMS exceeds its threshold |
+| `ams_drying_complete` | **AMS Drying Complete** — an AMS drying cycle ran to its end, whoever started it: the drying window, auto-drying, a schedule or the printer's own screen. A cycle stopped early or cut off by a power loss is not announced. Off by default for providers and Telegram chats. A scheduled run sends it as well as its own **Scheduled Drying Finished**. |
 | `sensor_above_max` / `sensor_below_min` | A [sensor](/features/sensors/) reading left the limits set for it |
 | `sensor_back_in_range` | …and came back |
 | `sensor_silent` / `sensor_speaking_again` | A sensor stopped reporting, and started again |
@@ -591,11 +592,11 @@ The Templates tab groups the default templates by purpose so a glance tells you 
 | **Print events** | 13 | `print_start/complete/failed/stopped/paused/resumed/progress`, `plate_not_empty`, `bed_cooled`, `first_layer_complete`, `pause_coming_up`, `print_outcome_unchecked`, `print_missing_spool_assignment` |
 | **Printer status** | 4 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due` |
 | **AMS environmental** | 2 | `ams_humidity_high`, `ams_temperature_high` (also reused at runtime for the AMS-HT events) |
-| **Sensor alerts** | 5 | `sensor_above_max`, `sensor_below_min`, `sensor_back_in_range`, `sensor_silent`, `sensor_speaking_again` — see [Environment Sensors](/features/sensors/) |
 | **Print queue** | 7 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed` |
 | **Job owner emails** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, sent to the print job owner |
 | **System emails** | 2 | `user_created` (welcome), `password_reset` |
 | **Test** | 1 | `test` — used by the "Send test" buttons |
+| **Other** | 30 | everything without a group of its own: AI failure detection, filament runout and deficit, AMS drying (`ams_drying_complete`, auto-drying suspended or not heating, scheduled drying started, finished or did not happen), [sensor](/features/sensors/) and Home Assistant sensor alerts, stock and spare-parts alerts, print usage, messages from external apps and the remaining system notices |
 
 Each card carries a small UPPERCASE channel badge:
 
@@ -677,6 +678,15 @@ Templates substitute `{variable}` placeholders. The schema is locked per event, 
 | `{humidity}` | Humidity percentage (humidity events) |
 | `{missing_slots}` | Comma-separated slot labels (`A1, A3`) for `print_missing_spool_assignment` |
 | `{missing_slot_details}` | Per-slot breakdown with expected profile (`- A1: PLA Basic`) |
+
+**AMS drying complete** (`ams_drying_complete`):
+
+| Variable | Meaning |
+|---|---|
+| `{printer}` | Printer display name |
+| `{ams_label}` | The unit (`AMS-A`, `HT-A`, `AMS-3H`, `AMS-3P`) |
+| `{duration}` | Hours the cycle ran — `?` when unknown |
+| `{temperature}` | The cycle's target temperature in °C — `?` when unknown |
 
 **Pause heads-up** (`pause_coming_up`):
 

@@ -373,6 +373,7 @@ Generic-format webhooks шлють стандартизований JSON-кон�
 | `print_missing_spool_assignment` | Друк стартував без повного мапінгу spool→AMS |
 | `filament_low` | Залишок котушки нижче `low_stock_threshold` (або власного порога котушки). Котушка з інвентарю перевіряється, коли лягає витрата друку, одразу, щойно її ставлять у слот уже нижче порога (призначають вручну, розпізнають за RFID-тегом чи автоматично завантажують зі складу), і коли її вагу, вагу за етикеткою або власний поріг змінюють вручну, поки вона стоїть у слоті, — раз на пробіг і лише для котушки в слоті; слот, прив'язаний до Spoolman, перевіряється на кожній зміні AMS, раз на котушку в слоті. Слот без прив'язки до інвентаря ніколи не оцінюється за власним лічильником принтера — котушка без RFID-тега показує 0 %, а це не відповідь, — тож неприв'язаний слот мовчить. |
 | `ams_humidity_high` / `ams_temperature_high` | AMS перевищив свій поріг |
+| `ams_drying_complete` | **Сушіння AMS завершено** — цикл сушіння AMS дійшов до кінця, хоч би хто його запустив: вікно сушіння, автосушка, розклад чи екран самого принтера. Про цикл, зупинений раніше чи перерваний втратою живлення, не сповіщає. Типово вимкнено для провайдерів і Telegram-чатів. Запуск за розкладом надсилає його разом із власним **Сушку за розкладом завершено**. |
 | `sensor_above_max` / `sensor_below_min` | Показ [датчика](/uk/features/sensors/) вийшов за задані для нього межі |
 | `sensor_back_in_range` | …і повернувся |
 | `sensor_silent` / `sensor_speaking_again` | Датчик перестав звітувати — і почав знову |
@@ -588,14 +589,14 @@ ntfy підтримує рівні пріоритету від `1` (мін.) д�
 
 | Група | К-ть | Для чого |
 |---|---|---|
-| **Print events** | 13 | `print_start/complete/failed/stopped/paused/resumed/progress`, `plate_not_empty`, `bed_cooled`, `first_layer_complete`, `pause_coming_up`, `print_outcome_unchecked`, `print_missing_spool_assignment` |
-| **Printer status** | 4 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due` |
-| **AMS environmental** | 2 | `ams_humidity_high`, `ams_temperature_high` (також reuse-яться у runtime для AMS-HT-подій) |
-| **Sensor alerts** | 5 | `sensor_above_max`, `sensor_below_min`, `sensor_back_in_range`, `sensor_silent`, `sensor_speaking_again` — див. [Датчики середовища](/uk/features/sensors/) |
-| **Print queue** | 7 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed` |
-| **Job owner emails** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, шлеться власнику задачі друку |
-| **System emails** | 2 | `user_created` (welcome), `password_reset` |
-| **Test** | 1 | `test` — для кнопок "Send test" |
+| **Події друку** | 13 | `print_start/complete/failed/stopped/paused/resumed/progress`, `plate_not_empty`, `bed_cooled`, `first_layer_complete`, `pause_coming_up`, `print_outcome_unchecked`, `print_missing_spool_assignment` |
+| **Статус принтера** | 4 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due` |
+| **AMS** | 2 | `ams_humidity_high`, `ams_temperature_high` (також reuse-яться у runtime для AMS-HT-подій) |
+| **Черга друку** | 7 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed` |
+| **Листи власнику задачі** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, шлеться власнику задачі друку |
+| **Системні листи** | 2 | `user_created` (welcome), `password_reset` |
+| **Тестова** | 1 | `test` — для кнопок "Send test" |
+| **Інше** | 30 | усе, що не має своєї групи: виявлення збоїв ШІ, закінчення й нестача філаменту, сушіння AMS (`ams_drying_complete`, автосушіння призупинено чи AMS не гріється, сушку за розкладом розпочато, завершено чи вона не відбулась), сповіщення [датчиків](/uk/features/sensors/) і датчиків Home Assistant, сповіщення про запаси й запчастини, облік витрати друку, повідомлення зовнішніх застосунків і решта системних |
 
 Кожна картка несе маленький UPPERCASE-бейдж каналу:
 
@@ -677,6 +678,15 @@ Digest, який не вдалося надіслати, зберігає сво
 | `{humidity}` | % вологості (humidity events) |
 | `{missing_slots}` | Comma-separated лейбли слотів (`A1, A3`) для `print_missing_spool_assignment` |
 | `{missing_slot_details}` | Per-slot breakdown з очікуваним профілем (`- A1: PLA Basic`) |
+
+**Сушіння AMS завершено** (`ams_drying_complete`):
+
+| Змінна | Значення |
+|---|---|
+| `{printer}` | Назва принтера |
+| `{ams_label}` | Блок (`AMS-A`, `HT-A`, `AMS-3H`, `AMS-3P`) |
+| `{duration}` | Скільки годин тривав цикл — `?`, коли невідомо |
+| `{temperature}` | Цільова температура циклу в °C — `?`, коли невідомо |
 
 **Попередження про паузу** (`pause_coming_up`):
 

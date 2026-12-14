@@ -69,7 +69,7 @@ The source of truth is `backend/app/schemas/settings.py::AppSettings`. If a sett
 | `auto_drying_sustained_minutes` | `15` | Minutes an AMS must read above its humidity threshold before auto-drying starts a cycle no scheduled job is waiting for; `0` starts on the first reading. See [AMS & Humidity](/features/ams/). |
 | `ambient_drying_enabled` | `false` | Auto-dry AMS filament on idle printers when humidity exceeds threshold, regardless of queue state. |
 | `print_drying_enabled` | `false` | Allow auto-drying to also fire on a printer that's currently **printing**, when its model + firmware supports concurrent drying (H2D 01.03.00.00+, H2C/H2S/P2S/H2D Pro 01.02.00.00+, X2D/A2L 01.01.00.00+, X1C 01.11.02.00+). Mid-print drying temp is capped 5 °C below the idle preset (floor 40 °C). See [AMS & Humidity](/features/ams/). |
-| `drying_presets` | empty | JSON object of per-filament drying presets. Empty = use built-in defaults. |
+| `drying_presets` | empty | JSON object of per-filament drying presets: the fallback for a spool without Bambu Studio drying settings or a tag that carries them. Empty = use built-in defaults. |
 | `stagger_enabled` | `false` | Enable [staggered start](/features/staggered-start/) — limit concurrent bed heats across the farm to avoid power spikes. |
 | `stagger_concurrent` | `2` | Maximum concurrent printers heating. |
 | `stagger_interval_minutes` | `5` | Wait time after a slot frees before the next start. |

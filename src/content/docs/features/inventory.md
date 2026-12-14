@@ -208,7 +208,7 @@ Custom materials work like built-ins for inventory tracking, usage history, filt
 
 #### Last dried {#last-dried}
 
-A spool remembers when it was last dried. When a drying cycle in an AMS has run for at least half its time, every spool assigned to a slot of that unit gets the date, together with the temperature and the hours when they are known. The record belongs to the spool, so it stays after the spool moves to another AMS or onto a shelf. A cycle stopped early marks nothing and does not overwrite an earlier drying. This works with the built-in inventory and with Spoolman.
+A spool remembers when it was last dried. When a drying cycle in an AMS has run for at least half its time, every spool assigned to a slot of that unit gets the date, together with the temperature and the hours when they are known. On a rack AMS only the slots its dryer heats count, plus a spool fed through the bypass inlet of such a slot. The drying window shows the date on each dryer slot. The record belongs to the spool, so it stays after the spool moves to another AMS or onto a shelf. A cycle stopped early marks nothing and does not overwrite an earlier drying. This works with the built-in inventory and with Spoolman.
 
 For a spool dried elsewhere, set the date by hand: the **Last dried** field in the spool form has a **Now** button, and clearing the field removes the record; **Bulk edit** does the same for a whole selection. A date set by hand carries no temperature or hours.
 

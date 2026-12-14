@@ -518,10 +518,21 @@ Power-related issues also surface as HMS (Health Management System) errors in th
 
 ### Starting a Drying Session
 
-1. Click the :material-fire: flame icon in the AMS card header
-2. Select filament type, temperature, and duration (1–72 hours)
-3. Optionally enable spool rotation
-4. Click **Start**
+Click the :material-fire: flame icon in the AMS card header. On a unit that is not drying, the drying window opens:
+
+- **Dryer slots** — the slots the dryer heats, each with its spool's colour, material and when it was last dried. A rack AMS shows only the slots it dries: the drying zone of an AMS 3H, the slots of an AMS 3P's drying module. A slot whose spool is assigned in the inventory but not fed reads **not loaded** — the spool sits in the dryer all the same, so it counts. A soft filament fed through a rack hotend's bypass inlet reads **bypass** on the slot its spool sits in. Clicking an empty slot assigns a spool to it (`inventory:update`).
+- **Filament, temperature and duration** come filled in for the spools in the dryer — see [How the drying settings are chosen](#how-the-drying-settings-are-chosen). Beneath them the window names a spool that wants a hotter cycle and will only partly dry, one this AMS cannot dry completely and one with no drying settings. A field you change keeps your value. If the recommendation cannot be loaded, the window says so and falls back to the material preset.
+- **A filament end in the inlet.** An end left in the AMS inlet softens above its spool's heat-distortion temperature and can clog the inlet, so the window starts at the hottest temperature every loaded spool tolerates. When the spools would dry better hotter, it names the spools to pull out and offers **Use N°C, I'll pull it out**; once switched, **Use N°C, keep it loaded** goes back.
+- Temperature from 45 °C up to the unit's ceiling, duration 1–72 hours, **Rotate spool during drying**, and **When** (see [Scheduled Drying](#scheduled-drying)).
+
+Click **Start Drying**.
+
+While a cycle runs, the flame button opens **Drying status** instead: the target and current temperature, the humidity, the time left of the whole cycle and the dryer slots.
+
+- **Stop Drying** asks once more: the button reads **Confirm stop** for four seconds.
+- **Change** opens the drying settings again, filled in for the spools in the dryer. With **Now**, the button reads **Restart with these settings**: BamDude stops the cycle, waits up to 15 seconds for the AMS to report it stopped and starts the new one — if the AMS is still stopping, nothing is started and the window says so. Any other **When** plans the next cycle and leaves this one running.
+
+A timer the printer holds without drying (see [Drying not running](#drying-not-running)) opens the drying settings, not the status; **Start Drying** replaces it.
 
 :::note[You're told whether it actually started]
 A printer's acknowledgement only means the command was *taken*, not that the AMS began drying. You get a **"Drying command sent"** confirmation immediately, and if the unit hasn't actually started within 30 seconds — or reports an error — a warning says the printer accepted the command but the AMS never started drying.
@@ -533,7 +544,7 @@ Each AMS is watched separately, so starting a cycle on a second unit doesn't los
 While a cycle is active, the AMS card shows a **Drying** badge with the active filament and target temperature — e.g. *Drying · PETG @ 65°C* — alongside the time remaining, so you can see what's cooking at a glance. Bambu only echoes the drying time on later pushes, so BamDude caches the filament + target locally when it starts the cycle.
 :::
 
-A cycle that has run at least half its time stamps every spool assigned to a slot of that AMS with a **Last dried** date, and the spool keeps it when it moves to another AMS or onto a shelf — see [Inventory](/features/inventory/).
+A cycle that has run at least half its time stamps every spool assigned to a slot of that AMS with a **Last dried** date, and the spool keeps it when it moves to another AMS or onto a shelf — see [Inventory](/features/inventory/). A rack AMS stamps only the spools in the slots its dryer heats (none, until the unit has named them), plus a spool fed through the bypass inlet of such a slot — when the printer still shows the slot empty and the inlet loaded at the cycle's end.
 
 ### Drying not running
 
@@ -552,41 +563,47 @@ Automatically dry filament between scheduled prints when humidity exceeds the th
 - Enable in **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying → Enable auto-drying** (`queue_drying_enabled`).
 - **Non-blocking** (default, `queue_drying_block=false`) — drying runs in the background; prints in the queue take priority.
 - **Blocking** (**Wait for drying to complete**, `queue_drying_block=true`) — the queue stalls until drying completes. Use this when you really want a dry spool before the next print starts and don't mind the wait. Blocking does not stop drying ahead of a later job: only a job that could start right away keeps a new cycle from starting on its printer — a job scheduled for later, waiting for a manual start or sitting in a paused queue does not. While a cycle holds a printer's queue, the [Auto-Queue](/features/auto-queue/) prefers an equally suitable printer that is not held, and the farm forecast counts the rest of the cycle as a wait for that printer — whichever kind of drying holds it: queue auto-drying, ambient drying or a scheduled run.
-- Per-filament temperature + duration come from the configurable presets (**Settings → Filament → General → AMS Display Thresholds → Drying Presets**), not hard-coded defaults — AMS 2 Pro and AMS-HT have separate columns since they reach different temperatures.
+- Temperature and duration come from the same plan as the drying window — Bambu Studio's settings for each spool first, the configurable presets as the fallback; see [How the drying settings are chosen](#how-the-drying-settings-are-chosen). Nobody is there to pull a filament end out of the inlet, so auto-drying dries at the hottest temperature every loaded spool tolerates.
 
 #### Detailed flow
 
 1. The scheduler watches every idle printer that has at least one **scheduled** queue item due within the next **12 hours** — items in pure "Queue Only" mode don't trigger auto-drying, and a job scheduled for next week does not keep the AMS drying until then. A scheduled Auto-Queue job for "any printer of a model" counts too, on every printer that could take it.
 2. For each AMS unit, BamDude reads the live humidity over MQTT.
-3. If humidity exceeds the **Fair (orange)** threshold from Settings, drying starts using the per-filament preset (see below). Drying ahead of a scheduled job starts at once — the [sustained-humidity wait](#wait-for-sustained-humidity) does not apply to it.
-4. A cycle that has started runs for its preset duration. It is not cut short when the humidity reading drops: the reading is unreliable while the heater runs.
+3. If humidity exceeds the **Fair (orange)** threshold from Settings, drying starts with the unit's drying plan (see below). Drying ahead of a scheduled job starts at once — the [sustained-humidity wait](#wait-for-sustained-humidity) does not apply to it.
+4. A cycle that has started runs for its planned duration. It is not cut short when the humidity reading drops: the reading is unreliable while the heater runs.
 5. After a cycle ends, the unit is left alone for **30 minutes** before its humidity is acted on again. This stops back-to-back cycles when humidity sits right at the threshold.
 6. When the next scheduled print is ready to run, any in-progress drying is stopped (non-blocking mode) and the print starts. In blocking mode the queue waits.
 
 #### When auto-drying stops
 
-- The cycle reaches the end of its preset duration
+- The cycle reaches the end of its planned duration
 - A scheduled print is ready to start (non-blocking mode)
 - The queue item's schedule is removed or flipped to "Queue Only"
 - All scheduled items leave the queue
 - Auto-drying is disabled in Settings
 - The printer is powered off or disconnects
 
-#### Conservative temperature for mixed AMS units
+#### How the drying settings are chosen
 
-When a single AMS holds **multiple filament types** (e.g. PLA in slot 1 + PETG in slot 2), BamDude picks parameters that won't melt anything:
+The drying window and auto-drying share one plan. For each spool in the dryer, BamDude takes, in order:
+
+1. **Bambu Studio's drying settings** for that exact filament in this AMS type;
+2. else the drying temperature and time on the spool's **RFID tag**, held to the hottest temperature Bambu Studio gives any filament in this AMS type and to the spool's material preset;
+3. else the spool's **material preset** (see [Configurable drying presets](#configurable-drying-presets)).
+
+Every spool in the dryer is heated together, so:
 
 | Parameter | Rule | Why |
 |---|---|---|
-| **Temperature** | **Lowest** max-safe across all loaded filaments | PLA at 65 °C is mush — the run is bounded by the most heat-sensitive filament in the unit |
-| **Duration** | **Longest** across all loaded filaments | Run long enough to dry the slowest-drying filament |
+| **Temperature** | **Lowest** across the spools in the dryer | PLA beside PETG must not soften — the cycle is bounded by the most heat-sensitive spool |
+| **Duration** | **Longest** across them | Long enough for the slowest-drying spool |
 
-Worked example: AMS holds PLA + PETG → temperature = 50 °C (PLA cap), duration = 8 h (PETG default). Pure PETG would have used 65 °C / 8 h.
+The window names the spool that set the temperature. A spool counts when it sits in a slot the dryer heats — fed, assigned in the inventory without being fed, or fed through a rack hotend's bypass inlet. A spool Bambu Studio says this AMS type cannot dry completely still counts: it is flagged, not left out, so its neighbour cannot heat it past its own temperature. A spool with no settings anywhere does not count toward the temperature, and the window says so.
 
 #### Requirements
 
 - At least one **scheduled** queue item due within 12 hours ("Queue Only" doesn't count)
-- AMS 2 Pro or AMS-HT (original AMS has no heater)
+- An AMS that dries: AMS 2 Pro, AMS-HT, AMS 3H, or AMS 3P with its drying module (the original AMS has no heater)
 - Supported printer firmware (see [Printer firmware requirements](#printer-firmware-requirements))
 - Humidity above the Fair threshold
 - No active `dry_sf_reason` codes (see [`dry_sf_reason` codes](#dry_sf_reason-codes))
@@ -596,16 +613,16 @@ If you want drying to run without a scheduled print, see [Ambient Drying](#ambie
 
 #### Configurable drying presets
 
-Defaults are based on BambuStudio's official filament drying profiles. Edit them under **Settings → Filament → General → AMS Display Thresholds → Drying Presets**; changes auto-save and apply to manual drying, queue auto-drying, and ambient drying simultaneously.
+The presets are the fallback for a spool Bambu Studio has no drying settings for and whose tag carries none; Bambu Studio's settings win over an edited row. Edit them under **Settings → Filament → General → AMS Display Thresholds → Drying Presets**; changes save on their own and apply to the drying window, queue auto-drying and ambient drying alike. An AMS 3H reads the AMS-HT column, an AMS 3P the AMS 2 Pro one.
 
 | Filament | AMS 2 Pro temp | AMS-HT temp | AMS 2 Pro duration | AMS-HT duration |
 |---|:---:|:---:|:---:|:---:|
-| PLA | 50 °C | 50 °C | 8 h | 8 h |
-| PETG | 65 °C | 65 °C | 8 h | 8 h |
-| TPU | 65 °C | 70 °C | 12 h | 12 h |
+| PLA | 45 °C | 45 °C | 12 h | 12 h |
+| PETG | 65 °C | 65 °C | 12 h | 12 h |
+| TPU | 65 °C | 75 °C | 12 h | 18 h |
 | ABS | 65 °C | 80 °C | 12 h | 8 h |
 | ASA | 65 °C | 80 °C | 12 h | 8 h |
-| PA | 65 °C | 90 °C | 12 h | 16 h |
+| PA | 65 °C | 85 °C | 12 h | 12 h |
 | PC | 65 °C | 80 °C | 12 h | 8 h |
 | PVA | 65 °C | 85 °C | 12 h | 18 h |
 
@@ -633,7 +650,7 @@ A schedule runs in **farm time** — the server's time zone, not your browser's.
 
 How a scheduled run behaves:
 
-- The flame button opens the popover even while the unit is drying or blocked — only **Now** is switched off then, so the next cycle can be planned. **Stop** stays on the drying bar.
+- While the unit dries, the flame button opens its **Drying status**; **Change** there plans the next cycle, or restarts this one with **Now** (see [Starting a Drying Session](#starting-a-drying-session)). While a [`dry_sf_reason`](#dry_sf_reason-codes) blocks the unit, the window opens with **Now** switched off, so a cycle can be planned for when it is ready. **Stop** stays on the drying bar too.
 - It starts only on an idle printer and makes the same checks as the drying button: a model and firmware that can dry, the unit's temperature ceiling, no [`dry_sf_reason`](#dry_sf_reason-codes) blocker. While it cannot start it waits, and the printer card says why — printing, offline, power adapter, filament at the outlet. If it can never run on that unit (a model that dries only from its own screen, firmware without drying, a temperature above the unit's ceiling), it fails at once and says so.
 - A repeating schedule's run that could not start before its **Not later than** time is skipped for that day and reported. Without one, the window lasts until the schedule's next day.
 - An offline printer, or one that has just reconnected and not reported yet, is waited for — never judged by its empty state.
@@ -651,7 +668,7 @@ API: `GET` / `POST /api/v1/scheduled-dryings`, `DELETE /api/v1/scheduled-dryings
 
 ### Ambient Drying
 
-A separate path that doesn't depend on the queue. Enable under **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying → Ambient drying** (`ambient_drying_enabled`). On any idle printer where humidity is above the threshold — and has [stayed there for the set time](#wait-for-sustained-humidity) — BamDude starts drying without setting a target temperature — useful as a 24/7 humidity-keeper for an idle farm.
+A separate path that doesn't depend on the queue. Enable under **Settings → Filament → General → AMS Display Thresholds → Queue Auto-Drying → Ambient drying** (`ambient_drying_enabled`). On any idle printer where humidity is above the threshold — and has [stayed there for the set time](#wait-for-sustained-humidity) — BamDude starts drying with the settings auto-drying takes (see [How the drying settings are chosen](#how-the-drying-settings-are-chosen)) — useful as a 24/7 humidity-keeper for an idle farm.
 
 ### Continue drying while printing
 
@@ -669,7 +686,7 @@ This needs firmware that supports concurrent "Print While Drying". BamDude only 
 A1, A1 Mini, P1P / P1S, X1 (non-C) and X1E are excluded — their firmware rejects the command mid-print anyway (`dry_sf_reason=0`, TaskOccupied).
 
 :::note[Temperature is capped mid-print]
-While a print is running, the drying temperature is capped **5 °C below the idle preset**, with a floor of **40 °C** — Bambu warns the drying temperature must stay below the filament's softening point during a print. Example: a PETG preset of 65 °C dries at 60 °C mid-print.
+While a print is running, a spool with Bambu Studio settings dries at the lowest of its printing, softening and heat-distortion temperatures for this AMS type — Bambu warns the drying temperature must stay below the filament's softening point during a print. A spool dried by its tag or material preset is capped **5 °C below** its idle temperature, with a floor of **40 °C**: a PETG preset of 65 °C dries at 60 °C mid-print.
 :::
 
 ### Wait for sustained humidity

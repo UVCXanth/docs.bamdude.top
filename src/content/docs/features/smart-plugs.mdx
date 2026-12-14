@@ -537,11 +537,15 @@ After a print completes, BamDude checks for more queued prints, then powers off 
 - **Time** — after **Delay (minutes)**, 5 by default.
 - **Temp** — once the printer has cooled. **Wait for** picks what must cool: the **Nozzle** below its threshold (70 °C by default; on a printer with two nozzles, both), or the **Bed** below its own (35 °C by default, 20–100 °C). The bed holds its heat long after the nozzle has cooled, so waiting for it keeps the printer on until the print can be taken off. Keep the bed threshold at or below the bed-cooled notification's, so that notification goes out before the power does. A temperature the printer has not reported counts as hot; after an hour without cooling the plug stays on. Existing plugs wait for the nozzle.
 
+**Never under a drying cycle.** Switching the printer off stops a drying cycle, so while any AMS on the printer is drying — whoever started it, the printer's own screen and Bambu Handy included — the auto-off waits. Once the last cycle has ended it waits once more: the **Auto Off After Drying** delay when that toggle is on, else the plug's own **Delay (minutes)**; a cycle started meanwhile is waited out the same way. A printer that has not reported yet, just after BamDude starts, is given two minutes; one still silent then is switched off as before. An auto-off still pending when BamDude restarted goes through the same wait. A timer the printer holds without drying (see [Drying not running](/features/ams/#drying-not-running)) does not hold the power.
+
 **Keep enabled toggle**: per-plug **Keep enabled** flag overrides auto-off — useful for the print-room HVAC plug or chamber lights you don't want auto-cycling. The Auto Power Off block on the plug card greys out when Keep enabled is on.
 
 ### Auto Off After Drying
 
-A separate per-plug toggle, **Auto Off After Drying**, powers the plug down after an AMS drying cycle finishes — independent of the print-finish auto-off above. It fires whenever **any** AMS unit on the linked printer completes a drying cycle. Because the trigger is read from firmware state, all three drying paths are caught: queue-triggered drying, ambient drying, and a manually started cycle.
+A separate per-plug toggle, **Auto Off After Drying**, powers the plug down after an AMS drying cycle finishes — independent of the print-finish auto-off above. It fires whenever **any** AMS unit on the linked printer completes a drying cycle; while another AMS on the printer is still drying, it waits for that one too. Because the trigger is read from firmware state, all three drying paths are caught: queue-triggered drying, ambient drying, and a manually started cycle.
+
+A cycle whose countdown ran out while the printer was out of sight — the power was cut, the connection lost — with time still on its clock did not finish: the plug is not switched off once more after the power comes back.
 
 It has its own delay field, **defaulting to 10 minutes** (vs. 5 minutes for print-finish auto-off). The AMS chamber stays hot right after a cycle, so the longer default gives the filament and chamber more time to cool before power is cut.
 
