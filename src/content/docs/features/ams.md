@@ -341,7 +341,7 @@ Where the advertised profile differs from the real spool, the slot card carries 
 **The printer decides the grouping, not BamDude.** All the policy does is describe the slots; the firmware then applies its own rules to the description.
 
 :::note[An acknowledgement is not a group]
-The printer accepting the setting only proves it accepted a value. The **only** proof that a backup group actually formed is the grouping the firmware itself reports back. If it declines to merge the slots, the dialog says so — RFID identity and the firmware's own compatibility rules still apply on top of anything we advertise.
+The printer accepting the setting only proves it accepted a value. The **only** proof that a backup group actually formed is the grouping the firmware itself reports back. If it declines to merge the slots, the dialog says so — RFID identity and the firmware's own compatibility rules still apply on top of anything we advertise. A tagged spool that gets its own preset over the tag's profile ([Inventory](/features/inventory/)) is told that preset as it is, never a projection, so it leaves the backup group of identical tagged spools.
 :::
 
 ---
