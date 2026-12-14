@@ -84,9 +84,22 @@ Open Print for a library file or archive and choose **Auto**.
 | Filament source | Automatic: AMS or external spool; AMS only; External spools only. |
 | Force exact color match | Off by default: exact colours are preferred, but another compatible colour is allowed. Material and nozzle requirements remain. |
 | Allow match by base material | On by default: compare base materials, such as `PETG`, rather than vendor or profile names — always the material the file itself declares. No profile id refuses while this is on. Turn it off to require the same profile wherever the file and the loaded source both name one. |
-| Plate channels | Material and color for each used channel; **Require this color** pins one channel's color. |
+| Plate channels | Material and color for each used channel; **Require this color** pins one channel's color. A picker above the fields offers the filaments loaded now and the inventory's – see [Pick a channel's filament](#pick-a-channels-filament). |
 
 Below the fields, **AMS connected / Without AMS / AMS state unknown** groups show compatible, ready, incompatible and unverified counts, with reasons. Normal submission requires at least one confirmed compatible candidate for every plate; zero ready printers does not block it when compatible candidates exist. If compatibility is unverified or all candidates are conclusively incompatible, the normal button is disabled with an explanation. **Queue anyway — wait for compatibility** requires explicit confirmation; an unknown result also offers **Retry**. A complete preview with no target model in the selected scope offers **Save in AutoQueue for the future**, not an ordinary add. This does not permit direct printing on a wrong-model printer. See [the compatibility preview](/features/filament-routing/#preview). A source-reading error must be resolved before adding it.
+
+#### Pick a channel's filament
+
+Each used channel has a picker above its fields, listing the filaments of the channel's material:
+
+- **Loaded now** – the filaments loaded on printers of the job's model, within the target location if one is set.
+- **In inventory, not loaded** – with **Settings → Printing → Inventory colours in the filament override** on: the colours the built-in inventory holds and no such printer has loaded. Not in Spoolman mode, which has no built-in inventory.
+
+While the setting is on, every entry shows the inventory's spools of it and the weight left, or *none left in inventory* once every spool of it is used up. A pick fills the material and the colour, turns on **Require this color** and keeps the colour's name, which the job's waiting reason uses. The fields stay free to change; changing the colour by hand drops the name.
+
+With a colour required, the dialog warns when the inventory has none of it left, or when it holds less than the job needs over all its copies. A spool of unknown weight counts as present, so no shortage is claimed while one is among them.
+
+The setting is one for the whole farm and is off by default. Whoever may read the inventory (`inventory:read`) sees the inventory part and the setting itself as a checkbox in the dialog; switching it needs `settings:update`.
 
 For a **library file**, the same dialog carries an **Order** field — the open orders that still
 need this plate, ranked so the ones that need it come first (a reprint from an archive keeps the
@@ -313,6 +326,8 @@ A completed routing pass sends at most one **Queue needs attention** event (`que
 Only positive acknowledgements from all configured automatic-on plugs create a bounded **waking up** grace. It survives subsequent passes until the existing cooldown deadline; further ON attempts while the printer stays offline do not extend it. After the deadline the offline obstacle may be reported once. A refused or failed plug gives no grace, and does not skip the other plugs. Known incompatible filament in an offline printer continues to prevent unnecessary wake attempts. Source/swap failures already marked failed do not also send a waiting alert. Automatic rebalancing rechecks farm admission after file capture; explicit manual planning remains available during recovery hold.
 
 This deduplication is held in memory: after restarting BamDude, one alert about a current obstacle is possible. Failed delivery and enabling a provider do not replay previously observed incidents. Existing custom notification templates keep `{job_name}`, `{target_model}` and `{waiting_reason}`. A farm recovery hold has its [own banner](/features/farm-startup/).
+
+A waiting reason names a required channel's colour: the name it was [picked by](#pick-a-channels-filament), else the colour catalogue's name when only one fits, else its hex. With inventory colours on, a required colour the inventory has none of reads *– none left in inventory*, and **Filament out of stock** (`filament_out_of_stock`, off by default) is sent once for each such channel. An AutoQueue job names a model, not a printer, so it goes only to providers and Telegram chats [without a printer filter](/features/notifications/#per-printer-filtering) and the inbox.
 
 ## Automatic return after a failed print
 
