@@ -122,7 +122,7 @@ Every queue item carries one of exactly six statuses (each row says which):
 
 There is **no `paused` item status.** A print paused *on the printer* — operator pause, filament runout, an AMS issue — is a printer state, read live off the machine; the queue item stays `printing` throughout.
 
-**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Printer in maintenance mode"*, *"Printer powering on"*, *"Drying in progress"*, *"Plate not cleared"*, *"Plate changer empty"* (a [swap printer](/features/swap-mode/#plate-changer-count) out of plates), *"Waiting for filament: …"* (with [loaded filament first](#loaded-filament-first)), a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
+**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Printer in maintenance mode"*, *"Printer powering on"*, *"Drying in progress"*, *"Plate not cleared"*, *"Plate changer empty"* (a [swap printer](/features/swap-mode/#plate-changer-count) out of plates), *"Waiting for filament: …"* (with [loaded filament first](#loaded-filament-first)), *"Reading the AMS spools loaded during a print"* (with [read new AMS spools](#read-new-ams-spools)), a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
 
 A printer's counters come in two flavours; the foot of its section on the Queue page reads them, a link to that printer's archive. **Pending** and **Skipped** are cached on the queue row and recounted whenever it changes; **Total / Completed / Failed / Cancelled** are computed from `print_archives` through `archive.queue_id` at read time, so they stay right even after the live rows auto-clean.
 
@@ -405,6 +405,15 @@ Full priority chain: [Auto-Queue Routing](/features/auto-queue/).
 - **Print anyway** — the printer icon on the row of a job waiting for a short spool — lets that job start when its turn comes, without its spools being checked again: for a spool whose weight in the inventory is out of date. It needs the right to edit the job.
 - **Told once.** The printer queue sends **Queue needs attention** once for a waiting job, naming the printer and what is missing: when the job gets priority or, with no limit, when it starts waiting.
 - **A switched-off printer is not switched on** for a job its loaded spools cannot run; the job waits as above (see [Smart plug automation](#smart-plug-automation)).
+
+### Read new AMS spools before a job {#read-new-ams-spools}
+
+**Settings → Printing → Queue & Scheduling → Read new AMS spools before a job** (off by default) has an idle printer read the spools put into its AMS during a print before a job is matched to them. Such a spool is seen but not read: the AMS cannot turn its spools while the printer prints and does not catch up afterwards, so without a read the queue matches jobs against a slot it cannot name.
+
+- **When.** Before the queue matches jobs, on a connected, idle printer a waiting job could take — a job of its own queue that is due, or an AutoQueue job that could be placed there. Only the slots the AMS reports as holding a spool it has not read are read; a slot the AMS read and found no tag on is left alone.
+- **How.** One slot at a time, as the slot's **Re-read RFID** does, with its refusals; each slot read gets its K-profile as after a re-read. The printer's queue waits meanwhile with *"Reading the AMS spools loaded during a print"*, and its job is matched against the slots once they are read.
+- **Bounded.** About 25 seconds a slot, two minutes and eight slots in all. A refusal, a disconnect or a print ends the read, and the queue goes on with the slots as they are. A slot that stays unread is not tried again until it is emptied or the printer has printed.
+- **Not tried** with filament loaded (the AMS cannot read then), while the AMS dries, or on a printer that is busy. On an H3C or P3C only the rack trays that take a read now are read.
 
 ---
 

@@ -28,7 +28,7 @@ Each AMS slot displays:
 
 ### RFID Re-read
 
-Where the slot menu offers RFID re-reading, use it to refresh a tagged spool after a change. AMS Lite also identifies Bambu spools by RFID; untagged and third-party spools can be configured manually. The visibility of an auto-read setting is separate from the presence of an RFID reader.
+Where the slot menu offers RFID re-reading, use it to refresh a tagged spool after a change; for a spool put in during a print the queue can do it itself ([Read new AMS spools before a job](/features/print-queue/#read-new-ams-spools)). AMS Lite also identifies Bambu spools by RFID; untagged and third-party spools can be configured manually. The visibility of an auto-read setting is separate from the presence of an RFID reader.
 
 A new Bambu Lab tag that several untagged inventory spools could carry, one of them already used, is not given to any of them: BamDude asks which spool was loaded. A tag on the wrong spool can be moved from the slot's card. See [Which spool carries this tag](/features/inventory/#which-spool-carries-this-tag).
 
