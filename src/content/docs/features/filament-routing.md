@@ -47,7 +47,7 @@ Material names are compared case-insensitively through the small compatibility t
 **Settings → Printing → Force color match by default** can select exact colours for new order-plan jobs and the initial checkbox in a fresh Print/Schedule dialog. It starts off. You can change the dialog's choice; existing jobs, copied routing choices and virtual-printer policies keep their own settings. A registered plan submission keeps the choice it captured even if the setting changes before execution or retry. Direct API clients keep their existing defaults and should send an explicit `force_color_match` when colour matters.
 :::
 
-**Force exact color match** is off by default. With it off, an exact RGB colour is still preferred over another compatible colour; it is not required. Turning it on requires the colour for every used channel. The colour comparison is exact after normalising `#RRGGBB` / `#RRGGBBAA`; it does not use a “similar colour” threshold.
+**Force exact color match** is off by default. With it off, an exact RGB colour is still preferred over another compatible colour; it is not required. Without an exact colour, the source whose colour looks nearest is preferred. Turning it on requires the colour for every used channel. The colour comparison is exact after normalising `#RRGGBB` / `#RRGGBBAA`; it does not use a “similar colour” threshold.
 
 For a mixed requirement, set a channel's color and tick **Require this color**. That channel stays color-constrained even when the global switch is off. For example, a visible logo can require red while another channel may use whichever suitable color is loaded.
 
@@ -106,13 +106,15 @@ toolhead may soften in the chamber.
 
 Compatibility comes before preference. BamDude first filters every source by source policy, material rule, variant rule where applicable, nozzle binding, and required colour. It then searches for a **complete, distinct-source mapping** across all used channels. This is not a greedy first-slot assignment: a flexible channel is not allowed to consume the only source that a pinned or colour-strict channel needs. A manually pinned source is never re-ranked.
 
+Among the sources without an exact colour, the one whose colour looks nearest to the channel's wins – measured as people see colour (CIEDE2000), not by the RGB numbers. The whole mapping is weighed at once, so a channel without its colour never takes the source another channel matches exactly: a file in Bambu PLA colours on an AMS with a cyan, magenta, yellow and black kit prints magenta from the magenta reel, not from the black one. The nearest colour never outranks an exact one, nor the emptier spool when [Drain the emptiest spool first](#drain-the-emptiest-spool-first) is on. It does not choose the printer either: Auto-Queue counts exact matches only.
+
 For Auto-Queue, a ready compatible printer wins over one that is only compatible but held by a start gate; the next preference is the number of exact colour matches. Then the [printer order](/features/auto-queue/#printer-order) decides. The “drain” setting chooses the sources on the chosen printer and separates only printers with an equal place in that order.
 
 ### Drain the emptiest spool first
 
 **Drain the emptiest spool first** (`prefer_lowest_filament`) is a farm setting under **Settings → Filament → Filament checks** and is **on by default**. It applies wherever BamDude automatically maps sources: Print, the per-printer queue, Auto-Queue, and Virtual Printer.
 
-It never relaxes material, source, nozzle, physical-pin, or strict-colour rules. An exact colour remains preferred; among otherwise equivalent candidates it picks the lower remaining source. For a bound AMS spool, BamDude/Spoolman tracked remaining **grams** rank before firmware-only estimates. Unbound sources use the printer-reported remaining percentage; an unknown percentage ranks after a known one. Grams and percentages are separate tiers and are never converted or compared as if they were the same unit. A final stable slot order breaks a real tie.
+It never relaxes material, source, nozzle, physical-pin, or strict-colour rules. An exact colour remains preferred; among otherwise equivalent candidates it picks the lower remaining source. For a bound AMS spool, BamDude/Spoolman tracked remaining **grams** rank before firmware-only estimates. Unbound sources use the printer-reported remaining percentage; an unknown percentage ranks after a known one. Grams and percentages are separate tiers and are never converted or compared as if they were the same unit. Between spools with the same remaining, the nearest colour wins; a final stable slot order breaks a real tie.
 
 The preference is deliberately skipped for an automatic mapping when **AMS Filament Backup** is known to be off: choosing a nearly empty spool would otherwise make a print more likely to run out without an automatic same-material fallback. An unknown backup state keeps the preference enabled.
 
