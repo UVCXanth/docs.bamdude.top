@@ -57,9 +57,11 @@ Click **ID**, **Lot**, **Purchased**, **Location**, **Label**, **Net** or **Rema
 
 Spools are owned by the user that created them. `inventory:create` is required to add new ones; `inventory:read` lets a Viewer see the list.
 
-### Copy Spool — duplicate an existing row
+**The form starts with your last spool.** **+ Add Spool** opens filled in with what the last spool you created in this browser carried — filament family, brand, material, subtype, the label and empty-spool weights, storage location, cost and category — and says so above the fields: *Started with your last spool (…)*. **Clear** empties the form. The built-in inventory and Spoolman mode each remember their own last spool. Colour, lot, notes and RFID data are never carried over.
 
-Every spool row (cards view + table view + grouped rows) has a **Copy** button next to Edit. Clicking it opens the spool form pre-filled with everything from the source row except `weight_used`, which resets to **0** — useful when you've just bought a second / third / nth spool of an existing filament. The header reads **Copy Spool** instead of Edit Spool, the footer button reads **Copy Spool** instead of Save. **Quick Add (the bulk `quantity` toggle) is available in copy too**, so you can clone a spool into a whole batch in one go — each copy still starts fresh (usage reset to 0, no RFID tag carried over). The source row is untouched; saving creates brand-new spools each with their own `id`. Spool form is printer-agnostic, so the same Copy button works in Spoolman mode — the existing create-mutation routing handles both paths.
+### Copy Spool — duplicate an existing row {#copy-spool}
+
+Every spool row (cards view + table view + grouped rows) has a **Copy** button next to Edit. Clicking it opens the spool form pre-filled with everything from the source row except `weight_used`, which resets to **0** — useful when you've just bought a second / third / nth spool of an existing filament. The header reads **Copy Spool** instead of Edit Spool. **Copy has its own Quantity**: at 1 the footer button reads **Copy Spool**; set it to 3 and it reads **Create 3 copies**, and every copy gets the same printer profiles a single copy would. If one of those saves fails, the form stays open so nothing typed is lost. Each copy starts fresh — usage reset to 0, no RFID tag carried over — and keeps the source's nozzle temperature range and its [3D Filament Profiles](#3d-filament-profiles) link. The Quick Add switch is not offered in copy. The source row is untouched; saving creates brand-new spools each with their own `id`. Spool form is printer-agnostic, so the same Copy button works in Spoolman mode — the existing create-mutation routing handles both paths.
 
 ### Bulk edit — change many spools at once
 
@@ -73,10 +75,12 @@ Each ticked field pre-fills only when the selection already shares one value (ot
 
 Two buttons in the inventory header move whole spool lists in and out as CSV — handy for backing up your inventory, editing it in a spreadsheet, or bulk-loading a freshly-received order.
 
-- **Export CSV** downloads a date-stamped `bamdude_inventory_YYYYMMDD.csv`, one row per spool matching the current filters — not just the page on screen.
+- **Export CSV** downloads a date-stamped `bamdude_inventory_YYYYMMDD.csv`, one row per spool matching the current filters — not just the page on screen. It carries every field of a spool: first the columns the import reads, in their fixed order, then all the others — the RFID tag, the slicer preset, the empty-spool weight, whether the weight is locked, where the spool came from and the rest.
 - **Import CSV** bulk-adds spools from a CSV. Instead of writing straight away, it first shows a **preview table** that marks every row as *valid*, *error*, or *skipped* — and flags rows where a colour was auto-filled from the colour catalogue, or where a matching spool already exists — **before anything is written**. A confirm click then saves only the valid rows.
 
 CSV headers are case- and spacing-tolerant, so a column titled `Label Weight`, `label_weight`, or `LABELWEIGHT` all resolve the same way. Only `material` is required; every other column is optional, and the same validation as the manual add-spool form applies to each row.
+
+The import also reads back the RFID tag (`tag_uid`, `tray_uuid`, `tag_type`, `data_origin`), the slicer preset (`slicer_filament`, `slicer_filament_name`), the empty-spool weight (`core_weight`) and `weight_locked`. A tag another active spool already carries, or one an earlier row of the file carries, is an error in its row — one tag on two spools would let the AMS pick either; an archived spool's tag moves to the imported spool. A `tray_uuid` no Bambu tag carries is left out, with a warning. The other export-only columns are not imported, and the preview says which.
 
 The file carries the `material_number` and `last_dried_at` columns as well; `last_dried_at` is an ISO date/time. A blank `material_number` cell means "no number" — an imported spool does not inherit one from its filament.
 
@@ -140,17 +144,18 @@ The "+ Add Spool" form has two tabs. The first one — Filament Info — covers 
 | **Subtype** | Basic, Matte, Silk, HF, Metal, CF, … |
 | **Label Weight** | Net weight as printed on the spool (default 1000 g; AMS-HT cardboard core ~250 g). |
 | **Quantity (bulk)** | 1–100 spools created in one operation. Useful for "I bought a 5-pack of PLA" scenarios — every spool shares the same material / colour / weight / cost (lots can differ, see **Lot** + auto-numbering below). |
-| **Color** | Visual picker with shade + opacity + finish pickers. Recent-colours strip + brand palettes. |
+| **Color** | Visual picker with shade + opacity + finish pickers. Recent-colours strip + brand palettes: the colour catalogue's colours of the chosen brand and material come first, in the brand's product lines, and **Show all colors** lists every catalogue colour. **Sort by name** / **Sort by color** orders them, remembered in this browser. A colour picked from a line keeps its colour stops and effect. |
 | **Extra colour stops** | Optional. Comma-separated list of 2–8 hex stops (e.g. `EC984C,#6CD4BC,A66EB9,D87694`) for multi-colour spools. Renders the swatch differently based on the **Visual effect** value below — gradient blend, hard-split bars, or colour-wheel pie. Format matches 3dfilamentprofiles.com so paste-and-go works. |
+| **Nozzle temperature** | Optional minimum and maximum. Picking a filament family fills them in, marked **from preset**, when every preset of that family states the same range — a family whose presets differ from printer to printer (Bambu TPU 90A, for one) leaves the field empty, because a range stored on the spool replaces each printer's own when the spool is assigned to a slot. A range you typed or the spool already had is never replaced. Printed on labels (`{nozzle_temp}`) and sent to the printer with the slot. Not shown in Quick Add or in Spoolman mode. |
 | **Visual effect** | Layered on top of the colour swatch — does **not** change the slicer profile. Full enumeration: surface effects (*Sparkle*, *Wood*, *Marble*, *Glow*, *Matte*) paint a CSS overlay; sheen variants (*Silk*, *Galaxy*, *Rainbow*, *Metal*, *Translucent*) carry a soft sheen; structural variants drive the colour-layer shape — *Gradient* = smooth 135° blend, *Dual Color* / *Tri Color* = hard-split horizontal bars (each stop occupies its own contiguous segment, no diagonal blend), *Multicolor* = conic-gradient colour-wheel pie. The form has a live preview pane below the dropdown so you see the effect before save. |
 
 #### Quick Add (Stock) mode
 
-Toggle **Quick Add (Stock)** at the top of the form to switch to a minimal mode that drops the filament-family requirement and hides the PA Profile tab. Only **Material** is required; **Brand** and **Subtype** are optional, next to **Label Weight**, **Quantity** and **Color** — perfect for inventorying a freshly-arrived order before you've decided which filament family to associate.
+Toggle **Quick Add (Stock)** at the top of the form — a click anywhere on that row, not only on the switch — to switch to a minimal mode that drops the filament-family requirement and hides the PA Profile tab. Only **Material** is required; **Brand** and **Subtype** are optional, next to **Label Weight**, **Quantity** and **Color** — perfect for inventorying a freshly-arrived order before you've decided which filament family to associate.
 
 Quick-Add spools are called **stock spools** — they track weight and usage like any other spool, but they aren't linked to a printer filament profile. You can edit a stock spool later to assign a filament family (it becomes a *configured* spool at that point) or filter to just the stock pile via the inventory's stock filter.
 
-The **Quantity** field is only shown in Quick Add and creates that many spools in a single transaction. Quick Add also shows the **Lot** field together with an **Auto-number lots (+1 per copy)** checkbox:
+The **Quantity** field is shown in Quick Add and when [copying a spool](#copy-spool), and creates that many spools in a single transaction. A Quantity typed in Quick Add and hidden by switching Quick Add off again is not used: the full form adds one spool. Quick Add also shows the **Lot** field together with an **Auto-number lots (+1 per copy)** checkbox:
 
 - **Auto-number ticked** — the copies are numbered sequentially **starting from the Lot value you entered**: Lot `5` × Quantity `3` → three spools with lots **5, 6, 7**. Leave Lot empty and numbering starts at 1.
 - **Auto-number unticked** — every copy shares the single Lot value you typed (or no lot at all).
@@ -158,6 +163,16 @@ The **Quantity** field is only shown in Quick Add and creates that many spools i
 :::tip[Bulk buying]
 A 5-pack of PLA from the same batch → Quantity = 5, Lot = 1, **Auto-number lots** on → five spools with lots 1–5, each traceable by its lot, and still one *5 identical spools* row under the **Group** toggle — lot is not part of the grouping key, so numbering the lots costs you nothing in the list.
 :::
+
+#### 3D Filament Profiles {#3d-filament-profiles}
+
+[3D Filament Profiles](https://3dfilamentprofiles.com/) is a public catalogue of filaments, with barcodes and store prices. With your account connected, the spool form looks a filament up there and fills itself in.
+
+1. **Connect.** Under **Settings → Filament**, the **3D Filament Profiles** card has **Connect 3D Filament Profiles**: it shows a code, **Open 3D Filament Profiles** opens the site, and once you check the code there and approve, BamDude is connected. Each person connects their own account; the card shows the plan and how many requests are left this month — a free account allows 100 lookups a month. **Disconnect** removes the connection.
+2. **Look up.** The spool form has a **3D Filament Profiles** box: type a **Barcode, filament id or link** and press **Look up**. When several filaments match, pick one. The form takes its brand, material, subtype, colour and colour name, label weight and empty-spool weight, and the filament family when the filament names a Bambu Lab preset BamDude knows and no family is chosen yet. Temperatures are not filled in.
+3. **Linked.** The spool is now linked to that filament: the box shows *Linked to 3D Filament Profiles filament #…*, **View on 3D Filament Profiles**, the stores with their prices and stock (or **Discontinued**) and a **Reorder** link. **Unlink** removes the link; a copy keeps it.
+
+It works for the built-in inventory and in Spoolman mode. Changing the Spoolman address removes the links made in Spoolman mode, as it removes the slot assignments. Connecting needs the **Connect 3D Filament Profiles** permission (`threedfp:auth`), which the default Operators and Administrators groups hold; without a connection the box says *Connect 3D Filament Profiles in Settings › Filament to look spools up by barcode.*
 
 #### Where families come from
 
@@ -282,7 +297,7 @@ Three things do **not** remove an assignment:
 A few extra niceties:
 
 - **RFID auto-assign** — Bambu spools with intact RFID tags get matched to the catalog the moment the AMS reads the tag. If a tag points at a known catalog entry but no inventory row exists yet, BamDude offers to create one inline. If the tag is unknown (third-party, custom), you can bind it to an existing spool to skip the manual look-up next time.
-- **Auto-tracking new Bambu spools** — when an AMS RFID matches no existing tray UUID, BamDude first looks for an **untagged** spool with the same material + colour + brand (`Bambu` / `Bambu Lab` / unspecified) and attaches the RFID to it. So a Quick-Add stock entry you logged ahead of time gets reused (your weight, notes, cost data are preserved) instead of producing a duplicate. If no match is found, a fresh inventory row is created from the AMS data — drawn the way a hand-added spool of the same colour would be: the colour name, extra colour stops and effect come from your colour catalogue, and where the catalogue carries no effect, the subtype supplies one when it names a finish (*Wood*, *Silk*, *Sparkle*, *Gradient*…; *Basic* or *CF* name none).
+- **Auto-tracking new Bambu spools** — when an AMS RFID matches no existing tray UUID, BamDude first looks for an **untagged** spool with the same material + colour + brand (`Bambu` / `Bambu Lab` / unspecified) and attaches the RFID to it. So a Quick-Add stock entry you logged ahead of time gets reused (your weight, notes, cost data are preserved) instead of producing a duplicate. When several untagged spools match and at least one of them has already been used, BamDude does not guess which one was loaded — see [Which spool carries this tag](#which-spool-carries-this-tag). If no match is found, a fresh inventory row is created from the AMS data — drawn the way a hand-added spool of the same colour would be: the colour name, extra colour stops and effect come from your colour catalogue, and where the catalogue carries no effect, the subtype supplies one when it names a finish (*Wood*, *Silk*, *Sparkle*, *Gradient*…; *Basic* or *CF* name none).
 - **Drying schedules + AMS humidity tracking** — see [AMS & Humidity](/features/ams/) — the inventory and AMS pages share state so a "drying" spool is visibly marked as in-progress in both places.
 
 :::note[Turn off silent creation for unknown tags]
@@ -292,6 +307,20 @@ Auto-creation of a fresh row for an unrecognised RFID is governed by **Settings 
 :::tip[Look up a spool by its tag]
 NFC integrations can resolve a single spool without listing the whole inventory: `GET /api/v1/inventory/spools/by-tag?tray_uuid=<uuid>` (or `&tag_uid=<uid>`). Matching is hex-normalised and case-insensitive; archived spools are excluded unless you pass `include_archived=true`. It's readable with either `inventory:read` or `inventory:update`, so a Manage-Inventory API key can dedupe a scan without the global read scope. A `tray_uuid` no Bambu tag carries — a real one is a version-4 UUID; a reader that took the wrong tag blocks sends the filament type instead — is ignored, and the lookup goes by `tag_uid`. Linking such a value to a spool (`PATCH /api/v1/inventory/spools/{id}/link-tag`, and the Spoolman tag link) is refused, or only the `tag_uid` sent with it is linked.
 :::
+
+### Which spool carries this tag {#which-spool-carries-this-tag}
+
+Several untagged spools can fit a new Bambu Lab tag — the same material, colour and brand. While they are all unused, any of them is as good as another and the tag goes to the oldest. Once one of them has been used, they are different reels, so BamDude asks instead: *A Bambu Lab spool was loaded at …, and several spools in your inventory match it. Which one is it?* The matching spools are listed first, then the other untagged spools of that material; **Link** gives the tag to the one you pick and assigns it to the slot, and **Add as new spool** creates a new one. Nothing is assigned until you answer, whatever **Auto-add unknown RFID spools** says. Only people who may read the inventory are asked.
+
+The printer card also lets you correct a tag by hand (built-in inventory, AMS and AMS HT slots):
+
+- **Link to existing spool…** — on a slot whose tag the AMS read but no spool is assigned to (the question above was missed or dismissed): pick the spool in your inventory that carries it. The tag is linked to that spool, and the slot is assigned to it.
+- **Wrong spool? Move tag…** — on a slot whose spool got its tag by an automatic match: pick the spool it really belongs to. The tag moves to that spool, and that spool takes the slot.
+- **Move Tag…** in the window of a spool that carries a tag does the same from the spool's side. The tag of a spool that sits in a slot is moved from that slot.
+
+Filament already booked to the old spool stays with it — correct its weight in the spool dialog if needed. During a print, a move is a correction, not a spool change: when the print has had no runout or reel change, the whole print is charged to the new spool; when it has had one on any slot, the current print stays with the spool it started with.
+
+The slot is read live when you confirm, so the printer has to be online, and the external spool holder, which has no tag reader, offers neither action. A tag that changed, or a slot assigned to another spool in the meantime, refuses with the reason; a spool that is feeding a running print cannot be taken out of its slot.
 
 ### Stable assignments on startup
 
@@ -307,6 +336,8 @@ These two actions look adjacent in the slot menu but do different things. Use th
 | **Assign Spool** | Tells **BamDude** which inventory row to bill for consumption from that slot — and **also** runs Configure Slot using the spool's filament profile, colour, and K-profile | Until reassigned or the AMS detects a different RFID | "Track which physical spool is in which slot so usage / cost are billed correctly." Works on both empty and configured slots. |
 
 Assigning a spool is the simplest workflow — it handles tracking + printer configuration in one step. Use Configure Slot directly only when you want to override settings or set up a slot without an inventory spool.
+
+**A printer that is offline.** Assigning or replacing a spool on a printer BamDude cannot reach right now still saves the assignment, and the dialog says *Spool assigned. The slot will be configured when the printer is back online.* (or *… replaced with … The slot will be configured when the printer is back online.*). The slot is configured once the printer is back and reports the spool loaded, with the built-in inventory and in Spoolman mode alike. A printer that does not exist is refused.
 
 ### Stock forecasting + Logistics view
 
@@ -568,7 +599,7 @@ Transparent filament is a first-class colour. The spool colour editor has a dedi
 
 Find a specific spool in a closet of 50 partials by sticking a label on each one. The Inventory header has a **Print labels…** action that opens a multi-select picker pre-loaded with the currently filtered spools; every inventory card and table row also has a per-spool printer icon for one-shot label printing, and the selection toolbar's **Print labels for the selected spools** opens the same dialog on the ticked spools.
 
-Once a design is chosen, the dialog shows a **Preview** — the label of the first selected spool, drawn from its real data — before anything is printed. **Print** opens the PDF in a new tab; **Save as PNG** next to it downloads the same labels as pictures at 203, 300 or 600 dpi, one PNG for one spool or a ZIP for several. The designs and sheets themselves are drawn under **Settings → Filament → Marking**. Details, limits and the desk label printer route: [Spool labels](/features/labels/), [Saving labels as pictures](/features/labels/#saving-labels-as-pictures).
+Once a design is chosen, the dialog shows a **Preview** — the label of the first selected spool, drawn from its real data — before anything is printed. **Print** opens the PDF in a new tab; **Save as PNG** next to it downloads the same labels as pictures at 203, 300 or 600 dpi, one PNG for one spool or a ZIP for several. The designs and sheets themselves are drawn under **Settings → Filament → Marking**. Details, limits and the label printer route: [Spool and order labels](/features/labels/), [Saving labels as pictures](/features/labels/#saving-labels-as-pictures). The new-spool form can also [print each new spool's label](/features/labels/#print-after-saving) on a label printer as it saves.
 
 Six pre-built templates:
 
@@ -632,6 +663,7 @@ Both accept `{spools: [{id, display_name?}], template}` and return `application/
 | `inventory:update` | Edit spool fields, assign to slots, set spool-specific K-profile overrides, archive and restore spools — and **delete** them, one at a time or in bulk. A spool BamDude still refers to cannot be deleted and is archived instead: with the built-in inventory one with usage history, in a slot or in a running print; in Spoolman mode one with usage history for the Spoolman database in use or one a running print can still charge — see [Mass actions](#mass-actions). |
 | `inventory:delete` | Listed in the group editor and held by the default Administrators and Operators groups, but no inventory action checks it: deleting spools is covered by `inventory:update`. |
 | `inventory:view_assignments` | Specifically the spool-on-slot indicators rendered on printer cards. Granted to Viewers separately so a non-operator can see "what's loaded where" without getting `inventory:read`. |
+| `threedfp:auth` | **Connect 3D Filament Profiles** — connecting your own account and looking filaments up there. An API key acts for its owner, with the cloud-access scope. |
 
 ## :material-clipboard-list: Settings reference
 
@@ -694,14 +726,14 @@ Pre-defined empty-spool weights for quick selection when adding spools. Ships wi
 
 ### Colour Catalog
 
-The single source of truth for resolving hex colours to display names — the AMS popover, the inventory list, the print-modal filament cards, the Reprint AMS-mapping modal, and auto-provisioned inventory entries all look up names from this table. Ships with 600+ colours across 20 brands.
+The single source of truth for resolving hex colours to display names — the AMS popover, the inventory list, the print-modal filament cards, the Reprint AMS-mapping modal, and auto-provisioned inventory entries all look up names from this table. Ships with 600+ colours across 20 brands, and every Bambu Lab colour Bambu Studio knows, with its colour stops and effect. A multi-colour entry gives no name to a single hex, and a hex two colours of one product line share is left unnamed rather than named after either.
 
 | Button | Description |
 |---|---|
 | **Export** | Download the entire catalog as JSON |
 | **Import** | Load a JSON file to add colours. Duplicates (same manufacturer + colour name + material) are skipped |
 | **Sync** | Pull new colours from [FilamentColors.xyz](https://filamentcolors.xyz/) — a community database of measured filament colours. **Adds new entries only**, never modifies existing ones |
-| **Reset** | Restore the built-in default catalog (overwrites all entries) |
+| **Reset** | Restore the built-in default catalog, the Bambu Studio colours included (overwrites all entries) |
 | **+ Add** | Manually add a new colour entry (manufacturer, colour name, hex, material) |
 
 #### Import format

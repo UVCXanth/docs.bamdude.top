@@ -1,11 +1,13 @@
 ---
-title: "Spool labels"
-description: "Draw a label with the mouse, print it on paper or straight to a desk label printer"
+title: "Spool and order labels"
+description: "Draw a label with the mouse, print it on paper or straight to a label printer – for a spool, or for the bag of an order's parts"
 ---
 
 A spool with a label on it is a spool you can identify from across the room, and one a phone can scan back into BamDude. The layouts are **data, not code** — a label is a list of boxes with millimetre positions, drawn in the browser, stored in the database, and rendered by the server as either a PDF or a one-bit raster for a thermal head.
 
 The editor lives in **Settings → Filament → Marking**. There is no separate page and no menu entry, deliberately: labels belong to the filament you are labelling.
+
+The same designs, paper, renderer and label printers also make the label for the bag or box an order's finished parts leave in — see [Order labels](#order-labels).
 
 ---
 
@@ -21,10 +23,10 @@ graph LR
     C -- through a driver --> D
     C -- on a label printer --> E[Design]
     D --> F[Design] --> G[Press Print] --> H[PDF opens in a tab]
-    E --> I[Press the printer] --> J[Queued on the bridge]
+    E --> I[Press the printer] --> J[Queued for that printer]
 ```
 
-**How should these print?** — only asked when the [label-printer integration](#a-printer-on-your-desk) is switched on *and* a printer has been adopted. With nothing to choose between, the question is not asked at all.
+**How should these print?** — only asked when the [label-printer integration](#a-printer-on-your-desk) is switched on *and* a label printer is enabled: a [printer on your network](#a-label-printer-on-your-network) or one behind a bridge you have adopted. With nothing to choose between, the question is not asked at all.
 
 **Paper** — one label per page, or laid out across a sheet of stock. Driver side only: a desk label printer feeds a roll, and there is no page to tile. With a sheet chosen the dialog reminds you to print it at 100 % (actual size), never "Fit to page" — scaling moves every label off its sticker, and it looks exactly like a wrong geometry.
 
@@ -42,7 +44,7 @@ Whether a design fits is decided in one place, on the server, with one tolerance
 
 The dialog remembers, in this browser, how the last driver print went out — the paper, the design and the starting position — and opens on them the next time. A remembered sheet or design that has been deleted, or a design that has stopped fitting its paper, is dropped silently.
 
-On the label-printer side there is no **Print** button and no PDF. You pick the design, then press the printer — that *is* the print. A printer whose loaded stock is smaller than the design says so on its own row, because two printers on two desks can have different rolls in them. The preview there is that printer's own picture: the one-bit raster the bridge is handed, for the stock the printer reports. With several printers it shows the first one that can take the design, and names it.
+On the label-printer side there is no **Print** button and no PDF. You pick the design, then press the printer — that *is* the print. A printer whose loaded stock is smaller than the design says so on its own row, because two printers can have different rolls in them. The preview there is that printer's own picture: the one-bit raster it is sent, for the stock it has loaded. With several printers it shows the first one that can take the design, and names it.
 
 ### Saving labels as pictures {#saving-labels-as-pictures}
 
@@ -54,6 +56,10 @@ Next to **Print**, **Save as PNG** writes the same labels as pictures — for th
 - It works the same for local spools and for Spoolman's, and the dialog stays open afterwards — you may still want the PDF.
 
 An export is bounded — see [Limits](#limits). One that is too large is refused before anything is drawn, with a sentence that says what to change, for example *"One export takes at most 200 labels as pictures – select fewer."*
+
+### A label for every new spool {#print-after-saving}
+
+The new-spool form of the built-in inventory has **Print a label after saving**, shown when the label-printer integration is on, a label printer is enabled and you may see label printers and send labels to them. Tick it and choose the **Label printer**: every spool the form adds — one, or each of several copies — gets its label on that printer, in the design that fits what it has loaded. The choice is remembered in this browser. A label that cannot be queued does not undo the save; the form says *"The spool is saved, but its label was not queued: …"* with the reason.
 
 :::tip[For a thermal printer, prefer the label-printer route or 300 / 600 dpi]
 A saved picture is the colour PDF page turned into dots, so the edges of type, QR modules and barcode bars are smoothed into grey. At 203 dpi — where a module is only a few dots wide — a one-bit thermal head has to turn that grey back into black and white, and the result may not scan. Sending the label [to a desk label printer](#a-printer-on-your-desk) draws it in crisp one-bit dots at the head's own resolution; if you need a picture, save it at 300 or 600 dpi.
@@ -75,6 +81,7 @@ Each design carries:
 | **Description** | One line saying what the label is for, shown under the name wherever the design is offered. |
 | **Size** | Width and height in millimetres. This is the label, not the printable area. |
 | **Printed on** | `A printer with a driver` or `A label printer` — see [below](#two-kinds-of-label). |
+| **About** | `A spool` or `An order` — which fields the design may show, and which print dialog offers it. See [Order labels](#order-labels). |
 
 Boxes snap to each other and to the label's own edges and centre, with a red guide showing what they caught on. `Ctrl`/`Cmd` + `Z` undoes, and nothing is written until you press **Save**.
 
@@ -89,7 +96,7 @@ A design has [limits](#limits) — how many boxes, how large, how much type. One
 | **Text** | Size in mm, bold, italic, horizontal and vertical alignment, and a **fit** rule: `shrink` reduces the size until it fits, `clip` cuts it off, `wrap` continues it on another line. |
 | **QR** | Usually `{deeplink}` — scanning it opens the spool in BamDude. New built-in inventory labels also support [assignment by scanning](/features/inventory/#assign-by-scanning-a-label). |
 | **Barcode** | EAN-13, Code 128, Code 39, EAN-8, UPC-A or ITF. EAN-13 takes exactly twelve digits; anything else is reported rather than printed unscannable. |
-| **Colour swatch** | A block of the spool's colour, as a rectangle, a circle or a rounded rectangle. One band per colour on a multi-colour spool. |
+| **Colour swatch** | A block of the spool's colour — on an order's design, the order's colour — as a rectangle, a circle or a rounded rectangle. One band per colour on a multi-colour spool. |
 
 :::caution[`shrink` inverts the hierarchy on real data]
 Factory designs keep their authored text size. Where space permits, the spool name gets a second line and the QR and spool number keep their positions. Shrinking makes a long brand name smaller than the short material line beneath it, which reads as the wrong thing being important. That is visible on a render and invisible in a test.
@@ -99,7 +106,7 @@ Choose **Wrap** to continue text within its box. PDF and thermal output fit up t
 
 ### Placeholders
 
-Text and barcode content is written with placeholders in braces — the vocabulary of the spool-name setting on the Inventory page, plus six that exist only on a label. The editor's **Insert a field** list offers every one with an example:
+Text and barcode content is written with placeholders in braces. A spool's design takes the vocabulary of the spool-name setting on the Inventory page, plus six that exist only on a label; an order's design takes [the order's own](#order-labels). The editor's **Insert a field** list offers every field of the design's kind with an example:
 
 | Placeholder | Field | Example |
 |---|---|---|
@@ -139,7 +146,7 @@ Type `{lot}` when no such key exists and the label prints the characters `{lot}`
 
 ### Test print
 
-**Test print** puts the design on real stock through a desk label printer, with the same example data the preview is showing. It is checked against the loaded cassette exactly as a real print is, so a test cannot succeed where the print would refuse.
+**Test print** puts the design on real stock through a label printer, with the same example data the preview is showing. It is checked against the loaded cassette or tape exactly as a real print is, so a test cannot succeed where the print would refuse.
 
 ---
 
@@ -180,14 +187,66 @@ Designs already in your database are all marked `Through a driver`, because that
 
 BamDude renders labels on the server, and a server in a container cannot reach a USB printer on somebody's machine. So it does not try: it renders the label, puts it in a queue, and the **BamDude Bridge** app running on that desktop comes and takes it.
 
-**Settings → Filament → Label printers** holds the switch and the list.
+**Settings → Filament → Marking → Label printers** holds the switch and the list.
 
-1. **Switch on** *Print labels on printers attached to a desktop*. Nothing is listed until you do.
+1. **Switch on** *Print labels on label printers*. Nothing is listed until you do.
 2. **Start BamDude Bridge** on the computer the printer is plugged into, and switch on its label support. It introduces itself and appears under **Waiting for approval**.
 3. **Check the id** shown there against the one the bridge displays in its own window, then enable it. Until you do, that machine cannot take any work.
 4. **Give the bridge an API key** with the **Print labels** scope.
 
 Each row shows whether the bridge is answering, whether the *printer* is answering, when it was last seen, and how many labels are queued for it. A cassette barcode teaches BamDude the loaded stock size — until it has, the size gate has nothing to rule on and does not judge.
+
+**Recent labels**, under the list, shows the last ten labels sent to any label printer — their state, what each was for (*spool #42*, *order #12*), and for a failed one the printer's own reason.
+
+---
+
+## :material-lan: A label printer on your network {#a-label-printer-on-your-network}
+
+A Brother QL that sits on your network needs no bridge: BamDude sends the label to it itself. That is a QL-810W or a QL-820NWB, or a USB QL-600 / QL-800 behind something that serves it on TCP port 9100.
+
+1. **Switch on** *Print labels on label printers* under **Settings → Filament → Marking → Label printers**.
+2. **Add network printer** — a **Name**, its **Address** (`192.168.1.40` or `printer.local:9100`; without a port, 9100), the **Model** and the **Tape** loaded: 12, 29, 38, 50, 54 or 62 mm continuous tape, or 29 × 90 or 62 × 29 mm die-cut labels. The address must be on your local network.
+3. It is ready at once — a printer added by someone who may manage label printers needs no approval. **Test label** prints a sample; the edit button changes the address, model or tape.
+
+How it prints:
+
+- **One label at a time per printer**, in order. Before each label BamDude reads the printer's status: a wrong tape, an open cover, no tape or a printer that does not answer fails that label with the reason under **Recent labels**.
+- **Never twice.** A label cut off half-way — the printer stopped answering, BamDude restarted — is marked failed and never sent again: the printer may already have printed it. Print it again if it did not.
+- **At its own size.** A design prints as drawn, turned if that is the only way it fits the tape, and centred across it; on continuous tape the label is as long as the design. When the chosen design fits the tape neither way round, the printer's row in the dialog says so, with both measurements, and cannot be pressed.
+- **The tape is yours to say.** The printer confirms it before each label, so a tape changed without changing the setting stops the label rather than printing it wrong.
+- One request prints at most 100 labels and 4 m of tape.
+
+The printer's address is shown only to someone who may manage label printers. **Order label 58 × 22** and **Spool label 58 × 22** ship with BamDude for 62 mm tape.
+
+---
+
+## :material-package-variant-closed: Order labels {#order-labels}
+
+An order's finished parts leave in a bag or a box, and its label says whose they are. **Print label…** in an order's actions menu — in the order list and on the order's page — opens the dialog for it.
+
+- **Note** and **Parts in it** — what this bag holds, for example *Bag 2 of 3* and *24*. They are typed for this print only: printed, never saved on the order. Both may stay empty.
+- **Copies** — how many of each label, up to 20.
+- **Design** — the designs whose **About** is *An order*. **Order label 58 × 22**, which ships with BamDude, is chosen to begin with. A spool's design is never offered here, and an order's is never offered for a spool.
+- **Paper**, **Starting position**, the preview, **Save as PNG** and the label printers work as they do for a spool. A saved picture is one per order, whatever **Copies** says.
+
+What the label shows is read by the server for the person printing it — the counts as the order page shows them, and the last print among the prints they may see:
+
+| Placeholder | Field | Example |
+|---|---|---|
+| `{order_id}` | Order ID | `12` |
+| `{order_code}` | Order code | `OR-0012` |
+| `{order_name}` | Order name | `Desk organisers` |
+| `{customer}` | Customer — a company or a person | `Acme Ltd` |
+| `{due_date}` | Due date | `2026-12-20` |
+| `{quantity}` | Quantity — **Parts in it**, typed when printing | `24` |
+| `{order_note}` | Note — typed when printing | `Bag 2 of 3` |
+| `{parts_printed}` | Units printed | `40` |
+| `{parts_ordered}` | Units ordered | `60` |
+| `{last_print_date}` | Last print — the day the order's last completed print ended | `2026-12-14` |
+| `{order_link}` | Order link — the URL a phone scan opens | `https://bamdude.example/projects/12` |
+| `{order_color}` | Order colour, without the hash — what a colour swatch shows | `3B82F6` |
+
+To draw one, open **Settings → Filament → Marking**, make or duplicate a design and set **About** to *An order*: **Insert a field** then offers the order's fields, and a new box starts on one of them. A spool's field on an order's design prints as typed, braces included — the same rule as [an unknown placeholder](#placeholders).
 
 ---
 
@@ -207,13 +266,15 @@ A label is small, and the limits are far beyond any real one. They exist so that
 | Sheet cell | At least 5 mm on each side |
 | Any measurement of a sheet | Up to 2000 mm |
 | Fit tolerance | 0.5 mm — a design in a cell, a design on loaded stock, a grid on its page |
-| Labels in one PDF | Up to 500 |
+| Labels in one PDF | Up to 500 — for an order label, the orders times the copies |
+| Labels in one request to a network label printer | Up to 100, and up to 4 m of tape |
+| Copies of an order label | Up to 20 of each |
 | Labels in one **Save as PNG** | Up to 200 |
 | Dots in one **Save as PNG** | All pictures together up to 500 megapixels — fifty 100 × 150 mm labels at 600 dpi are 418 |
 | One saved picture | Up to 4000 dots on a side — about 169 mm at 600 dpi, 338 mm at 300 dpi |
 | One **Save as PNG** download | Up to 64 MB |
 
-Every measurement must be an ordinary number. Whatever is outside a limit is refused in words — when a design or a sheet is saved, previewed, printed or queued for a desk printer — and the sentence says which limit: *"A design takes at most 100 elements."*, *"At 600 dpi these 120 labels come to more than 500 megapixels – select fewer or choose a lower resolution."*
+Every measurement must be an ordinary number. Whatever is outside a limit is refused in words — when a design or a sheet is saved, previewed, printed or queued for a label printer — and the sentence says which limit: *"A design takes at most 100 elements."*, *"At 600 dpi these 120 labels come to more than 500 megapixels – select fewer or choose a lower resolution."*
 
 Labels are drawn by workers of their own, apart from the rest of the server, so a large batch does not hold up printers, uploads or the pages you have open. When those workers stay busy and a request has not been drawn within two minutes, it is answered *"Label drawing is busy – try again in a moment"* — repeat it a little later.
 
@@ -228,9 +289,10 @@ Printing needs less than designing. Whoever may print labels sees the designs an
 | `inventory:read` | Printing labels as a PDF and saving them as PNG — and, for that, the lists of designs and sheets the print dialog offers |
 | `label_templates:read` | The editor's side: opening a design, the placeholder list, the design and page previews, the sheet geometry check |
 | `label_templates:write` | Creating, editing, duplicating and deleting designs and sheets — the shipped ones included |
-| `label_jobs:create` | Sending labels to a desk label printer, its preview in the print dialog, and **Test print** |
-| `label_devices:read` | Seeing desk label printers |
-| `label_devices:manage` | Adopting and configuring them |
+| `orders:read` | Printing an order's label as a PDF and saving it as PNG — and, for that, the designs and sheets the dialog offers |
+| `label_jobs:create` | Sending labels to a label printer, its preview in the print dialog, **Test print** and **Test label**; for an order's label, together with `orders:read` |
+| `label_devices:read` | Seeing label printers |
+| `label_devices:manage` | Adopting and configuring them, adding a network printer and seeing its address |
 | `label_devices:poll` | What the bridge itself uses — the **Print labels** API-key scope |
 
 ---
@@ -273,6 +335,27 @@ POST /api/v1/spoolman/labels/png
 ```
 
 The same body plus `dpi` — `203`, `300` (the default) or `600`. One spool answers `image/png`, several answer `application/zip`. The picture is always one label at the design's own size: a `sheet_id` only chooses the design, and `starting_position` says nothing here. The same `inventory:read` right applies, and the bounds are those under [Limits](#limits) — a request outside them is a `422` with the sentence, a download past 64 MB a `413`.
+
+### Order labels
+
+```http
+POST /api/v1/order-labels
+POST /api/v1/order-labels/png
+POST /api/v1/order-labels/jobs
+```
+
+```json
+{
+  "orders": [{ "project_id": 12, "quantity": 24, "note": "Bag 2 of 3" }],
+  "template_id": 9,
+  "sheet_id": 2,
+  "starting_position": 5,
+  "copies": 2,
+  "monochrome": false
+}
+```
+
+The first answers a PDF, the second a PNG for one order or a ZIP for several (plus `dpi`; `copies` and the paper do not apply), the third queues the labels on a label printer (`device_id`, `orders`, `copies`, and `template_id` or none — the design that fits what the printer has loaded). `quantity` and `note` are optional. Without `template_id` the PDF and the pictures use **Order label 58 × 22**. A design whose **About** is a spool is refused with `422` and `wrong_label_subject`, and a spool's call refuses an order's design the same way. An order that does not exist is a `404` that names it.
 
 ### Editor calls
 

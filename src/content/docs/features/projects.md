@@ -37,6 +37,8 @@ An order carries a name, an optional customer, a description, a colour badge, ta
 
 The **External ID** field, beside **Link** in the order form, holds the order's number in another system — a shop or an accounting system — up to 128 characters; spaces around it are dropped, and two orders may share one. It is shown in brackets after the order's code wherever the code names the order — the order's header, the orders table, the cards and the board: `OR-0042 (12345)`. The orders search finds an order by it, and a change of it shows in the order's activity. **Duplicate** copies neither the external ID nor the link: both name the source order in that other system, and a repeat order is a different order there.
 
+**Print label…** in the order's menu prints a label for the bag or box its parts leave in — the built-in design shows the order's name, code and customer, how many parts the bag holds and a note you type, and a QR code that opens the order — as a PDF, as pictures or on a label printer. Anyone who may read orders can print one. See [Order labels](/features/labels/#order-labels).
+
 ### Production and dispatch
 
 In **Settings → General → Appearance → Order progress**, choose the standard summary, one stacked bar, separate production and dispatch bars, or both views. The setting applies across the farm. Orders for stock and cancelled orders keep the standard summary.

@@ -126,7 +126,8 @@ public internet, is checked by the stricter rule it always should have used.
 | `disable_filament_warnings` | `false` | Master mute for low / out-of-filament alerts. |
 | `prefer_lowest_filament` | `true` | After compatibility and exact-colour preference, auto-assignment favours the lowest remaining source. Tracked AMS spools use grams and firmware-only sources use percentage in a separate tier. Among AutoQueue printers with an equal place in the [printer order](/features/auto-queue/#printer-order), prefer the lower known average reported fill. |
 | `default_filament_cost` | `25.0` | Per-kg fallback cost when a spool's `cost` field is unset. |
-| `auto_add_unknown_rfid` | `true` | Auto-add a spool to inventory when an AMS reads an unknown RFID tag. Off → a confirmation card (material / colour pre-filled) is shown instead of silent creation. See [Spool Inventory](/features/inventory/). |
+| `auto_add_unknown_rfid` | `true` | Auto-add a spool to inventory when an AMS reads an unknown RFID tag. Off → a confirmation card (material / colour pre-filled) is shown instead of silent creation. When several untagged spools could carry the tag and one of them has been used, BamDude asks which one it is, whatever this says — see [Which spool carries this tag](/features/inventory/#which-spool-carries-this-tag). |
+| `device_labels_enabled` | `false` | **Print labels on label printers** (*Settings → Filament → Marking → Label printers*): spool and order labels go straight to a Brother QL on your network or to a printer attached to a computer running BamDude Bridge. Off, no label can be sent to a label printer, and the card lists none. See [A label printer on your network](/features/labels/#a-label-printer-on-your-network). |
 | `ams_humidity_good` | `40` | Green-zone humidity threshold (%) on AMS cards (≤ this value). |
 | `ams_humidity_fair` | `60` | Yellow-zone humidity threshold (≤ this value). Above is red. |
 | `ams_humidity_thresholds` | empty | JSON map of per-filament-type humidity trigger thresholds for auto-drying + alarms — `{"default": int, "PLA": int, "ASA": int, …}`. Empty = fall back to `ams_humidity_fair` for every type. A multi-material AMS resolves to the strictest (lowest) across its loaded spools. |
@@ -232,6 +233,15 @@ public internet, is checked by the stricter rule it always should have used.
 | `zigbee_sensor_poll_seconds` | `30` | Poll cadence for mains-powered Zigbee sensors (jittered like the plug poller). Battery sensors are never polled — they sleep. |
 | `zigbee_sensor_reporting` | empty | JSON blob of per-measurement reporting defaults (`{"temperature": {"min_interval": …, "max_interval": …, "reportable_change": …}, …}`) applied to devices with no override of their own. Empty, or any missing field, falls back to the registry defaults. |
 | `zigbee_sensor_stale_multiplier` | `2` | A reporting sensor's value older than this multiple of its `max_interval` counts as stale ("sensor went silent"). Per-device staleness override wins; polled devices keep a fixed 120 s window. |
+
+### 3D Filament Profiles
+
+Has no settings key: each person connects their own account on the **3D Filament Profiles** card under *Settings → Filament* — see [3D Filament Profiles](/features/inventory/#3d-filament-profiles). Two environment variables decide where BamDude goes:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `THREEDFP_BASE_URL` | `https://3dfilamentprofiles.com/api/v1` | The 3D Filament Profiles API. A connection belongs to the address that issued it and is sent nowhere else: after this changes, everyone connects again. |
+| `THREEDFP_CLIENT_ID` | `bamdude` | The client the device-code sign-in names itself as. |
 
 ### Manyfold
 

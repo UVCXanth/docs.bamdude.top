@@ -30,6 +30,8 @@ Each AMS slot displays:
 
 Where the slot menu offers RFID re-reading, use it to refresh a tagged spool after a change. AMS Lite also identifies Bambu spools by RFID; untagged and third-party spools can be configured manually. The visibility of an auto-read setting is separate from the presence of an RFID reader.
 
+A new Bambu Lab tag that several untagged inventory spools could carry, one of them already used, is not given to any of them: BamDude asks which spool was loaded. A tag on the wrong spool can be moved from the slot's card. See [Which spool carries this tag](/features/inventory/#which-spool-carries-this-tag).
+
 The result is reported as it happened: when the printer refuses the read, BamDude shows the refusal — with the printer's reason where it gives one — instead of a success message.
 
 ### Configure AMS Slot
@@ -147,6 +149,10 @@ The AMS slot menu's **Assign Spool** option pairs a physical inventory row (from
 - **External slots (`amsId 254/255`)** — those have no RFID reader so the picker shows the full inventory.
 
 A spool sits in one slot only: assigning it removes it from any other slot it was still recorded in. The assignment is refused when that other slot is feeding a running print.
+
+On a computer the dialog opens with its search box focused, so you can type straight away; on a phone or tablet it does not, so the keyboard does not cover the list.
+
+A printer that is switched off or not connected still takes the assignment: the dialog says *Spool assigned. The slot will be configured when the printer is back online.*, and BamDude configures the slot once the printer is back and reports the spool loaded — in Spoolman mode too, once no print is feeding from that slot.
 
 :::tip[Filter by slicer filament name]
 When a 3MF is loaded on the printer, the picker can be filtered by the slicer's expected filament profile (extracted from the active 3MF). Narrows the list to spools that match the print's required material — drops the chance of accidentally assigning a wrong spool. Toggle off the filter to see the full list, with a one-line warning when material doesn't match.
