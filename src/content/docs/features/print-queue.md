@@ -54,9 +54,11 @@ The **Queue** page shows the farm's work three ways, switched at the top right. 
 
 For a larger farm, choose **Settings → General → Appearance → Queue by printer → Conveyor**. This farm-wide setting changes only **By printer**. Each printer starts as one compact row. AutoQueue sits beside the printers on wide screens and above them on smaller screens. Its jobs and batches keep their usual actions, including **Rebalance** for eligible order lines.
 
-Use the controls beside the current print to pause or stop it. The buttons at the end of the row pause the queue or change whether the printer accepts automatic assignments. You can retry a failed job, copy or cancel any of the first three waiting jobs, or cancel all waiting jobs after confirmation. The last option disappears while you filter by job. Expand the printer to see the jobs vertically, reorder them and edit a batch. Conveyor remembers open printers separately from Classic.
+Use the controls beside the current print to pause, stop or clone it. The buttons at the end of the row pause the queue or change whether the printer accepts automatic assignments. You can retry a failed job, copy or cancel any of the first three waiting jobs, or cancel all waiting jobs after confirmation. The last option disappears while you filter by job. Expand the printer to see the jobs vertically, reorder them and edit a batch. Conveyor remembers open printers separately from Classic.
 
-**A row** shows the job's picture, name and plate, its printer (in the List, a link to that printer on the Printers page), the slicer's time, the expected start and finish — hover **ETA** for both — and each filament the plate prints with, as its material and colour name (*PLA · Bone White*), so you know what to load. **Edit** and **Cancel** sit on the row; **More** moves it up, down, to the top or the bottom, clones it (with or without its order), skips it, switches the manual start and opens its archive. Copies of a batch that stand together are one row: expand it for the copies. Whether they are grouped is the farm setting **Group batches** (Settings → Printing, on by default); see [Group, collapse, and reorder batches](#group-collapse-and-reorder-batches).
+**A row** shows the job's picture, name and plate, its printer (in the List, a link to that printer on the Printers page), the slicer's time, the expected start and finish — hover **ETA** for both — and each filament the plate prints with, as its material and colour name (*PLA · Bone White*), so you know what to load. **Clone** (with or without its order), **Edit** and **Cancel** sit on the row; **More** moves it up, down, to the top or the bottom, skips it, switches the manual start and opens its archive. Copies of a batch that stand together are one row: expand it for the copies. Whether they are grouped is the farm setting **Group batches** (Settings → Printing, on by default); see [Group, collapse, and reorder batches](#group-collapse-and-reorder-batches).
+
+**The print running now** shows its progress, layers and finish, the printer's **Pause** or **Resume** and **Stop**, and **Clone**: the copy waits at the end of that printer's queue.
 
 **A print that finished or failed and waits for its plate** stays as a row with the archive's facts — filament, grams, layers, objects, defects, cost, the swap and result marks — and the answers beside it: the defect counters, **Repeat print**, **Clear plate**. See [Clear Plate Confirmation](#clear-plate-confirmation).
 
@@ -68,7 +70,7 @@ Use the controls beside the current print to pause or stop it. The buttons at th
 
 **In the header**, **SJF** (a snail) switches [shortest job first](#shortest-job-first) for the farm, and **Open monitor** opens the status monitor on its queue view. The monitor's **Open queue** opens this page on that printer alone, until **Show all**.
 
-**Tick** jobs to **Group into a batch** (two or more jobs of one printer's queue) or **Cancel selected** — printers' jobs and AutoQueue jobs alike.
+**Tick** jobs to **Group into a batch** (two or more jobs of one printer's queue), **Clone selected** — each job is copied into its own queue, in that queue's order, and one message reports how many were cloned — or **Cancel selected** — printers' jobs and AutoQueue jobs alike.
 
 A farm of a hundred printers keeps only what is on screen drawn: the page scrolls as one, and the browser's find works on a small farm.
 
@@ -517,7 +519,7 @@ Programmatic queue control via REST:
 | `POST /api/v1/queue/{id}/retry` | Put a `failed` **or** `cancelled` item back to `pending`, appended to the end |
 | `POST /api/v1/queue/{id}/skip` · `/unskip` | Skip a row, or clear the previous-failure gate on one |
 | `PATCH /api/v1/queue/{id}/manual-start` | Toggle "queue only" on a row |
-| `POST /api/v1/queue/{id}/clone` | One more copy of an existing row |
+| `POST /api/v1/queue/{id}/clone` | One more copy of an existing row — a waiting one or the print running now |
 | `PATCH /api/v1/queue/bulk` | Bulk edit — `pending` rows only |
 | `POST /api/v1/queue/reorder` · `/{id}/reorder` · `/{id}/bump` · `/{id}/bump-bottom` | Ordering, whole-queue or one row at a time |
 | `POST /api/v1/queue/batch` · `/batch/{batch_id}/…` | Group rows into a batch, then ungroup / cancel / skip / reorder / bump / clone / edit it as one — in one printer queue, named by `?queue_id=` |
