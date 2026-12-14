@@ -441,6 +441,8 @@ The per-filament grams BamDude books (and shows as the print's estimate) are the
 
 The flush part is the slicer's own calculation from its flush-volume table; the printer purges about that much, but nobody weighs the waste. A plate whose G-code is larger than 1 GB is not analysed — it is booked from the AMS remaining-percentage instead — and analysing a very large plate may take up to 12 minutes.
 
+**A filament the slicer weighs at 0.00 g.** Bambu Studio can weigh a support filament it prints for a few millimetres at 0.00 g while marking it used. It is still a filament of the print: nothing is charged for it, the remaining-percentage fallback leaves its slot alone when the print's mapping names that slot, and the print's other filament is not divided over its loads. The archive's material and colour summary leaves it out, as it has no weight.
+
 ### Runouts close the spool at exactly empty
 
 A filament runout is the one moment reality reports an exact figure: the spool holds **0 g**, whatever the books said. BamDude listens for the printer's **own runout codes** — an AMS slot waiting for new filament, the AMS auto-switching to a backup slot, or the external holder running dry — and turns each into precise accounting. Jams and tangles are *never* mistaken for runouts (only the exact firmware codes count), and a spool whose slot can't be positively identified is never touched.

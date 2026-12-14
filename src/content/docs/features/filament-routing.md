@@ -68,7 +68,7 @@ The number of copies never changes these rules. A batch of one and a batch of on
 
 Dual-nozzle support follows the printer's capabilities; it is not limited to one model. Two available spools do not help if they feed the wrong nozzle. Missing nozzle or feed information causes a wait or a source error, depending on which information is missing.
 
-Only channels actually used by the selected plate count. An unused color in the 3MF does not add a requirement, but a channel with a very small positive usage still counts.
+Only channels actually used by the selected plate count. An unused color in the 3MF does not add a requirement, but a channel with a very small positive usage still counts – and so does a filament the slicer weighs at 0.00 g but marks used, such as a support filament printed for a few millimetres: the printer switches to it, so it needs a tray of its own, as in Bambu Studio.
 
 ### Direct-connected rack (H3C, P3C) {#direct-rack}
 
