@@ -210,10 +210,10 @@ A Brother QL that sits on your network needs no bridge: BamDude sends the label 
 
 How it prints:
 
-- **One label at a time per printer**, in order. Before each label BamDude reads the printer's status: a wrong tape, an open cover, no tape or a printer that does not answer fails that label with the reason under **Recent labels**.
+- **One label at a time per printer**, in order. Before each label BamDude asks the printer for its status: a wrong tape, an open cover or no tape fails that label with the reason under **Recent labels**, and so does a printer BamDude cannot reach. A printer that does not answer the status request — a USB model behind a plain port 9100 server may not — is sent the label unchecked, and the label counts as printed once it is sent.
 - **Never twice.** A label cut off half-way — the printer stopped answering, BamDude restarted — is marked failed and never sent again: the printer may already have printed it. Print it again if it did not.
 - **At its own size.** A design prints as drawn, turned if that is the only way it fits the tape, and centred across it; on continuous tape the label is as long as the design. When the chosen design fits the tape neither way round, the printer's row in the dialog says so, with both measurements, and cannot be pressed.
-- **The tape is yours to say.** The printer confirms it before each label, so a tape changed without changing the setting stops the label rather than printing it wrong.
+- **The tape is yours to say.** A printer that answers its status confirms the tape before each label, so a tape changed without changing the setting stops the label rather than printing it wrong. Where the printer does not answer, nothing checks it.
 - One request prints at most 100 labels and 4 m of tape.
 
 The printer's address is shown only to someone who may manage label printers. **Order label 58 × 22** and **Spool label 58 × 22** ship with BamDude for 62 mm tape.
