@@ -209,6 +209,18 @@ A name longer than the unit's header — on an AMS or an AMS-HT — stays on one
 
 Editing labels requires the `printers:update` permission.
 
+### External input names and links {#external-input-names}
+
+An external spool input is often a device of its own – a dryer, a feeder, a buffer – and some have a web page. Give each input a name and, if it has one, a link:
+
+1. Click the pencil next to the header of the printer card's **Ext** block → **External inputs** opens, one entry per input of the printer (`Ext-L` / `Ext-R` on a dual-nozzle printer, `Ext-1` … `Ext-9` on an H3C or P3C).
+2. Type a **Name** (up to 50 characters) and, optionally, a **Link** – a full `http://` or `https://` address, a local one such as `http://192.168.1.40/` included. An address a browser would not open exactly as written is refused, with the reason under the field.
+3. **Save**. Clearing both fields gives the input its usual label back.
+
+The name replaces the input's label in the block's header (`Ext · Ext-R: Dryer`, or just the name when the printer has one input), in the print dialog's slot mapping, in **Assign to slot** and in a runout's guidance. With a link, the input's slot card has **Open <name>**, which opens the page in a new tab. Notifications and the Telegram bot keep the usual labels.
+
+The names belong to the printer and are removed with it. Editing them requires the `printers:update` permission.
+
 ---
 
 ## :material-cog: AMS Settings Dialog
