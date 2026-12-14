@@ -122,7 +122,7 @@ Every queue item carries one of exactly six statuses (each row says which):
 
 There is **no `paused` item status.** A print paused *on the printer* — operator pause, filament runout, an AMS issue — is a printer state, read live off the machine; the queue item stays `printing` throughout.
 
-**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Printer in maintenance mode"*, *"Printer powering on"*, *"Drying in progress"*, *"Plate not cleared"*, *"Plate changer empty"* (a [swap printer](/features/swap-mode/#plate-changer-count) out of plates), a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
+**Waiting is not a state of its own either.** An item the scheduler looked at and decided not to start yet stays `pending` and carries a separate `waiting_reason` text, shown on the row — *"Printer offline"*, *"Printer in maintenance mode"*, *"Printer powering on"*, *"Drying in progress"*, *"Plate not cleared"*, *"Plate changer empty"* (a [swap printer](/features/swap-mode/#plate-changer-count) out of plates), *"Waiting for filament: …"* (with [loaded filament first](#loaded-filament-first)), a staggered-start line naming what it is waiting behind, or *"Swap macro failed: …"*. The reason is checked on every pass, updated when the decision changes, and cleared when the printer is ready, so it always reflects the most recent tick rather than a status the row is stuck in.
 
 A printer's counters come in two flavours; the foot of its section on the Queue page reads them, a link to that printer's archive. **Pending** and **Skipped** are cached on the queue row and recounted whenever it changes; **Total / Completed / Failed / Cancelled** are computed from `print_archives` through `archive.queue_id` at read time, so they stay right even after the live rows auto-clean.
 
@@ -395,6 +395,17 @@ With it on, pending auto-queue items are read grouped by target model, then shor
 
 Full priority chain: [Auto-Queue Routing](/features/auto-queue/).
 
+### Loaded filament first {#loaded-filament-first}
+
+**Settings → Printing → Queue & Scheduling → Loaded filament first** (off by default) lets a printer's own queue get on with the jobs it can print while the job at its head waits for filament. The AutoQueue is not affected.
+
+- **Off**, a job whose filament the printer does not hold waits, and its queue waits with it: nothing behind it starts. A spool the inventory says is too short only raises the **Filament Will Run Out** warning when the job starts.
+- **On**, such a job waits with *"Waiting for filament: …"* naming what is missing, and the jobs behind it that the printer can run start in its place. The waiting job keeps its place in the queue. Missing is what [filament routing](/features/filament-routing/) cannot find in the printer — a material, colour or variant, an empty pinned slot — and also a spool the plan chose whose inventory weight is less than the job needs: then the reason names the slot, what is left and what the job needs, for example *"Waiting for filament: PLA in A2 (12 g left, needs 40 g)"*. A filament the job's author may not use is a refusal, not a wait.
+- **Maximum wait (hours)**, 48 by default, bounds how long the job is passed over, counted from when it was queued, or from its scheduled time. The reason ends in *"· priority in N h"*; once the time is up it reads *"· has priority"* and the queue waits for that job again, as with the setting off. Empty the field for no limit.
+- **Print anyway** — the printer icon on the row of a job waiting for a short spool — lets that job start when its turn comes, without its spools being checked again: for a spool whose weight in the inventory is out of date. It needs the right to edit the job.
+- **Told once.** The printer queue sends **Queue needs attention** once for a waiting job, naming the printer and what is missing: when the job gets priority or, with no limit, when it starts waiting.
+- **A switched-off printer is not switched on** for a job its loaded spools cannot run; the job waits as above (see [Smart plug automation](#smart-plug-automation)).
+
 ---
 
 ## :material-cancel: Managing Queue
@@ -491,7 +502,7 @@ It is the forecast of a farm that never waits: plates cleared the moment a print
 
 When a printer has an associated smart plug, the queue can drive power state:
 
-- **Auto power-on** (`auto_on`, on by default) — when the scheduler reaches an item on a printer that is offline, it switches the printer's power plug on **then** ([which plug](/features/smart-plugs/#which-plug-powers-the-printer)) and goes on with the other printers; it does not wait for this one. The item shows *"Printer powering on"*, and a later pass starts it once the printer has connected; the printer's other enabled auto-on plugs are switched on at that point. A printer that has not connected within three minutes is left alone for ten minutes before it is switched on again, and so is one whose plug could not be reached or would not switch. There is no offset that fires ahead of a scheduled clock; if you want the machine up earlier, the plug's own **schedule** (a plain on/off time of day) is the tool for that. A printer in Maintenance Mode is never switched on for its queue: its jobs wait with *"Printer in maintenance mode"*, send no notification, and start once it leaves Maintenance Mode.
+- **Auto power-on** (`auto_on`, on by default) — when the scheduler reaches an item on a printer that is offline, it switches the printer's power plug on **then** ([which plug](/features/smart-plugs/#which-plug-powers-the-printer)) and goes on with the other printers; it does not wait for this one. The item shows *"Printer powering on"*, and a later pass starts it once the printer has connected; the printer's other enabled auto-on plugs are switched on at that point. A printer that has not connected within three minutes is left alone for ten minutes before it is switched on again, and so is one whose plug could not be reached or would not switch. There is no offset that fires ahead of a scheduled clock; if you want the machine up earlier, the plug's own **schedule** (a plain on/off time of day) is the tool for that. A printer in Maintenance Mode is never switched on for its queue: its jobs wait with *"Printer in maintenance mode"*, send no notification, and start once it leaves Maintenance Mode. With [loaded filament first](#loaded-filament-first) on, a printer whose loaded spools cannot run the job is not switched on either: the job waits for its filament.
 - **Auto power-off** (`auto_off`, on by default) — fires after the print finishes or fails, then waits out a delay. Two delay modes: **time** (default 5 minutes) or **temperature** — hold until the printer cools below a threshold (default 70 °C). A separate toggle does the same after an **AMS drying** cycle, with its own longer delay (default 10 minutes), because the chamber is hot afterwards.
 - **Per-job** — the Add-to-Queue dialog's `auto_off_after` asks for a power-off after *this* job specifically.
 - **Auto-queue** — a job aimed at a printer model, with every matching printer off, switches one on per pass — all of its enabled auto-on plugs at once: the first that can run it. What a switched-off printer holds is read from the spools assigned to its slots (BamDude or Spoolman) and, for an unassigned slot, from what the printer last reported; a printer whose every slot is known and which lacks a channel's material or forced colour is passed over, and the job's waiting reason names what it lacks. A printer BamDude has not heard from since it started is still switched on.
@@ -695,7 +706,7 @@ Archives keep their separate 3MF copy (the dispatch flow copies the bytes into t
 |-------|------------|
 | **Queue Job Added** | Something was put in a queue. |
 | **Queue Job Started** | A queued job started printing; carries the estimate. |
-| **Queue Job Waiting** | The auto-queue could not place a job — once per distinct reason, so a stuck farm says so instead of going quiet. Carries the `waiting_reason`. |
+| **Queue Needs Attention** | The auto-queue could not place a job — once per distinct reason, so a stuck farm says so instead of going quiet. Carries the `waiting_reason`. With [loaded filament first](#loaded-filament-first), also a printer's job waiting for filament — once, naming the printer. |
 | **Job Skipped** | The `require_previous_success` gate refused a job after a failure on that printer. |
 | **Job Failed to Start** | Dispatch failed. |
 | **Queue Complete** | Every queued job across the farm has finished. |

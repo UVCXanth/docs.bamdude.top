@@ -394,7 +394,7 @@ The pause-state is also visualised on the Printers page in real time — a pause
 | Event | Fires when |
 |-------|------------|
 | `queue_job_added` / `queue_job_started` / `queue_job_skipped` / `queue_job_failed` | Queue lifecycle events. Job added is announced after a successful operator action, once for a group of copies from the same add. Automatic assignment or return of existing AutoQueue work does not send another Job added notification. |
-| `queue_job_waiting` | New actionable AutoQueue obstacles, aggregated once per routing pass. Ordinary busy printers stay silent; see [AutoQueue notifications](/features/auto-queue/#notifications-about-obstacles). Not sent to a provider or Telegram chat [limited to some printers](#per-printer-filtering). |
+| `queue_job_waiting` | **Queue needs attention.** New actionable AutoQueue obstacles, aggregated once per routing pass. Ordinary busy printers stay silent; see [AutoQueue notifications](/features/auto-queue/#notifications-about-obstacles). This summary is not sent to a provider or Telegram chat [limited to some printers](#per-printer-filtering). With [loaded filament first](/features/print-queue/#loaded-filament-first), also a printer's job waiting for filament, once; that one names the printer and follows its scope. |
 | `queue_completed` | The **entire install's** queues drain — fires only once every printer is idle with nothing pending. |
 | `printer_queue_completed` | An **individual printer's own** queue drains — fires the moment that printer finishes its last pending job, regardless of what other printers are doing. |
 
@@ -811,7 +811,7 @@ Each non-telegram provider has a printer scope — **All** (default), one, or an
 
 News that names no printer is split in two. Farm-wide news — the whole farm's queue completing, stock alerts, test messages — still reaches every provider and chat, restricted or not. Two kinds do **not** reach a recipient limited to some printers:
 
-- the **AutoQueue needs attention** summary (`queue_job_waiting`) — it describes the whole farm's obstacles and names no printer, so it goes to unrestricted providers, unrestricted Telegram chats and the inbox only;
+- the AutoQueue's **Queue needs attention** summary (`queue_job_waiting`) — it describes the whole farm's obstacles and names no printer, so it goes to unrestricted providers, unrestricted Telegram chats and the inbox only;
 - alerts of a **room or storage sensor** — one that stands on a location, not on a printer. An alert of a sensor placed on a printer follows that printer's scope.
 
 A provider or chat that should receive these has to be left on **All** printers.
