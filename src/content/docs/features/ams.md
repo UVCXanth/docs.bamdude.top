@@ -370,6 +370,19 @@ warm enough to soften that filament asks first (**The chamber is warm**,
 **Continue loading**). An input re-reads RFID only for a TPU285 hotend, with its
 rack slot empty; an AMS 3P has **Read all slots (RFID)**.
 
+**Unload all** in the card's header unloads every loaded hotend after you
+confirm, in one command as Bambu Studio's batch unload sends it: the printer
+works through them one after another and asks you to pull each filament out by
+hand. While nothing can be unloaded — no hotend loaded, the printer busy, a
+filament change running — the button is greyed out with the reason on hover. It
+needs `printers:control`.
+
+A slot that is physically empty while its hotend's external input holds a
+spool — a spool put in the slot only to dry, which the printer reports on the
+input — shows that spool, marked **Ext**, as Bambu Studio does; its menu,
+*Configure slot* and spool assignment act on the input. A slot holding a spool
+the printer cannot read still shows **?**.
+
 The AMS 3H dries the slots of its drying zone, and an AMS 3P its drying module
 when one is fitted (slots 1 and 3) — see
 [Remote AMS Drying](#remote-ams-drying). A
