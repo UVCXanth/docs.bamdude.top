@@ -466,7 +466,7 @@ Full priority chain: [Auto-Queue Routing](/features/auto-queue/).
 
 ## :material-timeline-text: Timeline view {#timeline-view}
 
-**Timeline** at the top of the Queue page draws the server's forecast (`GET /api/v1/queue/timeline?hours=`) for the next 12 hours, 24 hours or 3 days:
+**Timeline** at the top of the Queue page draws the server's forecast (`GET /api/v1/queue/timeline?hours=`) for the next 2, 6, 12 or 24 hours or 3 days; the window you pick is remembered in the browser. The 2- and 6-hour windows draw a tick every quarter or half hour, so a short print is a bar you can read and click:
 
 - One lane per printer, time across; each bar a job, from its expected start to its finish.
 - **AutoQueue forecast** (on by default, remembered) adds where the AutoQueue's jobs would go, dealt out as the router deals them — its order, shortest job first, model, colours, printer order, staggered start. Forecast bars are hatched.
