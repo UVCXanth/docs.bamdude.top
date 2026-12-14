@@ -46,11 +46,12 @@ A Bambu printer prints from its own storage, so the file has to land there first
 
 ## :material-view-list: The Queue page {#queue-page}
 
-The **Queue** page shows the farm's work three ways, switched at the top right. The choice is remembered, and a link can name it: `?view=list`, `printer` or `timeline`.
+The **Queue** page shows the farm's work four ways, switched at the top right. The choice is remembered (all but **To do**), and a link can name it: `?view=list`, `printer`, `timeline` or `todo`.
 
 - **List** — the whole farm as one list: the prints waiting for their plate, the prints running, the printers' queued jobs, the jobs that stopped, and the AutoQueue last. It runs by expected start until you choose another order.
 - **By printer** — each printer has a section for its jobs. In **Classic**, the default layout, AutoQueue comes last. The page remembers which sections you fold.
 - **Timeline** — the server's forecast of the hours ahead; see [Timeline view](#timeline-view).
+- **To do** — what the waiting queues need a person for; see [To do](#to-do).
 
 For a larger farm, choose **Settings → General → Appearance → Queue by printer → Conveyor**. This farm-wide setting changes only **By printer**. Each printer starts as one compact row. AutoQueue sits beside the printers on wide screens and above them on smaller screens. Its jobs and batches keep their usual actions, including **Rebalance** for eligible order lines.
 
@@ -504,6 +505,27 @@ Full priority chain: [Auto-Queue Routing](/features/auto-queue/).
 - Click a waiting job's bar to edit it. Its context menu edits or cancels it and, on a batch copy, offers **Cancel batch (N)** — that printer's copies only.
 
 It is the forecast of a farm that never waits: plates cleared the moment a print ends, no operator hours, manual starts pressed at once. Drying, preparation and staggered start are counted. Real time drifts longer; the timeline answers "which printer is the bottleneck", not "when exactly".
+
+---
+
+## :material-format-list-checks: To do {#to-do}
+
+**To do** lists what the waiting queues need a person for, so a walk round the farm starts with a list instead of a look at every printer. It is a view of the Queue page (`/queue?view=todo`) and a **To do** button in the navigation: the button shows the count while there is something to do and opens the list in a panel; with nothing to do it is not there.
+
+The list is grouped by printer. Each entry says what to do and names the waiting jobs it holds up:
+
+- **Confirm the plate is clear** — a printer holds a finished print and has [Require plate-clear confirmation](#clear-plate-confirmation) on. **Clear plate** answers it here, with the print's defect counters, as on its queue row.
+- **Plate changer empty** — a [swap printer's plate changer](/features/swap-mode/#plate-changer-count) has no plate left. **Refilled / Emptied** counts it full again, after a confirmation.
+- **Blocked by a sensor** — a Home Assistant sensor set to block prints is in its alert state; the entry names it.
+- **Printer did not power on** — the queue switched the printer's plug on and the printer did not connect; the queue does not try again until its cool-off ends.
+- **Load filament** — the last pass found no tray for a job's filament: its material, its colour as a swatch, and «none left in inventory» when the inventory has none of it (with [inventory colours](/features/auto-queue/#pick-a-channels-filament) on). **Replace spool** — the filament is loaded but too little of it is left by its inventory weight: the slot, what is left and what the job needs (with [Loaded filament first](#loaded-filament-first)).
+- **Start the staged job** — a job [queued only](#queue-only-staged) waits for its start; **Start** starts it.
+
+An AutoQueue job that no printer can take yet is listed under **Any X1C** (**Any X1C in Hall** when it is aimed at a location), not under a printer. For its filament the entry names the printers where loading it lets the job start — those that miss the fewest filaments; **Start** on a staged AutoQueue job assigns it now. **Open printer** and **Open queue** lead to the rest.
+
+The filament entries are what the queue's last pass found, never read back from a row's waiting text; a job someone has changed since is listed again after the next pass. After a restart the first pass fills them in.
+
+The list shows what you may read: only your own printer jobs with the *own* queue right, AutoQueue jobs only with the AutoQueue's read right, only the printers your group reaches. **Start** is offered only where you may start the job; otherwise it is greyed out and its hint says why. The list is `GET /api/v1/queue/todo`.
 
 ---
 
