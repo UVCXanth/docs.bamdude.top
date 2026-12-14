@@ -19,7 +19,7 @@ The stage runs on the idle printer, right before dispatch, and resolves everythi
 2. **Chamber target** is worked out from the filaments the print uses: BamDude looks up each one's type in the [chamber-target map](#per-filament-chamber-target-map) and takes the **hottest** — so a mixed PA + PLA job soaks for the PA. When that comes out as `0` (PLA, PETG, TPU, PVA), there is nothing to preheat for and **the whole stage is skipped** — the print starts straight away; on printers with an airduct flap the flap is set back to cooling. A chamber target of exactly `0` typed for one print, or preheat forced **on** for it, still runs the bed phase and the soak.
 3. **Bed target** is read from the print file's own metadata. If the file carries none but the print wants chamber heat, the bed is driven to 90 °C — on these printers the bed is what heats the chamber.
 4. **Hardware tier** decides how the chamber phase behaves (see below).
-5. **Wait, then soak.** BamDude waits for the bed (and, where possible, the chamber) to reach target — up to the max-wait cap — then holds at temperature for the soak duration. Both loops abort cleanly if you cancel the queued print mid-soak.
+5. **Wait, then soak.** BamDude waits for the bed (and, where possible, the chamber) to reach target — up to the max-wait cap — then holds at temperature for the soak duration. Both loops abort cleanly if you cancel the queued print mid-soak, and [Start now](#while-it-heats) ends either one and starts the print.
 
 ```mermaid
 graph LR
@@ -32,6 +32,20 @@ graph LR
     E --> G[Soak at temperature]
     G --> Z
 ```
+
+---
+
+## :material-monitor-eye: While it heats { #while-it-heats }
+
+The stage shows wherever you look at the printer:
+
+- **Printer card** – the status reads **Preheating**, then **Heat soak**, in place of the print before it. A bar fills as the chamber nears its target (the bed, on a printer without a chamber sensor), with the bed and chamber temperatures against their targets; through the soak the bar follows the soak's time and the time left is shown. The card names no job.
+- **Queue page** – the job's row among the prints running now shows the same stage, temperatures and time left in place of the print's progress.
+- **Cam Wall** – the tile's status chip reads **Preheating** or **Heat soak**, and the full overlay adds the soak's time left. A wall with the overlays off hides these chips, as it hides a finished one.
+
+**Start now** on the card and on the job's row ends the wait or the soak and starts the job at once – for anyone who may start that job. The heaters keep their targets, and the print's own start G-code takes over from there.
+
+When the max-wait runs out before the temperatures are reached, the stage says what fell short – «Chamber reached 41 of 45 °C, starting anyway» – and the print starts after the soak, as before. Its archive card then keeps a flame mark whose hint says how long the wait was and how far the heating got.
 
 ---
 
@@ -120,6 +134,7 @@ When it isn't set to **Off**, an optional **Chamber target override** field lets
 |---|---|
 | Configure the global preheat map + timings | `settings:update` (Administrators) |
 | Set the per-print override on a job | `queue:create` / `printers:control` — whatever you'd already need to dispatch that print |
+| **Start now** on a heating job | `queue:update_all`, or `queue:update_own` for your own jobs |
 
 ---
 
