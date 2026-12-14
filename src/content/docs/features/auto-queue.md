@@ -149,6 +149,7 @@ It is a real queue, not just a pile:
 - **Everything drags.** A batch row moves as a block, a single copy moves anywhere in the order — queue five copies of A, add two of B, pull one B to the front and leave the other at the end, and the list shows exactly that. With **Shortest job first** enabled dragging is off and a hint explains that the distributor owns the order.
 - **Every copy edits in the full Schedule dialog** — the same one the per-printer queue uses: target model and location, schedule, print options, macros. Editing a batch applies the change to all of its copies at once; a single copy can also be edited, deleted or force-assigned on its own.
 - **Clone** copies a waiting job: the copy waits last in the AutoQueue with the same file, plate, target and options.
+- A job's [label](/features/print-queue/#job-label) shows beside its name, and the job keeps it on the printer it is given to.
 - Each row shows thumbnail, name, plate, target model, estimated print time, filament types, exact colours for the channels the selected plate uses and the waiting reason when no printer is eligible.
 
 Once an item is assigned to a printer, it leaves the AutoQueue and shows up in that printer's queue.
@@ -277,7 +278,7 @@ Checks repeat before preparation and immediately before the start command. A cha
 |--------|--------|
 | Cancel a `pending` auto-queue item | Row deleted. No printer ever saw it. |
 | Cancel an `assigned` auto-queue item | Cancels the **per-printer queue item** the router created. The auto row stays in `assigned` for audit. |
-| Edit a `pending` item | The full Schedule dialog — target model / location, schedule, print options, macros. A batch edit applies to every copy; a single copy edits alone. |
+| Edit a `pending` item | The full Schedule dialog — target model / location, schedule, print options, macros, [label](/features/print-queue/#job-label). A batch edit applies to every copy; a single copy edits alone. |
 | Edit after assignment | Edit the per-printer queue item instead. |
 | Clone a `pending` item (`POST /api/v1/auto-queue/{id}/clone`) | A new row, last in the AutoQueue, with the same file, plate, target and options. Under an order it keeps the order for whoever may file prints under it. A job that is no longer waiting is refused with `409`. |
 | Edit or cancel a batch while one of its jobs is being placed | Refused with `409` (*This job changed or started while it was being edited. Nothing was saved*; for a cancel, *The selected jobs changed*). Refresh and try again; the placed job keeps its printer. |

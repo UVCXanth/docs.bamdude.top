@@ -66,11 +66,11 @@ Use the controls beside the current print to pause, stop or clone it. The button
 
 **Above the queue** six tiles: **Printing**, **Pending**, **Awaiting routing** (AutoQueue jobs not yet given a printer), **Est. remaining** (when the last printer is free, by the server's forecast), **Stopped** (queues that start no next job until someone presses **Resume queue** — halted by an error, or paused) and **Need attention** (the failed, cancelled and skipped jobs below the queues, and the AutoQueue's failed jobs). Hover a tile's icon to see what it counts. While the [staggered start](/features/staggered-start/#on-the-queue-page) is on, its slots stand below the tiles.
 
-**The toolbar** of the List and By printer picks the printers — search, status, location, **Hide offline** — and orders them: name, status, model, location, tag, *ETA (job)* or *ETA (queue)* ([Sort by ETA](/features/monitoring/#sort-by-eta-two-orders)). Sorted by location or tag, By printer heads each group; a printer with several tags stands under its first. A switch inside the search field turns it from **Printers** to **Jobs**: it then finds jobs by name, the AutoQueue's too, and a batch whole when any of its copies matches. The AutoQueue always stays, last. Each view keeps its own order, and the filters are kept for your next visit.
+**The toolbar** of the List and By printer picks the printers — search, status, location, **Hide offline** — and orders them: name, status, model, location, tag, *ETA (job)* or *ETA (queue)* ([Sort by ETA](/features/monitoring/#sort-by-eta-two-orders)). Sorted by location or tag, By printer heads each group; a printer with several tags stands under its first. A switch inside the search field turns it from **Printers** to **Jobs**: it then finds jobs by name or [label](#job-label), the AutoQueue's too, and a batch whole when any of its copies matches. The AutoQueue always stays, last. Each view keeps its own order, and the filters are kept for your next visit.
 
 **In the header**, **SJF** (a snail) switches [shortest job first](#shortest-job-first) for the farm, and **Open monitor** opens the status monitor on its queue view. The monitor's **Open queue** opens this page on that printer alone, until **Show all**.
 
-**Tick** jobs to **Group into a batch** (two or more jobs of one printer's queue), **Clone selected** — each job is copied into its own queue, in that queue's order, and one message reports how many were cloned — or **Cancel selected** — printers' jobs and AutoQueue jobs alike.
+**Tick** jobs to **Group into a batch** (two or more jobs of one printer's queue), **Clone selected** — each job is copied into its own queue, in that queue's order, and one message reports how many were cloned — **Label** — one [label](#job-label) on every selected job, or none — or **Cancel selected** — printers' jobs and AutoQueue jobs alike.
 
 A farm of a hundred printers keeps only what is on screen drawn: the page scrolls as one, and the browser's find works on a small farm.
 
@@ -167,6 +167,12 @@ When an urgent job arrives, choose its printer in the **Schedule Print** dialog,
 For a multi-plate file, every selected plate and its requested copies are inserted together in the order shown in the dialog. If you selected several printers, each queue is handled independently: one unavailable printer does not undo work accepted by another. Several files scheduled with **Run next** in one run keep the order they were chosen in: each file's jobs go behind the ones the run already placed with **Run next** on that printer.
 
 **Run next** is intentionally unavailable for **Queue Only**, scheduled work, and the **Auto-Queue**. Those modes have their own dispatch semantics; the option does not reserve a printer or choose the first printer that will become free.
+
+### Label a job {#job-label}
+
+**Label** in the dialog's schedule options takes up to 100 characters of your own – an order number, a customer, anything that tells the job apart. It shows beside the job's name on the Queue page – on a waiting job, on the print running now and on a failed job – and the job search finds the job by it. Edit the job to change the label; empty the field to remove it. **Label** in the Queue page's selection bar sets one label on every selected job, or removes it; only waiting jobs change, and the message says how many did.
+
+The label travels with the job. An AutoQueue job keeps it on the printer it is given to, a job moved to the AutoQueue keeps it, and a clone keeps it. The print the job starts takes the label as its archive note, so the archive's search finds that print by it too.
 
 ### Drag-and-drop onto a printer's queue
 
@@ -414,7 +420,7 @@ A job in a printer's own queue that the gate refuses becomes `skipped`, with the
 
 ### Bulk Editing
 
-A bulk edit is an API call, `PATCH /api/v1/queue/bulk`; the Queue page's selection groups and cancels. **Only `pending` rows are touched** — anything already printing or finished is counted as skipped and reported back, and without `queue:update_all` so is anything you didn't queue yourself.
+A bulk edit is an API call, `PATCH /api/v1/queue/bulk`; the Queue page's selection groups, clones, labels and cancels. **Only `pending` rows are touched** — anything already printing or finished is counted as skipped and reported back, and without `queue:update_all` so is anything you didn't queue yourself.
 
 Every field is optional: leave one out and each row keeps what it had.
 
@@ -423,6 +429,7 @@ Every field is optional: leave one out and each row keeps what it had.
 | Target queue | Moves the rows to another printer's queue. The queue must exist; there is no filament re-check at this point — the scheduler maps each row against whatever printer it ends up on. Hand-picked H2C rack positions are dropped with the move. |
 | Scheduled time | Pins one fixed clock across the selection. There is no "shift everything forward by N hours" form. |
 | Manual start · Auto power-off · Require previous success | The three scheduling flags. |
+| Label | One [label](#job-label) on every row; sent empty or `null`, it removes it. |
 | Use AMS · Bed levelling · Flow · Nozzle offset · Layer inspect · Timelapse · Record to · Mesh-mode fast check · G-code injection · Preheat | Every print option, plus swap-macro and selected-macro choices. |
 
 Cancelling in bulk is a **separate action**, not a field on this edit — and batch-level cancel / skip / reorder have endpoints of their own that act on a batch's jobs in one printer queue at once (see [Group, collapse, and reorder batches](#group-collapse-and-reorder-batches)).
@@ -512,7 +519,7 @@ Programmatic queue control via REST:
 | `GET /api/v1/queue/` | List queue items (filterable by printer, status — several statuses separated by commas, e.g. `?status=pending,printing`) |
 | `GET /api/v1/queue/{id}/copy-source` | Read the saved source profile used by Copy Queue |
 | `POST /api/v1/queue/` | Add a new queue item from an archive, library file, or saved queue-job source |
-| `PATCH /api/v1/queue/{id}` | Edit position, schedule, AMS, options |
+| `PATCH /api/v1/queue/{id}` | Edit position, schedule, AMS, options, label |
 | `DELETE /api/v1/queue/{id}` | Remove the row outright |
 | `POST /api/v1/queue/{id}/cancel` · `/stop` | Cancel a pending item · stop a running one |
 | `POST /api/v1/queue/{id}/start` | Release a staged (`manual_start`) item — ownership-scoped |
