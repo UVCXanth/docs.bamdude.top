@@ -386,6 +386,7 @@ The pause-state is also visualised on the Printers page in real time — a pause
 | `printer_error` | An HMS fault of severity Fatal or Serious appeared (BamDude includes the human-readable translation). Each fault is announced once per appearance — see [HMS notifications](/features/monitoring/#hms-notifications). A smart plug's [power alert](/features/smart-plugs/#power-alerts) arrives through this event too. |
 | `ai_failure_detection` | AI failure detection (Obico or OctoEverywhere) flags a likely print failure — **opt-in, off by default**. Split out of `printer_error` so you can be paged on AI alerts without every HMS hardware code. It has its own template, its own per-provider toggle, and its own per-chat Telegram item; the body carries the printer, job name, the provider, Obico's confidence score or OctoEverywhere's print quality (the other reads N/A), and the action BamDude took (notify / pause / pause + power off), and the notification carries the frame the detector flagged. |
 | `plate_not_empty` | Bed-occupancy gate caught the next-print start (auto-pause). Carries the frame the check judged. |
+| `plate_changer_empty` | A swap printer's [plate changer](/features/swap-mode/#plate-changer-count) used its last plate, or its count could not be recorded; the queue gives the printer no work until someone resets the count. |
 | `maintenance_due` | Scheduled maintenance interval reached |
 
 **Queue:**
@@ -554,7 +555,7 @@ ntfy supports priority levels from `1` (min) to `5` (urgent). BamDude lets you p
 | Event type | Suggested ntfy priority | Why |
 |---|---|---|
 | `print_complete`, `bed_cooled` | `default` | Informational — read when convenient. |
-| `print_failed`, `printer_error`, `plate_not_empty` | `high` or `urgent` | Action-required. |
+| `print_failed`, `printer_error`, `plate_not_empty`, `plate_changer_empty` | `high` or `urgent` | Action-required. |
 | `filament_low`, `maintenance_due` | `default` | Plan-ahead, not interrupt-now. |
 | `ams_humidity_high` | `high` | Affects filament you're about to use. |
 
@@ -596,7 +597,7 @@ The Templates tab groups the default templates by purpose so a glance tells you 
 | **Job owner emails** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, sent to the print job owner |
 | **System emails** | 2 | `user_created` (welcome), `password_reset` |
 | **Test** | 1 | `test` — used by the "Send test" buttons |
-| **Other** | 30 | everything without a group of its own: AI failure detection, filament runout and deficit, AMS drying (`ams_drying_complete`, auto-drying suspended or not heating, scheduled drying started, finished or did not happen), [sensor](/features/sensors/) and Home Assistant sensor alerts, stock and spare-parts alerts, print usage, messages from external apps and the remaining system notices |
+| **Other** | 31 | everything without a group of its own: AI failure detection, an empty plate changer, filament runout and deficit, AMS drying (`ams_drying_complete`, auto-drying suspended or not heating, scheduled drying started, finished or did not happen), [sensor](/features/sensors/) and Home Assistant sensor alerts, stock and spare-parts alerts, print usage, messages from external apps and the remaining system notices |
 
 Each card carries a small UPPERCASE channel badge:
 
@@ -912,11 +913,12 @@ Each user opts in and out of the four events individually on the **Email** tab o
 Some events stall the farm until somebody acts on them:
 
 - **`plate_not_empty`** — a non-empty plate was caught before a queue job started, and dispatch is now paused. Sleeping through this means the queue stalls until you wake.
+- **`plate_changer_empty`** — a swap printer's plate changer has no plate left, and the printer takes no work until someone refills it and resets the count.
 - **`bed_cooled`** — the bed dropped below your configured threshold (default 35 °C) after a print, so the part is safe to remove.
 - The **sensor threshold alarms** — a room too cold or too damp for the filament that is printing in it.
 
 :::caution[Quiet hours are per provider, not per event]
-There is no per-event bypass. A provider inside its quiet window drops **everything**, including the three above — so a provider that is quiet from 22:00 will not tell you the queue stalled at 01:00.
+There is no per-event bypass. A provider inside its quiet window drops **everything**, including the four above — so a provider that is quiet from 22:00 will not tell you the queue stalled at 01:00.
 
 Route it instead: give the action-required events **their own provider** with quiet hours off, and leave the chatty ones (progress, print started) on the provider that does sleep. On iOS a [Bark](#bark-ios) provider at **Critical** is the strongest version of this — it comes through Silent mode and Focus as well.
 :::

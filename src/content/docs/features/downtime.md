@@ -98,6 +98,7 @@ It closes when the print goes on or ends, when the plate is cleared or no job wa
 | **Unknown** | The printer gave nothing BamDude can read |
 | **Plate not cleared** | A job waits for the plate to be cleared |
 | **New starts paused after restart** | The printer had a job it could take while new automatic starts stood paused after a restart |
+| **Plate changer empty** | A swap printer's [plate changer](/features/swap-mode/#plate-changer-count) has no plate left; the wait closes when someone resets the count |
 
 The reason is what BamDude saw when the wait opened, and it stays.
 

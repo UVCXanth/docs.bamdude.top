@@ -27,9 +27,9 @@ Before the **`swap_mode_start`** macro is sent, the start is checked once: that 
 
 ### Enabling Swap Mode
 
-1. Go to **Settings → Queue**.
-2. Enable **Swap Mode** for your A1 Mini printer.
-3. Pick a **Swap Profile** matching your hardware:
+1. On the **Printers** page, open the printer's **Edit Printer** dialog (or set it while adding the printer).
+2. Tick **Swap Mode**.
+3. Pick a **Swap profile** matching your hardware:
 
     | Profile | For |
     |---|---|
@@ -264,6 +264,42 @@ print whose file declares its own sequence clears the plate only for a proven, c
 BamDude matched only by its name, and never an order with auto-eject, which keeps its own plate handling.
 
 Updating BamDude does not automatically execute old swaps already recorded as held after completion.
+
+---
+
+## :material-counter: Plate changer count { #plate-changer-count }
+
+A plate changer holds a fixed stack of plates. Tell BamDude how many, and it counts them down: the queue stops
+sending the printer work when the changer runs out, instead of starting a print with no plate to change to.
+
+**Turn it on.** In the printer's **Edit Printer** dialog, under the swap profile, enter **Plate changer capacity** –
+the number of plates the changer holds. The count starts full. Leave the field empty or enter 0 to stop counting.
+**Show the plate count on the printer card** puts a **Plates N / M** chip next to the swap badge; an empty changer
+shows on the card even with the chip turned off. The count works only in Swap Mode: a printer outside it neither counts
+nor shows a count, whatever was stored.
+
+**What takes a plate.** Every plate change, however it runs:
+
+- the change-table macro sent after a print, the one BamDude still owes after a reconnect included;
+- the change-table macro run by hand from the printer card;
+- a [file's own swap sequence](/features/swap-mode/#a-files-own-swap-sequence) that cleared the plate.
+
+A macro counts once BamDude sends it, whatever the printer answers: a command that may have run may have taken a
+plate. The swap-start macro takes none.
+
+**When none are left,** the printer takes no work until somebody refills the changer:
+
+- its own queue waits with the reason **Plate changer empty** – a job sent with **Print now** included;
+- AutoQueue passes it over, as it does a printer whose queue is halted, and does not switch it on;
+- the `plate_changer_empty` [notification](/features/notifications/) goes out, and the time the printer stands counts
+  as a [wait](/features/downtime/) with the same reason.
+
+**Refill.** Load fresh plates, empty the bin, then press **Refilled / Emptied** on the printer card and confirm. It
+takes the same right as confirming a cleared plate. The count goes back to the capacity, the wait closes and the queue
+sends the printer jobs again. Entering a new capacity in the edit dialog resets the count the same way.
+
+If BamDude could not record a plate change – a database error at that moment – it treats the changer as empty until
+you reset the count: a plate changer run without a plate can damage the printer.
 
 ---
 
