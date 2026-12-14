@@ -320,7 +320,7 @@ The printer card also lets you correct a tag by hand (built-in inventory, AMS an
 
 Filament already booked to the old spool stays with it — correct its weight in the spool dialog if needed. During a print, a move is a correction, not a spool change: when the print has had no runout or reel change, the whole print is charged to the new spool; when it has had one on any slot, the current print stays with the spool it started with.
 
-The slot is read live when you confirm, so the printer has to be online, and the external spool holder, which has no tag reader, offers neither action. A tag that changed, or a slot assigned to another spool in the meantime, refuses with the reason; a spool that is feeding a running print cannot be taken out of its slot.
+The slot is read live when you confirm, so the printer has to be online, and the external spool holder, which has no tag reader, offers neither action. A tag that changed, or a slot assigned to another spool in the meantime, refuses with the reason; a spool that is feeding a running print cannot be taken out of its slot. A link or move by hand and the AMS's own link of the same tag take turns, so a tag the AMS reads while you link it never ends up on two spools.
 
 ### Stable assignments on startup
 
