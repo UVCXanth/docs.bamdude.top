@@ -247,6 +247,14 @@ Has no settings key: each person connects their own account on the **3D Filament
 | `THREEDFP_BASE_URL` | `https://3dfilamentprofiles.com/api/v1` | The 3D Filament Profiles API. A connection belongs to the address that issued it and is sent nowhere else: after this changes, everyone connects again. |
 | `THREEDFP_CLIENT_ID` | `bamdude` | The client the device-code sign-in names itself as. |
 
+### Kotushkin
+
+Has no settings key: an administrator connects the installation on the **Kotushkin – filament prices** card under *Settings → Filament* – see [Kotushkin](/features/inventory/#kotushkin). One environment variable decides where BamDude goes:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `KOTUSHKIN_API_BASE` | `https://kotushkin.com` | The Kotushkin site and API. A connection belongs to the address that issued it and is sent nowhere else: after this changes, an administrator connects again. |
+
 ### Manyfold
 
 The connection to a self-hosted [Manyfold](/features/manyfold/) library. It is edited on its own card under *Settings → Network*, by an administrator only, and saved with **Save connection** — not with the rest of the settings.

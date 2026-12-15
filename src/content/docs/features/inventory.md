@@ -174,6 +174,16 @@ A 5-pack of PLA from the same batch → Quantity = 5, Lot = 1, **Auto-number lot
 
 It works for the built-in inventory and in Spoolman mode. Changing the Spoolman address removes the links made in Spoolman mode, as it removes the slot assignments. Connecting needs the **Connect 3D Filament Profiles** permission (`threedfp:auth`), which the default Operators and Administrators groups hold; without a connection the box says *Connect 3D Filament Profiles in Settings › Filament to look spools up by barcode.*
 
+#### Kotushkin – prices in Ukrainian shops {#kotushkin}
+
+[Kotushkin](https://kotushkin.com) collects filament offers from Ukrainian shops and merges the same filament sold by several shops into one item. Once it is connected, the Inventory page shows what a filament costs now and where to buy it.
+
+1. **Connect.** Under **Settings → Filament**, an administrator presses **Connect Kotushkin** on the **Kotushkin – filament prices** card. It shows a 16-character code, valid for 15 minutes; **Open kotushkin.com** opens the site, where you sign in with Telegram or Google and confirm the code. One connection serves the whole installation. To show you which installation you are confirming, BamDude sends Kotushkin the name *BamDude* and its address – the `external_url` setting, or else the address the browser reached BamDude by.
+2. **Look up.** The Inventory page then has a **Prices** button. Search by brand, material and colour – a search is free – and open a filament: each shop with its price, price per kilogram and stock, a link to buy, and the lowest and highest price seen.
+3. **Five kinds a week.** Kotushkin shows prices for 5 filament kinds a week. A kind opened this week opens again freely; a kind frees its place 7 days after it was last opened. The card and the window say how many are used. Once all 5 are used, BamDude refuses a sixth itself instead of asking Kotushkin, which blocks an account that keeps asking past its limit.
+
+**Disconnect** on the card forgets the key and ends the connection at Kotushkin. Searching and opening prices need `inventory:read`; the places of the week are shared by everyone who can open the window. The key is never shown, is not in the Git backup and is hidden in the support bundle and logs.
+
 #### Where families come from
 
 The **Filament family** picker draws on two tiers, both resolved locally (see [Filament Families](/features/filament-families/)):
