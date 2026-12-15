@@ -34,7 +34,7 @@ docker compose up -d --build
 
 Open [http://localhost:8000](http://localhost:8000) in your browser.
 
-The image carries the pinned Node.js that renders part thumbnails (v24.23.0; v22.23.5 on 32-bit ARM) — so nothing is downloaded at start-up.
+The image carries the pinned Node.js that renders part thumbnails (v24.24.0; v22.24.0 on 32-bit ARM) — so nothing is downloaded at start-up.
 
 It also carries the CAD component that makes [STEP thumbnails](/features/file-manager/#step-thumbnails) — about 380 MB. On an architecture it has no build for — 32-bit ARM — everything else keeps working: STEP files are kept in the library, they just get no thumbnail, and the reason reads *the STEP component is not available on this server*. There is nothing to install by hand in a container; see [Troubleshooting → STEP thumbnails](/reference/troubleshooting/#step-thumbnails).
 
