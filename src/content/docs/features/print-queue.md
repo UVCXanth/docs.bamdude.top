@@ -403,7 +403,7 @@ Full priority chain: [Auto-Queue Routing](/features/auto-queue/).
 - **Off**, a job whose filament the printer does not hold waits, and its queue waits with it: nothing behind it starts. A spool the inventory says is too short only raises the **Filament Will Run Out** warning when the job starts.
 - **On**, such a job waits with *"Waiting for filament: …"* naming what is missing, and the jobs behind it that the printer can run start in its place. The waiting job keeps its place in the queue. Missing is what [filament routing](/features/filament-routing/) cannot find in the printer — a material, colour or variant, an empty pinned slot — and also a spool the plan chose whose inventory weight is less than the job needs: then the reason names the slot, what is left and what the job needs, for example *"Waiting for filament: PLA in A2 (12 g left, needs 40 g)"*. A filament the job's author may not use is a refusal, not a wait.
 - **Maximum wait (hours)**, 48 by default, bounds how long the job is passed over, counted from when it was queued, or from its scheduled time. The reason ends in *"· priority in N h"*; once the time is up it reads *"· has priority"* and the queue waits for that job again, as with the setting off. Empty the field for no limit.
-- **Print anyway** — the printer icon on the row of a job waiting for a short spool — lets that job start when its turn comes, without its spools being checked again: for a spool whose weight in the inventory is out of date. It needs the right to edit the job.
+- **Print anyway** — the printer icon on the row of a job waiting for a short spool — lets that job start when its turn comes, without its spools being checked again: for a spool whose weight in the inventory is out of date. It takes the rights of **Start**: with the right to edit only your own jobs, a job nobody owns (an upload through the virtual printer) is yours to press it on, and becomes yours. A job moved to another printer is judged again there; a copy of it keeps the answer.
 - **Told once.** The printer queue sends **Queue needs attention** once for a waiting job, naming the printer and what is missing: when the job gets priority or, with no limit, when it starts waiting.
 - **A switched-off printer is not switched on** for a job its loaded spools cannot run; the job waits as above (see [Smart plug automation](#smart-plug-automation)).
 
@@ -525,7 +525,7 @@ An AutoQueue job that no printer can take yet is listed under **Any X1C** (**Any
 
 The filament entries are what the queue's last pass found, never read back from a row's waiting text; a job someone has changed since is listed again after the next pass. After a restart the first pass fills them in.
 
-The list shows what you may read: only your own printer jobs with the *own* queue right, AutoQueue jobs only with the AutoQueue's read right, only the printers your group reaches. **Start** is offered only where you may start the job; otherwise it is greyed out and its hint says why. The list is `GET /api/v1/queue/todo`.
+The list shows what you may read: only your own printer jobs with the *own* queue right, AutoQueue jobs only with the AutoQueue's read right – never to an API key limited to some printers, which the AutoQueue refuses – only the printers your group reaches. **Start** is on every staged job; where you may not start it, it is greyed out and its hint says why. The list is `GET /api/v1/queue/todo`.
 
 ---
 
@@ -565,6 +565,9 @@ Programmatic queue control via REST:
 | `DELETE /api/v1/queue/{id}` | Remove the row outright |
 | `POST /api/v1/queue/{id}/cancel` · `/stop` | Cancel a pending item · stop a running one |
 | `POST /api/v1/queue/{id}/start` | Release a staged (`manual_start`) item — ownership-scoped |
+| `POST /api/v1/queue/{id}/start-now` | End a sent job's [preheat or heat soak](/features/preheat/#while-it-heats) and start it now; 409 when it is not heating |
+| `POST /api/v1/queue/{id}/print-anyway` | Let a job [waiting for a short spool](#loaded-filament-first) start without the spool check; 409 for any other wait |
+| `POST /api/v1/printers/{id}/refill-plates` | Count a swap printer's [plate changer](/features/swap-mode/#plate-changer-count) full again (`printers:clear_plate`) |
 | `POST /api/v1/queue/{id}/retry` | Put a `failed` **or** `cancelled` item back to `pending`, appended to the end |
 | `POST /api/v1/queue/{id}/skip` · `/unskip` | Skip a row, or clear the previous-failure gate on one |
 | `PATCH /api/v1/queue/{id}/manual-start` | Toggle "queue only" on a row |

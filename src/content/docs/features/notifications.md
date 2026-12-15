@@ -592,13 +592,13 @@ The Templates tab groups the default templates by purpose so a glance tells you 
 | Group | Count | What it's for |
 |---|---|---|
 | **Print events** | 13 | `print_start/complete/failed/stopped/paused/resumed/progress`, `plate_not_empty`, `bed_cooled`, `first_layer_complete`, `pause_coming_up`, `print_outcome_unchecked`, `print_missing_spool_assignment` |
-| **Printer status** | 4 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due` |
+| **Printer status** | 5 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due`, `plate_changer_empty` |
 | **AMS environmental** | 2 | `ams_humidity_high`, `ams_temperature_high` (also reused at runtime for the AMS-HT events) |
-| **Print queue** | 7 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed` |
+| **Print queue** | 8 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed`, `filament_out_of_stock` |
 | **Job owner emails** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, sent to the print job owner |
 | **System emails** | 2 | `user_created` (welcome), `password_reset` |
 | **Test** | 1 | `test` — used by the "Send test" buttons |
-| **Other** | 31 | everything without a group of its own: AI failure detection, an empty plate changer, filament runout and deficit, AMS drying (`ams_drying_complete`, auto-drying suspended or not heating, scheduled drying started, finished or did not happen), [sensor](/features/sensors/) and Home Assistant sensor alerts, stock and spare-parts alerts, print usage, messages from external apps and the remaining system notices |
+| **Other** | 24 | everything without a group of its own: AI failure detection, a filament deficit, AMS drying (`ams_drying_complete`, auto-drying suspended or not heating, scheduled drying started, finished or did not happen), [sensor](/features/sensors/) and Home Assistant sensor alerts, stock and spare-parts alerts, print usage, a stalled plug meter, messages from external apps and the password reset link |
 
 Each card carries a small UPPERCASE channel badge:
 

@@ -592,13 +592,13 @@ ntfy підтримує рівні пріоритету від `1` (мін.) д�
 | Група | К-ть | Для чого |
 |---|---|---|
 | **Події друку** | 13 | `print_start/complete/failed/stopped/paused/resumed/progress`, `plate_not_empty`, `bed_cooled`, `first_layer_complete`, `pause_coming_up`, `print_outcome_unchecked`, `print_missing_spool_assignment` |
-| **Статус принтера** | 4 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due` |
+| **Статус принтера** | 5 | `printer_offline`, `printer_error`, `filament_low`, `maintenance_due`, `plate_changer_empty` |
 | **AMS** | 2 | `ams_humidity_high`, `ams_temperature_high` (також reuse-яться у runtime для AMS-HT-подій) |
-| **Черга друку** | 7 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed` |
+| **Черга друку** | 8 | `queue_job_added/started/waiting/skipped/failed`, `queue_completed`, `printer_queue_completed`, `filament_out_of_stock` |
 | **Листи власнику задачі** | 4 | `user_print_start/complete/failed/stopped` — SMTP-only, шлеться власнику задачі друку |
 | **Системні листи** | 2 | `user_created` (welcome), `password_reset` |
 | **Тестова** | 1 | `test` — для кнопок "Send test" |
-| **Інше** | 31 | усе, що не має своєї групи: виявлення збоїв ШІ, порожній змінювач пластин, закінчення й нестача філаменту, сушіння AMS (`ams_drying_complete`, автосушіння призупинено чи AMS не гріється, сушку за розкладом розпочато, завершено чи вона не відбулась), сповіщення [датчиків](/uk/features/sensors/) і датчиків Home Assistant, сповіщення про запаси й запчастини, облік витрати друку, повідомлення зовнішніх застосунків і решта системних |
+| **Інше** | 24 | усе, що не має своєї групи: виявлення збоїв ШІ, нестача філаменту, сушіння AMS (`ams_drying_complete`, автосушіння призупинено чи AMS не гріється, сушку за розкладом розпочато, завершено чи вона не відбулась), сповіщення [датчиків](/uk/features/sensors/) і датчиків Home Assistant, сповіщення про запаси й запчастини, облік витрати друку, лічильник розетки, що завмер, повідомлення зовнішніх застосунків і посилання для скидання пароля |
 
 Кожна картка несе маленький UPPERCASE-бейдж каналу:
 

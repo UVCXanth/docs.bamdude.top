@@ -289,17 +289,19 @@ plate. The swap-start macro takes none.
 
 **When none are left,** the printer takes no work until somebody refills the changer:
 
-- its own queue waits with the reason **Plate changer empty** – a job sent with **Print now** included;
+- its own queue waits with the reason **Plate changer empty**; a job sent with **Print now** is not started either –
+  it fails with the same reason, and **Retry** sends it again once the changer is refilled;
 - AutoQueue passes it over, as it does a printer whose queue is halted, and does not switch it on;
-- the `plate_changer_empty` [notification](/features/notifications/) goes out, and the time the printer stands counts
-  as a [wait](/features/downtime/) with the same reason.
+- the `plate_changer_empty` [notification](/features/notifications/) goes out, and with
+  [Extended maintenance](/features/downtime/) on, the time the printer stands counts as a wait with the same reason.
 
 **Refill.** Load fresh plates, empty the bin, then press **Refilled / Emptied** on the printer card and confirm. It
 takes the same right as confirming a cleared plate. The count goes back to the capacity, the wait closes and the queue
-sends the printer jobs again. Entering a new capacity in the edit dialog resets the count the same way.
+sends the printer jobs again. A new capacity in the edit dialog does not refill the changer: the count stays as it is
+– an empty changer stays empty – and a count above the new capacity comes down to it.
 
 If BamDude could not record a plate change – a database error at that moment – it treats the changer as empty until
-you reset the count: a plate changer run without a plate can damage the printer.
+you reset the count, and the printer card shows it empty: a plate changer run without a plate can damage the printer.
 
 ---
 
