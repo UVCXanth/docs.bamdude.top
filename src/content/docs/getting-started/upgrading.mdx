@@ -186,7 +186,7 @@ While the service is stopped, the script also checks that the unit starts uvicor
 
 An install reached through a symlink is checked through the link: the owner and the files are the tree's.
 
-The owner's Node.js is handled as `install.sh` handles its own. The web interface is built with Node.js 22.22.0 or newer, so when the owner's is older, does not run or prints no plain version, `update.sh` installs Node.js 22 — from NodeSource on apt, dnf and yum, the distribution's package on pacman and zypper — after you confirm the update and before the service stops, then checks again. Only if it still falls short does the update stop, with BamDude untouched and still running; install Node.js 22.22.0 or newer by hand ([nodejs.org](https://nodejs.org/)), then run the update again. An install without `npm` at all is not built: the release's committed web interface stays.
+The owner's Node.js is handled as `install.sh` handles its own. The web interface is built with Node.js 22.22.0 or newer, so when the owner's is older, does not run or prints no plain version, `update.sh` installs Node.js 26 — from NodeSource on apt, dnf and yum, the distribution's newest supported package on pacman and zypper — after you confirm the update and before the service stops, then checks again. Only if it still falls short does the update stop, with BamDude untouched and still running; install Node.js 22.22.0 or newer by hand ([nodejs.org](https://nodejs.org/)), then run the update again. An install without `npm` at all is not built: the release's committed web interface stays.
 
 The update never changes ownership on its own.
 
