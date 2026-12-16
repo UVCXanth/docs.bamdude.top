@@ -378,9 +378,23 @@ When you export a sliced 3MF using Bambu Studio with a built-in or stock Bambu C
 ### Filament slots your plate doesn't use
 
 In a multi-plate project each plate usually paints with only some of the
-project's filament slots. The slice dialog labels the others **"— not used by
+project's filament slots. The slice dialog labels the others **"– not used by
 this plate"** and greys out their dropdowns — but the slicer still wants a
 profile for every slot, and it validates all of them.
+
+A slot counts as used when the plate's objects print with it — their filament
+assignments and the paint on their surfaces — and also when the slice's process
+settings name it: the support and support-interface filament while supports are
+on, and the wall, surface and infill filament pickers. Those are the settings the
+slice runs with: the picked process preset, the designer's settings you left
+ticked and what you change in the dialog's settings panel. Pick a support
+filament there and its slot's dropdown opens; switch supports off and it greys
+out again. Slicing **as designed** takes them from the file alone.
+
+For a project that has not been sliced yet, the dialog reads the plate's slots
+from the file, as the slice itself does. Only a file that does not say what sits
+on which plate is asked by a short preview slice, and when that gives no answer
+either, every slot stays open.
 
 So before slicing a single plate, BamDude replaces every unused slot's profile
 with the one from the plate's **lowest used slot** — the profile only: the slot keeps its own colour in the sliced file. That keeps the slot count
