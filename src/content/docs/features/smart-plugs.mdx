@@ -575,7 +575,7 @@ After a restart of BamDude a plug that is still outside its range is announced o
 
 - In **Temp** mode, auto-off **never fires** before the nozzle or the bed (whichever the plug waits for) is below its threshold. To keep the power on until the bed is cool enough to take the print off, wait for the **Bed**.
 - Auto-off **never fires** while a print is `paused` (paused-by-user, paused-by-AMS, paused-by-runout). Resume the print first; if you cancel it instead, the plug stays on, as after any print that did not complete.
-- Auto-off **never fires** while the queue still has any non-completed jobs targeted at this printer. The next dispatch wakes the plug back up anyway, so spinning down would just add a wake-cycle delay.
+- Auto-off **never fires** while a queued job holds the printer: from the moment the queue claims the printer for the job, through its preheat, its turn in a staggered start and the upload, until the print starts. A job that is still waiting does not keep the power on; when the printer has a plug with **Auto On**, the queue switches it back on before it starts the job.
 - Auto-off **never fires** after a `failed` or `cancelled` print: the printer stays on so you can see what went wrong. Only a queue job's own **Power off printer when done** switches it off after a print that did not complete.
 
 If the plug is wired to control more than just the printer (PSU, chamber heater, lights — see the HA scripts section above), the Keep-enabled flag is what stops auto-off from killing your chamber heater mid-cooldown.
