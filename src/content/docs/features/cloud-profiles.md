@@ -178,8 +178,14 @@ Cloud Profiles isn't read-only:
 | Action | Endpoint | Effect |
 |---|---|---|
 | **Create** | `POST /api/v1/cloud/settings` | Creates a new preset on Bambu Cloud — inherits from a base, stores only the diff |
-| **Update** | `PUT /api/v1/cloud/settings/{id}` | Renames or updates the setting JSON |
+| **Update** | `PUT /api/v1/cloud/settings/{id}` | Renames or updates the setting JSON — saved as a new copy under a new id (see below) |
 | **Delete** | `DELETE /api/v1/cloud/settings/{id}` | Removes the preset from Bambu Cloud — cannot be undone |
+
+### An edit keeps what refers to the preset { #edit-keeps-references }
+
+Bambu Cloud has no update call: an edit deletes the preset and saves it again, and the copy gets a **new id**. What BamDude stored under the old id moves to the new one in the same step: the Bambu Cloud presets of your [slicing pipelines](/features/slicer-pipelines/), a spool's slicer preset (in Spoolman too) and the cloud copy a [custom filament](/features/filament-families/) was pushed to. Pushing a custom filament again renumbers its cloud copy the same way, and the same references follow it. The Slice dialog lists the edited preset at once, not after its cached list expires.
+
+If Bambu Cloud refuses the new copy after the old one was deleted, BamDude saves the old preset again as it was, and says so: the edit fails, but the preset is not lost. It comes back under another id, and the references follow it there.
 
 The field-definition catalog at `GET /api/v1/cloud/fields/{filament|process|printer}` powers the form — it tells the UI which keys exist for each type, their label, units, validation bounds, and dropdown options.
 
