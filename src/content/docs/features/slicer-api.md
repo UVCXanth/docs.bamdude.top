@@ -204,9 +204,9 @@ For multi-plate 3MFs the modal embeds an **inline plate selector** at the top of
 
 The **Process settings** panel is the process tab of the slicer that slices. With Bambu Studio it has Bambu Studio's pages (Quality, Strength, Speed, Support, Others), options, limits and defaults and its **Simple** and **Advanced** modes; with OrcaSlicer, OrcaSlicer's, **Expert** included. Both are read from the slicer versions the containers run, so an option only the other slicer has is not offered. Pick the other slicer and the panel follows; a value you typed for an option only the first slicer has is kept for a switch back, never sent to the slicer without it.
 
-The panel hides an option the slicer hides and greys out one it greys out, by the slicer's own rules, judged as described under [the designer's print settings](#designer-settings). A hidden option that carries a value of this slice – one you typed, or a file's setting you ticked – stays in view, greyed, so it can be undone. A setting of the file that the slicer's tab does not show is listed under **Other settings from this file**.
+The panel hides an option the slicer hides and greys out one it greys out, by the slicer's own rules, judged as described under [the designer's print settings](#designer-settings). A hidden option that carries a value of this slice – one you typed, or a file's setting you ticked – stays in view, greyed, so it can be undone. A setting of the file that the slicer's tab does not show is listed under **Other settings from this file**. As in the slicer, the support **Style** offers the tree styles for tree supports and **Grid** and **Snug** for normal ones, and the options only a Klipper printer uses – **Enable accel_to_decel**, **Exclude objects** – are hidden, since every Bambu Lab printer runs Marlin-flavoured G-code. The options that name a program or plugin to run on the result (post-processing scripts) are not offered, and the server drops them from what a slice is sent.
 
-What the slice is sent is worked out when you press **Slice**: the values that differ from the presets picked at that moment, so a value equal to a preset you picked since is not sent.
+What the slice is sent is worked out when you press **Slice**: the values that differ from the presets picked at that moment, so a value equal to a preset you picked since is not sent. A value the slicing slicer does not take – a choice it does not have, set before a switch of slicer, or a percentage where it takes an amount – stays in its field with *This slicer does not take the value … – it is not sent.* and is not sent; the field's reset clears it. With the file's own settings in use (**as designed**), the panel's header says **The file's own settings** instead of counting changes.
 
 ### Process parameter language
 
@@ -399,7 +399,8 @@ prints support material (supports on, a raft, or support enforced for the first
 layers, as in Bambu Studio), the wall, surface and infill filament pickers, and
 OrcaSlicer's prime tower filament while the prime tower is on — under the names
 OrcaSlicer gave these settings before as well. A height range set on an object
-counts with the filament it prints with and its own pickers. Those are the
+counts with the filament it prints with and its own pickers, and a tool change
+placed at a layer with the filament it switches to. Those are the
 settings the slice runs with: the picked process preset's own values, read from
 the slicer that slices, the designer's settings you left ticked and what you
 change in the dialog's settings panel. Pick a support filament there and its slot's dropdown opens; switch
@@ -416,6 +417,13 @@ picked it. Slicing such a project as designed on the Bambu Studio slicer still
 prints its walls and infill with slot 1, as Bambu Studio reads such a project,
 and the dialog marks slot 1 used; OrcaSlicer prints them with each object's own
 filament.
+
+The count leans wide on purpose. OrcaSlicer prints its prime tower filament only
+on a plate that prints with more than one filament, and reads a Bambu Studio
+wall or infill picker of 1 – an object's, or one under an older name – as the
+object's own filament; the dialog and the slice still count those slots. A slot
+left out of the count would take another slot's profile, which is wrong if the
+plate prints with it; a slot counted only keeps the profile picked for it.
 
 For a project that has not been sliced yet, the dialog reads the plate's slots
 from the file, as the slice itself does. Only a file that does not say what sits
