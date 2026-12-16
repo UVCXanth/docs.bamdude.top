@@ -433,6 +433,10 @@ A yellow banner at the top explains a slow or failed listing. If a complete list
 A printer's file service handles one session at a time, and BamDude sends it one at a time: a long download — a large timelapse, a 3MF being recovered — makes a listing wait until it has finished. The SD card and built-in storage each have a channel of their own.
 :::
 
+### Previewing a file
+
+The **3D View** button on a `.3mf`, `.gcode` or `.stl` file opens the 3D and G-code preview. It draws the bed the file was sliced for: the printable area and height a 3MF states, and in **Analyze G-code** the bed the slicer wrote into the G-code. A file that states no bed gets the 256 mm bed.
+
 ### Selection + bulk operations
 
 | Action | Single | Multiple |

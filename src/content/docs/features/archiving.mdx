@@ -401,7 +401,7 @@ Three.js scene with proper Phong shading:
 - **Rotate** — click and drag.
 - **Zoom** — scroll wheel.
 - **Pan** — right-click and drag.
-- **Build-volume wireframe** — translucent box matching the printer's bed; pulled from the 3MF's `printer_settings` so an A1-mini archive renders against a 180×180 box, not a hardcoded 256³.
+- **Build-volume wireframe** — translucent box matching the bed the 3MF was sliced for, from its printable area and height (`project_settings.config`), so an A1-mini archive renders against a 180×180 box, not a hardcoded 256³.
 - **Wireframe / X-ray toggle** — flip every mesh in the scene from solid to wireframe so thin walls, supports, and non-manifold edges are visible. Persists across modal opens via `localStorage`.
 - **Supported formats:** `.stl`, `.3mf`, `.obj` (OBJ via Three's stock `OBJLoader`, mounted alongside STL + the custom 3MF parser).
 - **Theme-synced background** — light SPA theme renders the scene against a light grey, dark theme keeps the off-black bed; the canvas never punches a black rectangle through a light modal.
@@ -418,7 +418,7 @@ Renders the actual sliced toolpath layer-by-layer — what the printer physicall
 - **Export PNG** — saves the current view (current Start / End range, current travels state) as a PNG with a filename like `<archive>_layers_42-198.png`. Useful for tickets and project notes.
 - **Streaming progress bar** — for big multi-plate gcodes (>20 MB) the loading state shows live `4.2 / 12.5 MB` instead of just spinning, then a separate "Parsing G-code…" state once the bytes have landed.
 - **Theme sync** — same as the 3D tab.
-- **Bed wireframe** auto-detected from the printer model the archive was sliced for (H2D → 350×320×325 mm, X1C/P1S → 256³, A1 → 256³, A1-mini → 180³, etc.). No configuration.
+- **Bed wireframe** from the same printable area and height (H2D → 350×320×325 mm, X1C/P1S → 256³, A1 → 256³, A1-mini → 180³, etc.); **Analyze G-code** takes the bed the slicer wrote into the G-code itself. No configuration.
 
 For source-only archives (project 3MFs exported from BambuStudio without slicing) the modal hides the G-code tab automatically — there's no toolpath to render. The 3D Model tab still works because it renders the geometry, not the toolpath.
 
