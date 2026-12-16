@@ -391,7 +391,12 @@ Those are the settings the slice runs with: the picked process preset, the
 designer's settings you left ticked and what you change in the dialog's settings
 panel. Pick a support filament there and its slot's dropdown opens; switch
 supports off and it greys out again, unless the file's own settings print with
-that slot. Slicing **as designed** takes them from the file alone. A project
+that slot. What one object or part of the plate sets for itself in the file counts
+too – supports or a raft switched on for that object alone, a wall or infill
+filament picked for it – laid over the slice's settings as the slicer lays them:
+an object with its own supports prints them with the support filament the dialog
+sets, and that slot's picker opens. Slicing **as designed** takes them from the
+file alone. A project
 saved by Bambu Studio before 2.4 names slot 1 in its wall and infill pickers even
 when nobody picked it, so in a file such a value counts only when the designer
 picked it. Slicing such a project as designed on the Bambu Studio slicer still
@@ -404,18 +409,16 @@ either, every slot stays open.
 
 So before slicing a single plate, BamDude replaces every unused slot's profile
 with the one from the plate's **lowest used slot** — the profile only: the slot keeps its own colour in the sliced file. That keeps the slot count
-(and the file's per-slot references) intact while making the loaded set both
-materially homogeneous and scoped to the target printer, so neither validator
-fires on a slot the G-code never touches:
-
-- *"the temperature difference of the filaments used is too large"* — an ABS
-  default sitting next to the PLA the plate actually prints with.
-- *"filament preset (slot N) is not compatible with printer …"* — a profile saved
-  for another printer (e.g. an `@Bambu Lab H2D` filament baked into the source
-  file) sitting in a slot your plate ignores.
+(and the file's per-slot references) intact while every loaded profile is one the
+plate prints with, so a profile saved for another printer (e.g. an
+`@Bambu Lab H2D` filament baked into the source file) in a slot your plate
+ignores does not stop the slice with *"filament preset (slot N) is not
+compatible with printer …"*. The slicer's check of the filaments' temperatures
+reads only the filaments the plate prints with, so an unused slot never trips it.
 
 Slicing **all plates** skips this: across the whole project every defined slot is
-used by some plate, so each one's profile is honoured as picked.
+used by some plate, so each one's profile is honoured as picked. Slicing **as
+designed** skips it too: it loads no filament profile at all.
 
 ### Painted multi-colour models { #painted-models }
 
