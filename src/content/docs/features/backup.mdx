@@ -18,13 +18,13 @@ The on-demand and scheduled local backups produce the same ZIP layout. Top-level
 | `bamdude.db` | Full database in portable SQLite format, including migration history. Works for restore onto SQLite or PostgreSQL. |
 | `archive/` | Print files and thumbnails, one folder per run. The `archive/temp` folder – 3MF files being fetched at a print's start and for a printer card – is not backed up. |
 | `library/` | File Manager storage: files, thumbnails, the [photos attached to files](/features/file-manager/#file-photos), MakerWorld covers. |
-| `virtual_printer/` | Virtual-printer working files. |
+| `virtual_printer/` | Virtual-printer TLS certificates and keys. The `virtual_printer/uploads` folder – files a slicer is sending at that moment – is not backed up. |
 | `queue-sources/` | Verified immutable copies owned by ready queued jobs. The ZIP includes exactly the files named by its database snapshot; unfinished `staging/` files are excluded. |
 | `plate_calibration/` | Plate-detection reference frames. |
 | `icons/` | Custom icons. |
 | `projects/` | Order attachments. |
 | `products/` | Product attachments. |
-| `certs/` | Virtual-printer TLS certificates and keys. |
+| `certs/` | Carried when present; BamDude itself writes nothing there. |
 | `overlay_branding/` | The custom logo of the [stream overlay](/features/camera/#your-own-logo). |
 | `.mfa_encryption_key` | Encryption key, when the source install stores it in a file. |
 | `zigbee/zigbee.db` | Zigbee driver database, including network state, when present. |

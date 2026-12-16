@@ -188,7 +188,7 @@ volumes:
 
 | Mount | Тип | Що зберігає |
 |---|---|---|
-| `bamdude_data:/app/data` | named volume | `bamdude.db` (SQLite), `archive/` (3MF + мініатюри), `library/` (file manager), `certs/` (TLS-матеріал per-VP), uploads, бекапи |
+| `bamdude_data:/app/data` | named volume | `bamdude.db` (SQLite), `archive/` (3MF + мініатюри), `library/` (file manager), `virtual_printer/` (TLS-матеріал per-VP і завантаження в процесі), бекапи |
 | `bamdude_logs:/app/logs` | named volume | `bamdude.log` -- ротовані логи застосунку |
 | `./virtual_printer:/app/data/virtual_printer` | bind-mount, опційний | Сертифікати слайсера per-VP, спільні з паралельною native-інсталяцією на тому ж хості |
 

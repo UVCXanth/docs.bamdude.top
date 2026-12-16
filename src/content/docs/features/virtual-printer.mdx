@@ -255,7 +255,7 @@ The CA is written into the script, so it needs no key and no connection to BamDu
 
 :::note[When you must repeat this]
 - First-time setup (every new install)
-- You moved BamDude to a new host (each install regenerates a unique CA — unless you copy the `certs/` dir over)
+- You moved BamDude to a new host (each install regenerates a unique CA — unless you copy `<DATA_DIR>/virtual_printer/certs/` over)
 - The slicer auto-updated and overwrote `printer.cer` (common on Windows / macOS package updates)
 :::
 
@@ -1034,6 +1034,7 @@ Multi-NIC host (Tailscale, Docker bridges, dual LAN) — auto-detection picks th
 2. **Port 990 already in use?** `sudo ss -tlnp | grep :990` — disable any conflicting FTP server.
 3. **`CAP_NET_BIND_SERVICE` missing** — see the [Linux native tab](#platform-setup) above.
 4. **Bridge-mode Docker** — `VIRTUAL_PRINTER_PASV_ADDRESS` is mandatory; without it PASV advertises the container's internal IP and the data channel fails mid-handshake. A VP bound to a real printer also needs `VIRTUAL_PRINTER_ADVERTISE_ADDRESS` — otherwise the send stalls around 10 %, because the slicer uploads to the container's IP.
+5. **The slicer reports an upload error at once, and BamDude's log says `FTP upload … refused`** – on a BamDude server running on Windows, the file is named after a project Windows would not store as it is: a name with `:` or `<>"|?*`, one ending in a dot or a space, or one Windows opens as a device such as `Nul` or `Con` (which names those are depends on the Windows version). Rename the project in the slicer. A server on Linux, macOS or Docker takes these names.
 
 ### Slicer says "The printer is busy with another print job"
 
@@ -1081,7 +1082,7 @@ Large 3MFs over slow uplinks. Either run a VPN (Tailscale / WireGuard) so the da
 - **FTPS control** (990): end-to-end TLS, transparent proxy.
 - **FTP data** (per-VP 10-port slice from `50000`; proxy mode forwards the target printer's range): in proxy mode it's a transparent proxy — actual encryption depends on slicer/printer negotiation. Bambu Studio sends file data **in cleartext** even when it negotiates `PROT P`. Use a VPN if you care about data-channel confidentiality.
 - All connections require an 8-char access code — the VP's own or, outside `proxy` mode, a person's [personal code](#personal-access-codes). Failed sign-ins are counted per address across every VP.
-- CA persists in `<DATA_DIR>/virtual_printer/certs/`; per-VP device certs in `<DATA_DIR>/virtual_printer/certs/{id}/` regenerate when serial changes.
+- CA persists in `<DATA_DIR>/virtual_printer/certs/`; per-VP device certs in `<DATA_DIR>/virtual_printer/certs/{id}/` are kept across restarts and regenerate only when the VP's serial, its addresses or the CA change, the cert would be built differently, or it nears its end or is not valid yet.
 
 ### Limitations
 

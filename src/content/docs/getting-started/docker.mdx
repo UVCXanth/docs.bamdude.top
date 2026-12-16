@@ -188,7 +188,7 @@ The shipped compose file mounts two named volumes; a third, optional bind-mount 
 
 | Mount | Type | Holds |
 |---|---|---|
-| `bamdude_data:/app/data` | named volume | `bamdude.db` (SQLite), `archive/` (3MFs + thumbnails), `library/` (file manager), `certs/` (per-VP TLS material), uploads, backups |
+| `bamdude_data:/app/data` | named volume | `bamdude.db` (SQLite), `archive/` (3MFs + thumbnails), `library/` (file manager), `virtual_printer/` (per-VP TLS material and uploads in progress), backups |
 | `bamdude_logs:/app/logs` | named volume | `bamdude.log` rotated app logs |
 | `./virtual_printer:/app/data/virtual_printer` | bind-mount, optional | Per-VP slicer certificates, shared with a parallel native install on the same host |
 
