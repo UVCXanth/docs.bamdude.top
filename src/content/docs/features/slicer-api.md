@@ -384,12 +384,14 @@ profile for every slot, and it validates all of them.
 
 A slot counts as used when the plate's objects print with it — their filament
 assignments and the paint on their surfaces — and also when the slice's process
-settings name it: the support and support-interface filament while supports are
-on, and the wall, surface and infill filament pickers. Those are the settings the
-slice runs with: the picked process preset, the designer's settings you left
-ticked and what you change in the dialog's settings panel. Pick a support
-filament there and its slot's dropdown opens; switch supports off and it greys
-out again. Slicing **as designed** takes them from the file alone.
+settings name it: the support and support-interface filament while the slice
+prints support material (supports on, a raft, or support enforced for the first
+layers, as in Bambu Studio), and the wall, surface and infill filament pickers.
+Those are the settings the slice runs with: the picked process preset, the
+designer's settings you left ticked and what you change in the dialog's settings
+panel. Pick a support filament there and its slot's dropdown opens; switch
+supports off and it greys out again, unless the file's own settings print with
+that slot. Slicing **as designed** takes them from the file alone.
 
 For a project that has not been sliced yet, the dialog reads the plate's slots
 from the file, as the slice itself does. Only a file that does not say what sits
