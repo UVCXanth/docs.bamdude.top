@@ -110,6 +110,7 @@ Changing an unbound pair does not restart the VP or disconnect the slicer. Uploa
 | Access code | 8-character code the slicer authenticates with. With a target printer (any mode but `proxy`) it is that printer's code, read-only on the card. People may use their [personal access codes](#personal-access-codes) instead. |
 | Mode | One of the four above. |
 | Auto-dispatch | Active in `print_queue` and `auto_queue` modes — see below. |
+| “Send” saves to the library only | Queue modes: **Print** queues, **Send** keeps the file in the library — see [Send vs Print](#send-to-library). On for a VP added now. |
 | Target printer | `print_queue` mode (specific target) and `proxy` mode only. Hidden when `auto_queue` or `file_manager` is selected. |
 
 Slicers discover the new VP automatically via SSDP within a minute or two. If discovery fails, add it manually by IP + access code.
@@ -215,17 +216,26 @@ Do not share a personal access code. Five failed sign-ins within a minute from o
 
 ## :material-send: Sending prints — Send vs Print
 
-:::caution[Click **Send**, not **Print**]
-- **Send** → ships the 3MF to BamDude, hits the VP mode (File Manager / queue / auto-queue). **Correct.**
-- **Print** → tells the slicer to start printing immediately on a real printer. The VP isn't a printer — it'll either time out or trigger an error.
-:::
+Both buttons work with a virtual printer. **Send** uploads the file. **Print** uploads it and then sends the print command with the options of the slicer's print dialog (timelapse, bed levelling, flow calibration); the virtual printer answers like a printer that took the job, and the slicer's dialog closes. In Bambu Studio / OrcaSlicer **Send** sits next to **Print**, or behind the arrow on the Print button, depending on the slicer version.
 
-In Bambu Studio / OrcaSlicer the **Send** button is right next to **Print** (or hidden behind the dropdown arrow on the Print button, depending on slicer version). What happens after Send depends on the VP's mode — see [Modes](#modes) above.
+Where the file goes:
 
-For `proxy`-mode VPs, you click **Print** as normal — proxy mode is transparent and forwards to the real printer.
+| Mode | Send | Print |
+|------|------|-------|
+| `file_manager` | Library | Library |
+| Queue (`print_queue` / `auto_queue`) | Queued | Queued, with the print dialog's options |
+| Queue with **“Send” saves to the library only** | Library | Queued, with the print dialog's options |
 
-:::note[Multi-plate 'Send all plates']
-When you use the slicer's **Send all plates** on a multi-plate 3MF into a Queue-mode VP, BamDude enqueues **one queue item per plate** in plate order — not a single item for the whole file — so the scheduler runs each plate as its own job. A single-plate **Send** stays one item.
+For `proxy`-mode VPs, click **Print** as normal — proxy mode is transparent and forwards to the real printer.
+
+### “Send” saves to the library only {#send-to-library}
+
+In Queue mode the card has **“Send” saves to the library only**. With it on, one virtual printer serves both reasons to send a file: **Send** puts it aside in the library, to look at and print from there later, and **Print** prints it now – on the target printer or through the AutoQueue, as the virtual printer is set up. Nobody switches the mode, which would change it for everyone who sends to the VP.
+
+The file is in the library at once either way. It is queued only when its own print command arrives within 15 seconds of the upload – the same person, the same file name and, from a slicer that sends the file's checksum with the command (OrcaSlicer), the same file. A print command that is older, or names another file, never turns a Send into a print. A virtual printer you add now has the setting on; one that existed before keeps queueing every upload until you turn it on. The **Connect slicer** page ([personal access codes](#personal-access-codes)) tells each person which of their virtual printers work this way.
+
+:::note[Multi-plate files]
+**Send all plates** – or **Print all** – on a multi-plate 3MF into a Queue-mode VP enqueues **one queue item per plate** in plate order, on the printer or in the AutoQueue, so each plate runs as its own job. A single-plate **Send** stays one item. Bambu Studio does not offer **Print all** for an A1 or A1 mini; print the plates one by one, or **Send all** and print from the library.
 :::
 
 ---
@@ -783,6 +793,7 @@ The Add / Edit dialog lays the four modes out as **three big buttons** plus a su
 │        off → mode = print_queue + Target Printer field   │
 │                                                          │
 │  Auto-dispatch                          [ ]              │
+│  “Send” saves to the library only       [x]              │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -916,8 +927,8 @@ To force timelapse on every silent-slicer dispatch to your P1S printers — even
 2. Calls `extract_auto_queue_requirements` on the saved file to pull out:
     - `target_model` (from `sliced_for_model` in the 3MF)
     - `required_filament_types` (from `slice_info.config`)
-    - `plate_id` if the slicer specified a single plate
-3. Creates an `AutoQueueItem` with `manual_start = !auto_dispatch`.
+    - the plate: one `AutoQueueItem` per plate of a multi-plate file
+3. Creates the `AutoQueueItem`s with `manual_start = !auto_dispatch`.
 4. Returns an FTPS success to the slicer — same UX as a real printer accepting the file.
 
 The router takes over from there: 30 s tick, eligible-printer search, AMS mapping at assign time. See the [auto-queue doc](/features/auto-queue/) for the full routing flow.
