@@ -435,7 +435,7 @@ A printer's file service handles one session at a time, and BamDude sends it one
 
 ### Previewing a file
 
-The **3D View** button on a `.3mf`, `.gcode` or `.stl` file opens the 3D and G-code preview. It draws the bed the file was sliced for: the printable area and height a 3MF states, and in **Analyze G-code** the bed the slicer wrote into the G-code. A file that states no bed gets the 256 mm bed.
+The **3D View** button on a `.3mf`, `.gcode` or `.stl` file opens the 3D and G-code preview. It draws the bed the file was sliced for: the printable area and height a 3MF states, and on the G-code tab the bed the slicer wrote into the G-code. A file that states no bed gets the 256 mm bed.
 
 ### Selection + bulk operations
 
