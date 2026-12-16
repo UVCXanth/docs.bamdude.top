@@ -104,6 +104,12 @@ Neither `is_paused` nor a `paused` / `error` status stops you adding to the queu
 
 Pending jobs are a backlog, so you can continue filling and ordering a queue. A **Print now** or **Reprint** request, however, is refused while that printer already has a running or preparing print, or while its queue is paused or in error; resume and inspect the queue first. A printer that only waits for its plate to be cleared is a different case: the request is taken, nothing is uploaded yet, and the job goes to the **first place** of that printer's queue marked *Plate not cleared* — it starts as soon as you answer **Clear plate**, ahead of everything that was already waiting. Auto-Queue treats both a pending backlog and an active claim as unavailable capacity, then tries another eligible printer in the same pass.
 
+### A file sliced for another printer model
+
+A printer runs whatever G-code it is sent, so a file sliced for a model the chosen printer cannot run is refused by every request that names a printer – adding the job to its queue, moving a job to it, **Print now**, **Reprint** and a print of several copies – before anything is sent. Bambu Studio's own compatibility list decides: an X1 Carbon takes a P1S file, with a warning to check the setup. A file that names no printer model, such as plain G-code, is not refused.
+
+In the print dialog such a printer is hidden while printers of the file's model exist. Shown beside other models – after **show all**, or when no printer of the file's model exists – it is marked in red and cannot be picked, and **Select all** leaves it out. A printer already picked that cannot run the file, as when a queued job is edited, is named in red, and the dialog's button stays off.
+
 If BamDude observes a new external print whose archive does not identify the current claim, it keeps both records visible and pauses further automatic starts. It never guesses ownership from the newest row or a filename.
 
 A print whose filename matches a built-in firmware job, such as `auto_cali_for_user`, gets a distinct filename on the printer. Its name in the library and archives stays the same. The printer’s file manager and cover fallback use the recorded upload name to look up its archive. The recorded name takes precedence over archive matches based on a similar name or suffix.
