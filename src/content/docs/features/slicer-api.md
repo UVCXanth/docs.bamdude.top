@@ -112,7 +112,7 @@ You can also override the env-var defaults that BamDude reads at startup: `SLICE
 There are two reasons to rebuild the containers, and the second needs no version change:
 
 - **A newer slicer** — change `ORCA_VERSION` / `BAMBU_VERSION`.
-- **A newer sidecar** — the HTTP wrapper around the slicer is built together with the container, so it is as old as your last build, whatever BamDude it serves. BamDude asks each sidecar for its code version, and when the running one is older than BamDude needs, the Slice dialog says so under the slicer cards: *"This slicer container is older than this BamDude needs: …"*, with the commands below. Slicing keeps working meanwhile, as far as the older container can: some presets may be missing from the lists, and a preset the slicer cannot resolve is sliced on the slicer's built-in defaults instead of being [refused](#failure-modes).
+- **A newer sidecar** — the HTTP wrapper around the slicer is built together with the container, so it is as old as your last build, whatever BamDude it serves. BamDude asks each sidecar for its code version, and when the running one is older than BamDude needs, the Slice dialog says so under the slicer cards: *"This slicer container is older than this BamDude needs: …"*, with the commands below. Slicing keeps working meanwhile, as far as the older container can: some presets may be missing from the lists, a preset the slicer cannot resolve is sliced on the slicer's built-in defaults instead of being [refused](#failure-modes), and a setting of -1 (an automatic value, such as Bambu Studio's **Support wall loops**) is sliced with the preset's value instead.
 
 Either way, rebuild and restart:
 
@@ -204,9 +204,15 @@ For multi-plate 3MFs the modal embeds an **inline plate selector** at the top of
 
 The **Process settings** panel is the process tab of the slicer that slices. With Bambu Studio it has Bambu Studio's pages (Quality, Strength, Speed, Support, Others), options, limits and defaults and its **Simple** and **Advanced** modes; with OrcaSlicer, OrcaSlicer's, **Expert** included. Both are read from the slicer versions the containers run, so an option only the other slicer has is not offered. Pick the other slicer and the panel follows; a value you typed for an option only the first slicer has is kept for a switch back, never sent to the slicer without it.
 
-The panel hides an option the slicer hides and greys out one it greys out, by the slicer's own rules, judged as described under [the designer's print settings](#designer-settings). A hidden option that carries a value of this slice – one you typed, or a file's setting you ticked – stays in view, greyed, so it can be undone. A setting of the file that the slicer's tab does not show is listed under **Other settings from this file**. As in the slicer, the support **Style** offers the tree styles for tree supports and **Grid** and **Snug** for normal ones, and the options only a Klipper printer uses – **Enable accel_to_decel**, **Exclude objects** – are hidden, since every Bambu Lab printer runs Marlin-flavoured G-code. The options that name a program or plugin to run on the result (post-processing scripts) are not offered, and the server drops them from what a slice is sent.
+The panel hides an option the slicer hides and greys out one it greys out, by the slicer's own rules, judged as described under [the designer's print settings](#designer-settings). A hidden option that carries a value of this slice – one you typed, or a file's setting you ticked – stays in view, greyed, so it can be undone. A setting of the file that the slicer's tab does not show is listed under **Other settings from this file**. As in the slicer, the support **Style** offers the tree styles for tree supports and **Grid** and **Snug** for normal ones; in OrcaSlicer the prime tower's **Wall type** offers no **Cone** on a Bambu Lab printer, and **Brim type** offers **Leading edge only** only for a belt printer, which no Bambu Lab printer is. The options only a Klipper printer uses are hidden, since every Bambu Lab printer runs Marlin-flavoured G-code: **Enable accel_to_decel** in both slicers, **Exclude objects** in Bambu Studio and its **Outline tolerance** in OrcaSlicer. The options that name a program or plugin to run on the result (post-processing scripts, OrcaSlicer's plugins) are not offered, and the server drops them from what a slice is sent.
 
-What the slice is sent is worked out when you press **Slice**: the values that differ from the presets picked at that moment, so a value equal to a preset you picked since is not sent. A value the slicing slicer does not take – a choice it does not have, set before a switch of slicer, or a percentage where it takes an amount – stays in its field with *This slicer does not take the value … – it is not sent.* and is not sent; the field's reset clears it. With the file's own settings in use (**as designed**), the panel's header says **The file's own settings** instead of counting changes.
+What the slice is sent is worked out when you press **Slice**: the values that differ from the presets picked at that moment, so a value equal to a preset you picked since is not sent. A value the slicing slicer does not take stays in its field with a note and is not sent:
+
+- a choice it does not have, set before a switch of slicer, or a percentage where it takes an amount – *This slicer does not take the value … – it is not sent.*;
+- a number outside the slicer's own range, which its command line would refuse the whole slice for – *This slicer takes 1 to 90 – 0 is not sent.*;
+- a value set under the other slicer that this one reads as something else: **Support wall loops** 0 allows support of infill only in Bambu Studio and is OrcaSlicer's automatic count, an **Ironing inset** of 0 no inset in Bambu Studio and half the nozzle in OrcaSlicer, and one **Brim type** is Bambu Studio's **Painted** and OrcaSlicer's **Mouse ear** – *Set under the other slicer, where … means something else – it is not sent.*, with **Use it here** to take it as this slicer reads it.
+
+The field's reset clears such a value; **Reset** clears every value of this slicer's options you changed, and keeps the values of options only the other slicer has for a switch back. With the file's own settings in use (**as designed**), the panel's header says **The file's own settings** instead of counting changes.
 
 ### Process parameter language
 
@@ -419,7 +425,8 @@ and the dialog marks slot 1 used; OrcaSlicer prints them with each object's own
 filament.
 
 The count leans wide on purpose. OrcaSlicer prints its prime tower filament only
-on a plate that prints with more than one filament, and reads a Bambu Studio
+on a plate whose objects and supports name more than one filament between them –
+one filament named by both counts twice – and reads a Bambu Studio
 wall or infill picker of 1 – an object's, or one under an older name – as the
 object's own filament; the dialog and the slice still count those slots. A slot
 left out of the count would take another slot's profile, which is wrong if the
