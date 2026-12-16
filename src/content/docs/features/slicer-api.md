@@ -394,7 +394,8 @@ supports off and it greys out again, unless the file's own settings print with
 that slot. Slicing **as designed** takes them from the file alone. A project
 saved by Bambu Studio before 2.4 names slot 1 in its wall and infill pickers even
 when nobody picked it, so in a file such a value counts only when the designer
-picked it.
+picked it. Slicing such a project as designed on the Bambu Studio slicer still
+prints its walls and infill with slot 1.
 
 For a project that has not been sliced yet, the dialog reads the plate's slots
 from the file, as the slice itself does. Only a file that does not say what sits
