@@ -200,9 +200,19 @@ For multi-plate 3MFs the modal embeds an **inline plate selector** at the top of
 
 **Re-slicing for a different printer** — you can slice a 3MF that was built for another printer model. Pick any printer profile and the slicer re-slices for that target (bed, kinematics, nozzle count and start-gcode all come from the chosen profile). When the target crosses a nozzle class (single-nozzle ↔ dual-nozzle H2D/H2C/X2D), BamDude forwards the slicer's `--arrange` so BambuStudio repositions objects for the target bed and reconciles the embedded project settings; a cross-class "slice all plates" run slices each plate independently and merges them. If the slicer still can't produce a valid result, its reason is shown in a dismissible dialog rather than a vanishing toast.
 
+### The process-settings panel { #process-settings }
+
+The **Process settings** panel is the process tab of the slicer that slices. With Bambu Studio it has Bambu Studio's pages (Quality, Strength, Speed, Support, Others), options, limits and defaults and its **Simple** and **Advanced** modes; with OrcaSlicer, OrcaSlicer's, **Expert** included. Both are read from the slicer versions the containers run, so an option only the other slicer has is not offered. Pick the other slicer and the panel follows; a value you typed for an option only the first slicer has is kept for a switch back, never sent to the slicer without it.
+
+The panel hides an option the slicer hides and greys out one it greys out, by the slicer's own rules, judged as described under [the designer's print settings](#designer-settings). A hidden option that carries a value of this slice – one you typed, or a file's setting you ticked – stays in view, greyed, so it can be undone. A setting of the file that the slicer's tab does not show is listed under **Other settings from this file**.
+
+What the slice is sent is worked out when you press **Slice**: the values that differ from the presets picked at that moment, so a value equal to a preset you picked since is not sent.
+
 ### Process parameter language
 
-The process-settings panel follows the interface language. In Ukrainian, tabs, groups, parameter names, tooltips, choices and units use OrcaSlicer’s Ukrainian translations, with reviewed supplements for the bundled parameter schema. Search accepts Ukrainian text, English names and original keys such as `layer_height`; it also finds translated choice names such as Gyroid. Switching language keeps your edits. Only displayed text changes: settings submitted to the slicer retain their original keys and values. Unavailable translations fall back to English; imported preset names stay as you named them.
+The process-settings panel follows the interface language. In Ukrainian, tabs, groups, parameter names, tooltips, choices and units are the slicer's own Ukrainian – Bambu Studio's with Bambu Studio, OrcaSlicer's with OrcaSlicer, as their words differ – with reviewed supplements for text a slicer's translation lacks or gets plainly wrong. Search accepts Ukrainian text, English names and original keys such as `layer_height`; it also finds translated choice names such as Gyroid. Switching language keeps your edits. Only displayed text changes: settings submitted to the slicer retain their original keys and values. Unavailable translations fall back to English; imported preset names stay as you named them.
+
+A slow or unavailable Ukrainian catalog leaves the editor usable with English text; changing language during loading preserves edits. The two lateral lattice angles retain distinct labels, and tooltip function names such as `Flow::spacing()` remain literal.
 
 ### Preset lists: groups, order and search { #preset-lists }
 
@@ -320,7 +330,7 @@ supported — for that, use **The designer's print settings** below, which is
 per-setting and works across printers.
 :::
 
-### The designer's print settings (per-setting, across printers)
+### The designer's print settings (per-setting, across printers) { #designer-settings }
 
 The middle ground between "your preset" and "slice as designed": pick your own
 printer, process and filaments, and carry **only the individual settings the
@@ -353,11 +363,11 @@ all (an OrcaSlicer export, say) has nothing to tick, and its supports are
 carried as they are.
 
 The same ticks appear beside each option in the **Process settings** panel, and
-a tick in either place is the same tick. That panel greys out an option only
-when the slice itself would switch it off — judged by your preset's values, the
-file's values you ticked and anything you typed, not by the slicer's built-in
-defaults, which would grey the whole Support page for a preset with supports
-on. A greyed option's "from file" tick can still be cleared.
+a tick in either place is the same tick. That panel hides or greys out an
+option only when the slicer would — judged by your preset's values, the file's
+values you ticked and anything you typed, not by the slicer's built-in
+defaults, which would switch off the whole Support page for a preset with
+supports on. A hidden or greyed option's "from file" tick can still be cleared.
 
 :::note[Nothing here is guessed]
 Bambu Studio writes the list of deviations into the 3MF itself
@@ -386,10 +396,13 @@ A slot counts as used when the plate's objects print with it — their filament
 assignments and the paint on their surfaces — and also when the slice's process
 settings name it: the support and support-interface filament while the slice
 prints support material (supports on, a raft, or support enforced for the first
-layers, as in Bambu Studio), and the wall, surface and infill filament pickers.
-Those are the settings the slice runs with: the picked process preset, the
-designer's settings you left ticked and what you change in the dialog's settings
-panel. Pick a support filament there and its slot's dropdown opens; switch
+layers, as in Bambu Studio), the wall, surface and infill filament pickers, and
+OrcaSlicer's prime tower filament while the prime tower is on — under the names
+OrcaSlicer gave these settings before as well. A height range set on an object
+counts with the filament it prints with and its own pickers. Those are the
+settings the slice runs with: the picked process preset's own values, read from
+the slicer that slices, the designer's settings you left ticked and what you
+change in the dialog's settings panel. Pick a support filament there and its slot's dropdown opens; switch
 supports off and it greys out again, unless the file's own settings print with
 that slot. What one object or part of the plate sets for itself in the file counts
 too – supports or a raft switched on for that object alone, a wall or infill
@@ -400,12 +413,17 @@ file alone. A project
 saved by Bambu Studio before 2.4 names slot 1 in its wall and infill pickers even
 when nobody picked it, so in a file such a value counts only when the designer
 picked it. Slicing such a project as designed on the Bambu Studio slicer still
-prints its walls and infill with slot 1.
+prints its walls and infill with slot 1, as Bambu Studio reads such a project,
+and the dialog marks slot 1 used; OrcaSlicer prints them with each object's own
+filament.
 
 For a project that has not been sliced yet, the dialog reads the plate's slots
 from the file, as the slice itself does. Only a file that does not say what sits
 on which plate is asked by a short preview slice, and when that gives no answer
-either, every slot stays open.
+either, every slot stays open. A project already sliced is read the same way: the
+dialog offers the slots its plate's objects print with, not the ones its earlier
+slice used, so a filament that slice took only for supports since switched off is
+not marked used.
 
 So before slicing a single plate, BamDude replaces every unused slot's profile
 with the one from the plate's **lowest used slot** — the profile only: the slot keeps its own colour in the sliced file. That keeps the slot count
@@ -467,5 +485,3 @@ The Settings → Profiles → Slicer API toggle and URL fields are gated by `set
 - [File Manager](/features/file-manager/) — where the Slice button lives.
 - [K-Profiles](/features/kprofiles/) — how to feed your local OrcaSlicer filament profiles into the `local` tier.
 - [MakerWorld import](/features/makerworld/) — pair imported plates with server-side slicing when no plate matches your printer.
-
-A slow or unavailable Ukrainian catalog leaves the editor usable with English text; changing language during loading preserves edits. The two lateral lattice angles retain distinct labels, and tooltip function names such as `Flow::spacing()` remain literal.
