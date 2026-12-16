@@ -418,7 +418,7 @@ Renders the actual sliced toolpath layer-by-layer — what the printer physicall
 - **Export PNG** — saves the current view (current Start / End range, current travels state) as a PNG with a filename like `<archive>_layers_42-198.png`. Useful for tickets and project notes.
 - **Streaming progress bar** — for big multi-plate gcodes (>20 MB) the loading state shows live `4.2 / 12.5 MB` instead of just spinning, then a separate "Parsing G-code…" state once the bytes have landed.
 - **Theme sync** — same as the 3D tab.
-- **Bed wireframe** from the same printable area and height (H2D → 350×320×325 mm, X1C/P1S → 256³, A1 → 256³, A1-mini → 180³, etc.); the G-code preview takes the bed the slicer wrote into the G-code itself, in either view. No configuration.
+- **Bed wireframe** from the same printable area and height (H2D → 350×320×325 mm, X1C/P1S → 256×256×250 mm, A1 → 256³, A1-mini → 180³, etc.); the G-code preview takes the bed the slicer wrote into the G-code itself, in either view. No configuration.
 
 For source-only archives (project 3MFs exported from BambuStudio without slicing) the modal hides the G-code tab automatically — there's no toolpath to render. The 3D Model tab still works because it renders the geometry, not the toolpath.
 
