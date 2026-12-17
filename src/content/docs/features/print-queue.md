@@ -181,6 +181,14 @@ For a multi-plate file, every selected plate and its requested copies are insert
 
 The label travels with the job. An AutoQueue job keeps it on the printer it is given to, a job moved to the AutoQueue keeps it, and a clone keeps it. The print the job starts takes the label as its archive note, so the archive's search finds that print by it too.
 
+### Remove the file from the library once it prints {#remove-after-start}
+
+When you queue a library file – to a printer or to the Auto-Queue – the dialog offers **Remove from the library once it has started printing (the archive keeps it)**, unticked. Tick it for a file you need only for this print, such as a slice made for one job. Once the printer has accepted the print, the file leaves the library: the print's archive keeps its copy, and the file's other jobs still waiting print from their own copy.
+
+The box is offered only for a file you may delete – your own file with `library:delete_own`, any file with `library:delete_all`, as the File Manager's **Delete** – and never for a file in an external folder, which BamDude does not delete. The dialog that prints at once does not offer it; the printer card's **Print** removes its upload by itself (see [Printer Control](/features/printer-control/)).
+
+The job remembers the file as it was when you queued it. Nothing is removed when the file has changed since – a new version, for example – or when the person who queued the job may no longer delete it by the time the print starts. Moving the job to the Auto-Queue keeps the choice, and so does the Auto-Queue sending it to a printer; a clone or a retry starts without it, and so does a job the rebalancer moves onto another model's file.
+
 ### Drag-and-drop onto a printer's queue
 
 On the **Queue** page each printer's section is a drop target (By printer), and so is each card on the **Printers** page. Drop **as many files as you like**: each is uploaded into the library root, and then the files that would be answered the same way are **grouped** — one dialog per group, with a `group 1 of 3 · 12 items` badge beside the title telling you how many plates that one answer covers. The modal is locked to that printer — no specific/auto toggle, and the printer shown ticked and not untickable, because the drop target *is* the choice. The printer's status (idle / printing / paused / error) is **not** checked: queueing is always allowed regardless of what the printer is currently doing.

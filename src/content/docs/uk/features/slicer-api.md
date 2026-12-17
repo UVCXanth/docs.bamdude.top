@@ -471,6 +471,8 @@ OrcaSlicer давав їм раніше. Діапазон висот, задан
 
 Persistent-toast у нижньому правому кутку трекає job: live progress percent + elapsed time, заміняється transient success/error toast при завершенні. Sliced-output лягає в ту ж папку бібліотеки як `.gcode.3mf` з `source_type='sliced'` provenance — оригінал не чіпається.
 
+Тост про успіх тримається десять секунд і має **Додати до черги**: вона відкриває діалог друку в чергу на файлі, який дала нарізка, – або на архіві, коли нарізали архів, – і там же можна попросити [прибрати файл із бібліотеки, коли почнеться друк](/uk/features/print-queue/#remove-after-start). Кнопка є для того, кому можна ставити друк у чергу (`queue:create`); для перенарізаного архіву – ще й `archives:reprint_own` або `archives:reprint_all`.
+
 ---
 
 ## :material-shield-key: Дозволи

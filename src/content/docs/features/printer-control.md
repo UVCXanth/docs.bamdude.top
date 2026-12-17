@@ -46,7 +46,7 @@ To place the printers that have no location yet, open **By Location** in the sel
 
 ### Start a print from the card
 
-Drag a sliced `.gcode.3mf` file onto a printer card, or click the green **Print** button. A dropped file is uploaded to your library and the Schedule dialog opens pinned to that printer, adding the job to its queue; the **Print** button uploads the file and opens the print modal for a direct print.
+Drag a sliced `.gcode.3mf` file onto a printer card, or click the green **Print** button. A dropped file is uploaded to your library and the Schedule dialog opens pinned to that printer, adding the job to its queue; the **Print** button uploads the file and opens the print modal for a direct print. That upload leaves the library once the print has started (the print's archive keeps it) when you may delete it – the upload is yours, so `library:delete_own` is enough; without a delete right it stays in the library.
 
 A drop is accepted whatever the printer is doing — printing, paused or offline — because it only queues: the overlay says **Drop to print** when the job would start at once and **Drop to queue** when it would wait for the print, the plate or the printer to come back. Dropping needs the **Upload** and **Add to queue** permissions; without one of them the overlay names the missing one. See [Print Queue](/features/print-queue/) for what happens after the dispatch.
 

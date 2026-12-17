@@ -471,6 +471,8 @@ Sidecar health surfaces in three places, sharing one React Query cache + the `GE
 
 A persistent toast in the bottom-right tracks the job: live progress percent + elapsed time, replaced by a transient success / error toast on completion. The sliced output lands in the same library folder with `.gcode.3mf` extension and `source_type='sliced'` provenance — the original file is untouched.
 
+The success toast stays up for ten seconds with **Add to queue**: it opens the queue's print dialog on the file the slice made – or on the archive, when an archive was sliced again – where you can also have the file [removed from the library once it prints](/features/print-queue/#remove-after-start). The button is there for whoever may queue prints (`queue:create`); for a re-sliced archive, also `archives:reprint_own` or `archives:reprint_all`.
+
 ---
 
 ## :material-shield-key: Permissions
