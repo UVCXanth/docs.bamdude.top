@@ -298,11 +298,30 @@ The default, **Textured PEI Plate**, matches the factory plate on the modern Bam
 
 The same picker is on both [filament calibration](/features/filament-calibration/#choosing-presets) pages and in each printer row in [Assemble project](/features/assemble-project/). When you open an assembled project in the Slice dialog, it starts on the bed plate saved in that file.
 
+### Nozzle flow and filament sides { #nozzles }
+
+A slice is cut for the nozzles your printers have. Before it slices, BamDude reads the printers of the printer profile's model and sends the slicer each nozzle's flow class and, on an H2D or X2D, the side each filament prints from. With **Use the file's built-in settings** none of this is sent, and the file keeps its own.
+
+**The printers it reads** are the printers of the profile's model that are active and not archived, that you may use – for an [API key](/features/api-keys/), those on its list that its owner may use – and whose nozzles BamDude knows: connected, or switched off after BamDude heard what they hold. When you slice an archive again, the printer it was printed on is read alone while it still qualifies. A printer that is switched off but still active counts with the nozzles it last reported until BamDude restarts or connects to it again: an H2D in for repair with a 0.2 mm right nozzle still closes the right side to a 0.4 mm profile. To leave such a printer out, archive it or make it inactive.
+
+**Nozzle flow.** Each nozzle is sliced for one class – **Standard**, **High Flow**, **TPU High Flow**, **TPU285** or **E3D High Flow**, the classes Bambu Studio knows; OrcaSlicer has no TPU285 – and a class is offered when the printer profile has a variant for it. Left to **Auto**, the class is the one of the first printer read, in the order the printers were added, whose nozzles on the sides the slice uses are of the profile's size and of a known class; a class the profile has no variant for is sliced as Standard. On an H2C it is the class every rack hotend of the profile's size shares, on an H3C or P3C the one every hotend of that size shares. When no printer fits, the slicer keeps what the project or the profile says.
+
+**Filament sides** (H2D, X2D). Each filament prints from one side. **Auto** gives it, in this order: the only side whose nozzle is the profile's size on every printer read; the side the plate's own filament map gives it, when the project was saved with a manual map for that plate; the side its spool sits on, when a spool of its material and colour is loaded on the same side of every printer read. Otherwise the slicer decides. A side you pick is sent as you picked it, and when a printer read has another nozzle size on that side the dialog says so: *"The printer has another nozzle size on this side than the profile – this filament cannot print there."*
+
+**In the dialog.** Under the printer profile there is a flow picker for each nozzle whose profile offers more than one class – **Left nozzle flow** and **Right nozzle flow**, **Nozzle flow** on a single nozzle, **Rack nozzle flow** on an H2C – and, on an H2D or X2D profile, a **Side** picker under each filament the plate prints. Each one shows what the slice will send and why – *"High Flow – as on H2D-1"*, *"Auto – Left (nozzle size)"* – and a slice that would be refused is said before you press **Slice**: *"This slice would be refused: …"*. With **Slice all plates**, a side you picked or a plate with its own map, the dialog adds *"The sides are sent for every plate and replace the plates’ own filament maps."*
+
+**When the slice fails.** A slice that fails with sides only the spools chose is tried again with the plate's own map, and then with the file's own settings. A side you picked or that a nozzle size set, and a class you picked, is never dropped that way: the failure is reported with the slicer's reason.
+
+**An older slicer container** asks to be [rebuilt](#updating-the-sidecars). One that does not know sides or flow classes is sent neither, and the dialog offers no pickers; a side you picked or a nozzle size set, or a class you picked, fails the slice and says why. One that knows only Standard and High Flow offers those two, and slices any other class Auto would choose as Standard.
+
+The same nozzles decide where the job prints: neither the [AutoQueue](/features/auto-queue/) nor a printer's own queue switches on a printer whose nozzle on the file's side is known to be another size (see [Filament routing](/features/filament-routing/)).
+
 ### Presets the slicer offers { #standard-presets }
 
 The **Standard** group is the preset set of the slicer inside the sidecar:
 
 - **Presets a brand keeps in a folder of its own** (P1P, Polymaker, SUNLU and others) are listed with the rest.
+- **A stock Bambu filament** on a printer with more than one kind of nozzle (`Bambu PLA Basic @BBL H2D`) takes the per-nozzle values and the settings of the templates its profile includes, as Bambu Studio slices it: its own settings over the templates, the templates over the profile it inherits from. [Assemble project](/features/assemble-project/) reads it the same way.
 - **A preset with `/` in its name** (`Bambu Support For PLA/PETG …`) is listed under that name and sliced with its own settings.
 - **OrcaSlicer's filament library** — the presets named `… @System` — is offered with OrcaSlicer; Bambu Studio has no such library. A library preset that names its printers (`Polymaker PolyLite PLA @BBL A1`) is offered for those printers. A generic one (`Generic PLA @System`) is offered for a printer only when that printer has **no preset of its own for the same filament** — "the same filament" being the name up to its `@` — so a printer with a `Generic PLA @BBL X1C` is not offered `Generic PLA @System` beside it.
 - **A printer preset saved under a name of your own** (`Bambu Lab H2D 0.4 nozzle - Skew`) is the printer it was saved from: its model, nozzle and compatible process and filament profiles are the parent's, and it slices as that printer with your changes. A printer preset cloned in the slicer under its default `# …` name is matched as the preset it copies.

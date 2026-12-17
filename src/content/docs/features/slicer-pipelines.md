@@ -3,7 +3,7 @@ title: "Slice settings"
 description: "Save a slice setup once and load it back into the Slice dialog with a single pick"
 ---
 
-**Slice settings** are a saved setup: the four picks you normally make by hand in the Slice dialog — printer preset, process preset, a filament preset per AMS slot, and the bed type. Save it once, and next time pick it from a dropdown instead of choosing all four again.
+**Slice settings** are a saved setup: the picks you normally make by hand in the Slice dialog — printer preset, process preset, a filament preset per AMS slot, the bed type and, on an H2D or X2D, the side each filament prints from. Save it once, and next time pick it from a dropdown instead of choosing them all again.
 
 That's the whole feature. It's a shortcut for repeatable work, not a dispatcher: you still slice and queue exactly the way you always do.
 
@@ -21,16 +21,17 @@ Saved settings don't set a quantity or pick printers. To print a batch, use [Aut
 | **Process preset** | The process/quality profile. |
 | **Filament presets** | One preset **per AMS slot**, so a multi-material job maps each slot to the right filament. |
 | **Bed type** | The build-plate type to slice for — one of the plates the [Slice dialog](/features/slicer-api/#bed-plate) offers. A name outside that list is refused when the settings are saved. |
+| **Filament sides** | On an H2D or X2D, the [side](/features/slicer-api/#nozzles) each filament prints from, by slot. Saved only when one of them is not **Auto**. |
 
 ---
 
 ## :material-play-circle-outline: Saving and using one
 
-Use **Save these settings** in the Slice dialog or in a printer row in **Assemble project** to save its presets and bed plate.
+Use **Save these settings** in the Slice dialog or in a printer row in **Assemble project** to save its presets and bed plate. The Slice dialog saves the filaments' sides as well; Assemble project saves none.
 
-**Use one** from the same dialog: pick it under **Apply saved settings** and all four selections fill in at once. Then slice as usual and queue the result however you normally would — [straight to a printer](/features/print-queue/) or [into the auto-queue](/features/auto-queue/).
+**Use one** from the same dialog: pick it under **Apply saved settings** and all its selections fill in at once. Then slice as usual and queue the result however you normally would — [straight to a printer](/features/print-queue/) or [into the auto-queue](/features/auto-queue/).
 
-A line under the picker says what the set changed — *"Applied "name". Changed: Printer profile, Bed plate"* — or that nothing changed because these were already the selection. The process and filament profiles a set fills count as [your own choice](/features/slicer-api/#explicit-choice): the dialog's later automatic picks do not replace them. Filament presets go **by slot**: a set with fewer filaments than the file has slots fills the first ones, and the rest keep theirs.
+A line under the picker says what the set changed — *"Applied "name". Changed: Printer profile, Bed plate"* — or that nothing changed because these were already the selection. The process and filament profiles a set fills count as [your own choice](/features/slicer-api/#explicit-choice): the dialog's later automatic picks do not replace them. Filament presets go **by slot**: a set with fewer filaments than the file has slots fills the first ones, and the rest keep theirs. Each slot the set fills takes its saved side with it, or **Auto** when the set saved none; with **Use the file's built-in settings** the sides are not applied. Saved settings whose filaments are changed to another number lose their sides.
 
 ### Where saved settings can be applied
 
@@ -38,7 +39,7 @@ The same **Saved settings** list is offered in Slice, filament calibration and A
 
 | Place | Fills |
 |---|---|
-| Slice dialog | Printer, process, every filament slot the set names, bed plate. |
+| Slice dialog | Printer, process, every filament slot the set names and its side, bed plate. |
 | [Filament calibration](/features/filament-calibration/) — the page that prints | Printer, process and bed plate. Only sets whose printer profile fits this printer and the chosen nozzle are listed; the filament stays the one of the chosen slot. |
 | [Filament calibration](/features/filament-calibration/) — the download page | Printer, process, bed plate and the first filament. |
 | [Assemble project](/features/assemble-project/) | Printer, process, first filament and bed plate, in the row whose list you used. |
