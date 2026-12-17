@@ -161,6 +161,16 @@ A missing selected plate, missing G-code, unreadable filament usage, or missing 
 
 Order plans use the same check before creating queue items. A product recipe may keep its **Whole file** selection while the queued print receives the resolved plate number. Counts, order-line attribution, and the chosen alternative file stay with that work.
 
+## Mixed-colour files {#mixed-filaments}
+
+Bambu Studio can mix two or more filaments of one material into a new colour – a *mixed filament*, printed by alternating thin layers of them. A mix is a slot number of the project, but nothing is loaded for it: it prints from the trays of the filaments it is made of.
+
+- The print dialog lists a plate's mixes under its filaments and apart from them – in the tray mapping, the filament replacement and the Auto options – and so do the plate picker, the library's plate gallery, the model viewer, a printer file's plates and the archive card: a swatch (a gradient from the colour the mix starts with to the one it ends with) and its filaments with their shares, or a gradient's from the bottom to the top. A mix has no tray to choose; routing, the compatibility preview and filament charging see only its filaments.
+- A filament a printed mix is made of counts as used, even where the sliced plate shows 0 g for it.
+- The print command maps every slot of the project, each mix as unmapped, as Bambu Studio sends it – an H3C or P3C takes such a file only so. The mapping BamDude keeps for the job, and charges filament by, is the filaments' own. A printer without an AMS gets no such entries: its firmware refuses them, and no mix can reach it.
+
+To slice and tune a mixed-colour project, see [the Slice dialog](/features/slicer-api/#mixed-filaments).
+
 ## What happens before printing {#before-printing}
 
 The server checks the source and routing before preparation and again immediately before sending the start command. If the spool, printer connection, file, or ownership of the pending job changes, an attempt can be deferred.

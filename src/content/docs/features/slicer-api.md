@@ -164,7 +164,7 @@ Preset tiers (Imported/Local → Orca Cloud → Bambu Cloud → Standard) are li
 
 ## :material-cursor-default-click: Slicing a file
 
-From **File Manager**: action menu on an STL / 3MF / STEP / STP file → **Slice**.
+From **File Manager**: action menu on an STL or 3MF file → **Slice**. Neither slicer's command line reads a STEP file; **Open in Slicer** hands one to OrcaSlicer on your computer.
 
 The Slice modal opens with three preset dropdowns:
 
@@ -223,6 +223,16 @@ The field's reset clears such a value; **Reset** clears every value of this slic
 The process-settings panel follows the interface language. In Ukrainian, tabs, groups, parameter names, tooltips, choices and units are the slicer's own Ukrainian – Bambu Studio's with Bambu Studio, OrcaSlicer's with OrcaSlicer, as their words differ – with reviewed supplements for text a slicer's translation lacks or gets plainly wrong. Search accepts Ukrainian text, English names and original keys such as `layer_height`; it also finds translated choice names such as Gyroid. Switching language keeps your edits. Only displayed text changes: settings submitted to the slicer retain their original keys and values. Unavailable translations fall back to English; imported preset names stay as you named them.
 
 A slow or unavailable Ukrainian catalog leaves the editor usable with English text; changing language during loading preserves edits. The two lateral lattice angles retain distinct labels, and tooltip function names such as `Flow::spacing()` remain literal.
+
+### A filament's settings for one slice { #filament-settings }
+
+Each filament row the slice prints has **Filament settings**: it opens the profile picked for the row as the slicing slicer's **Filament** tab shows it – Bambu Studio's pages and groups with Bambu Studio, OrcaSlicer's with OrcaSlicer, in the interface language, as the process panel. A value changed there goes into this slice, for this filament only; the profile itself is not changed. An option the printer profile makes the slicer hide – air filtration on a printer without it, a fan it does not have – is hidden here too; the filament's identity (its type, vendor and the like) is shown and not changed; each option on the **Setting Overrides** page has a box – unticked, the printer's own value stands.
+
+The button counts the values the slice will be sent and is marked red while one is a value the slicer does not take; that value stays in its field with the reason and is not sent, as in the process panel.
+
+On a dual-nozzle profile (H2D, X2D) a filament profile holds a value per nozzle variant, and the slice writes a value only into the variant the filament prints with – the [side and flow](#nozzles) it is sliced for. The tab shows that variant's value; while the side or the flow is not decided, it shows each possible variant's value beside the option, says that a value goes into each of them and suggests picking a side.
+
+A file's own filament settings for that slot – as for the process, what the designer changed from the stock profile – are offered with boxes, the ones tied to the designer's printer unticked. The tab is not offered with the file's own settings, nor on a row the slice does not print.
 
 ### Preset lists: groups, order and search { #preset-lists }
 
@@ -475,6 +485,27 @@ reads only the filaments the plate prints with, so an unused slot never trips it
 Slicing **all plates** skips this: across the whole project every defined slot is
 used by some plate, so each one's profile is honoured as picked. Slicing **as
 designed** skips it too: it loads no filament profile at all.
+
+### Add a filament { #add-filament }
+
+**Add filament** under the filament rows adds a slot after the file's own, with a profile (the first row's to start), colour, side and [Filament settings](#filament-settings) of its own – so supports, an interface or a region can print in a filament the model does not use: pick it in the process settings. Up to 16 filaments, the file's own included. Only the last added row has **Remove filament**, greyed out while a process setting prints with it. Offered for 3MF and STL files; not with the file's own settings, which add nothing – the added rows are hidden while they are on.
+
+In a 3MF project without mixes, an added filament nothing prints with is left out of the slice, and its row says so.
+
+In a [mixed-colour project](#mixed-filaments) the added filaments go in before the mixes, as Bambu Studio's own renumbering puts them: each mix moves up by the number added, and the dialog shows it with its new number – in the block, in the process settings and in what the slice is sent; a setting you typed that names a mix moves with it. The file itself is not changed. This takes the Bambu Studio slicer with an up-to-date container; an older one refuses the slice and asks for a rebuild. OrcaSlicer cannot add a filament to a mixed-colour project: slice it with Bambu Studio, or without the added filament. Nor can a mixed-colour project whose list of filament colours is not as long as its list of filaments.
+
+### Mixed-colour projects { #mixed-filaments }
+
+Bambu Studio can mix two or more filaments of one material into a new colour – a *mixed filament*, printed by alternating thin layers of them, in fixed shares or as a gradient from the bottom of the model to the top. A mix is a slot of the project, but it takes no profile of its own: it prints with the profiles of its filaments.
+
+- The dialog's filament rows are the project's filaments, never its mixes. A mix the slice prints – one the plate's objects use, or one only a process setting names, such as the support interface – opens the row of every filament it is made of.
+- The mixes the slice prints stand in a **Mixed filaments** block under the rows: each with a swatch in the colour Bambu Studio gives it from the colours picked for its filaments (worked out by Bambu Studio's own mixing model once the profiles are picked) and its filaments with their shares.
+- **Tune** changes a mix for this slice only – never the library file or the archive: the share of each filament (whole percents, each at least 10 %, adding up to 100 %), a gradient's share at the bottom and at the top with **Reverse**, a gradient's **Curve** (points of height and share; while it is set, it decides the shares and the range applies only without it) and **One gradient per part**. **Back to the file's mix** drops the changes. What a mix is made of, and making or deleting one, stays in Bambu Studio.
+- The process-settings panel offers a mix where the slicer's own panel does: Bambu Studio in its support, support interface, wall and infill filament pickers; OrcaSlicer in its wall, surface and infill pickers, not for supports or the prime tower.
+- Bambu Studio does not slice a broken mix: one made of a filament the project does not have, of another mix, of filaments of different materials – by the profiles picked – or on nozzles of different sizes. The block names the mix and why, and **Slice** waits while the slice prints one.
+- Without Bambu Studio's mixed-colour sublayers, which its stock process profiles switch on only for some P3C and H3C profiles, a mix's shares are rounded to simple fractions and whole layers alternate; the block says when they are off for the slice, and warns when they meet a project with a variable layer height.
+- A project with a filament after a mix – Bambu Studio never writes one, an edited file may – slices only with the file's own settings.
+- OrcaSlicer slices mixed-colour projects too, their shares, gradients and curves included.
 
 ### Painted multi-colour models { #painted-models }
 
