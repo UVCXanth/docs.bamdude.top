@@ -273,7 +273,8 @@ A plate changer holds a fixed stack of plates. Tell BamDude how many, and it cou
 sending the printer work when the changer runs out, instead of starting a print with no plate to change to.
 
 **Turn it on.** In the printer's **Edit Printer** dialog, under the swap profile, enter **Plate changer capacity** –
-the number of plates the changer holds. The count starts full. Leave the field empty or enter 0 to stop counting.
+every plate the printer works through: the one on the bed when you start and those in the changer. The count
+starts full. Leave the field empty or enter 0 to stop counting.
 **Show the plate count on the printer card** puts a **Plates N / M** chip next to the swap badge; an empty changer
 shows on the card even with the chip turned off. The count works only in Swap Mode: a printer outside it neither counts
 nor shows a count, whatever was stored.
@@ -287,6 +288,25 @@ nor shows a count, whatever was stored.
 A macro counts once BamDude sends it, whatever the printer answers: a command that may have run may have taken a
 plate. The swap-start macro takes none.
 
+**An example.** A cassette of five plates: one is put on the bed for the first print, four stay in the changer. Enter
+**5**.
+
+| | Plate on the bed | Plates left |
+|---|---|---|
+| Start | 1st | 5 |
+| Print 1, then a change | 2nd | 4 |
+| Print 2, then a change | 3rd | 3 |
+| Print 3, then a change | 4th | 2 |
+| Print 4, then a change – the changer is now empty | 5th | 1 |
+| Print 5, then a change – it takes the 5th plate off and has none to put on | none | 0 |
+
+The fifth print still starts: one plate is left. The printer stops taking work after the change that took the last plate
+off it. Entered as **4** – only the plates in the changer – the count would reach 0 after the fourth change, with the
+fifth plate on the bed and never printed on.
+
+After the last print the change-table macro is sent as after any other, the changer already empty: what the mechanism
+does with no plate to put on is up to your mod's macro. Try it once with the printer in sight.
+
 **When none are left,** the printer takes no work until somebody refills the changer:
 
 - its own queue waits with the reason **Plate changer empty**; a job sent with **Print now** is not started either –
@@ -295,7 +315,7 @@ plate. The swap-start macro takes none.
 - the `plate_changer_empty` [notification](/features/notifications/) goes out, and with
   [Extended maintenance](/features/downtime/) on, the time the printer stands counts as a wait with the same reason.
 
-**Refill.** Load fresh plates, empty the bin, then press **Refilled / Emptied** on the printer card and confirm. It
+**Refill.** Load the plates again as at the start – as many as the capacity – empty the bin, then press **Refilled / Emptied** on the printer card and confirm. It
 takes the same right as confirming a cleared plate. The count goes back to the capacity, the wait closes and the queue
 sends the printer jobs again. A new capacity in the edit dialog does not refill the changer: the count stays as it is
 – an empty changer stays empty – and a count above the new capacity comes down to it.
