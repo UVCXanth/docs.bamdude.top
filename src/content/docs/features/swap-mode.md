@@ -309,8 +309,10 @@ does with no plate to put on is up to your mod's macro. Try it once with the pri
 
 **When none are left,** the printer takes no work until somebody refills the changer:
 
-- its own queue waits with the reason **Plate changer empty**; a job sent with **Print now** is not started either –
-  it fails with the same reason, and **Retry** sends it again once the changer is refilled;
+- its own queue waits with the reason **Plate changer empty**;
+- a print sent to it directly (**Print** in the print dialog) is refused at once, before the file is sent to the
+  printer, and the dialog says the changer is empty; a print already being sent when the last plate goes is not started either – it fails with the same reason,
+  and **Retry** sends it again once the changer is refilled;
 - AutoQueue passes it over, as it does a printer whose queue is halted, and does not switch it on;
 - the `plate_changer_empty` [notification](/features/notifications/) goes out, and with
   [Extended maintenance](/features/downtime/) on, the time the printer stands counts as a wait with the same reason.
