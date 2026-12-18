@@ -24,7 +24,25 @@ locally and sends only its bounded result through the bundled broker; it does
 not upload the whole 3MF to a remote service. A previously calculated print
 context remains cached until that print is released.
 
-The **Library file worker** prepares uploaded and mounted files and their 3MF plate metadata. Its outage prevents new file preparation and folder scans; existing files remain available. Check this panel when upload or scan logs say `library file service unavailable`.
+The **Library file worker** prepares uploaded and mounted files and their 3MF plate metadata. Its outage prevents new file preparation and folder scans; existing files remain available.
+
+While it is unavailable, these are refused before anything is written:
+
+- an upload;
+- a ZIP extraction;
+- an import from a printer's storage;
+- a calibration print.
+
+The refusal reads *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.* While its worker is being started again, the panel shows **Unavailable** with no reason, and that passes on its own. `worker_restarting` means a restart failed and it keeps trying. For the other reasons see [Troubleshooting](/reference/troubleshooting/#library-file-service-unavailable).
+
+The **Worker broker** is the local message broker shared by these workers: preview, 3MF analysis, assembly, library file and part thumbnail. If it is lost, they stay unavailable until BamDude restarts. Its panel shows **Available** or **Unavailable** with a reason:
+
+- `disconnected` – lost while BamDude ran;
+- `startup_failed`;
+- `recovery_required` – the broker refused to recover its store;
+- `not_started`.
+
+The **Assembly worker** lays models out into project files for [Assemble project](/features/assemble-project/), in the background. Its outage stops new assemblies; existing files remain available.
 
 The **Part thumbnail worker** renders the [part pictures](/features/projects/#part-pictures). Its panel shows **Available**, **Fallback only** (no official Node.js build for this machine) or **Unavailable**; the reason in a sentence with its code beside it; the pinned Node.js version and its date; the queue — plates waiting and failed; and the last attempt's outcome and time. When it is not available, the panel links to [its troubleshooting](/reference/troubleshooting/#part-thumbnail-worker). An outage stops only new pictures: products, orders and stock keep working, and waiting plates are not counted as failed.
 

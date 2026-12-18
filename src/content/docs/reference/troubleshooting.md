@@ -428,9 +428,25 @@ Neither failure stops unrelated printing or queues; a mandatory camera check
 can hold its job until cameras recover. Check the application log,
 local disk permissions and free space before restarting the service.
 
-### Uploads and folder scans fail together
+### Uploads and folder scans fail together {#library-file-service-unavailable}
 
-Check **Information → Library file worker**, **3MF analysis worker** and **Local preview service**. They share the bundled broker, so several unavailable panels can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
+Some actions are refused with *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.*:
+
+- an upload;
+- a file dropped onto the queue or onto a printer card;
+- a ZIP extraction;
+- an import from a printer's storage;
+- a calibration print.
+
+Nothing was written. Open **Information**; the reasons tell the cases apart:
+
+- **Library file worker** **Unavailable** with no reason: its worker is being started again. Try again in a minute.
+- **Library file worker** `worker_restarting`: a restart of its worker failed, and it keeps trying. If it stays, restart BamDude.
+- **Worker broker** **Unavailable** `disconnected`, with the library file worker `broker_disconnected`: the broker was lost while BamDude ran. The log has a WARNING *Local worker broker lost* with the broker's exit code and the path of its own log. Restart BamDude; the next start recovers the broker.
+- **Library file worker** `ownership_uncertain`: its worker could not be proven stopped. Restart BamDude.
+- **Worker broker** `startup_failed` or `recovery_required`, or the library file worker `broker_unavailable`: the broker did not start. Read on.
+
+Check **Information → Worker broker**, **Library file worker**, **3MF analysis worker** and **Local preview service**. They share the bundled broker, so several unavailable panels can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
 
 The bundled broker manager restores private permissions (`0700` on POSIX) on its own service directories before startup, including directories previously created with `0755`. It does not repair a wrong owner or a read-only mount. Update to a version containing the fix and restart normally; do not recursively change permissions on the entire data directory or remove ownership records to force startup.
 
@@ -509,7 +525,7 @@ Open **Information → Part thumbnail worker**. It renders the [part pictures](/
 | `no_runtime` | Nothing to repair: there is no official Node.js build for this machine (armv6 — Pi 1 / Zero, an armel or musl 32-bit system, RISC-V; 32-bit Raspberry Pi OS is supported). Parts get only the fallback picture a 3MF carries — the plate's top view and object masks; a raw `.gcode` gets none. |
 | `staging_full` | Results of earlier renders under `DATA_DIR/.cache/part-render-service/staging` have not been cleaned up, and new renders wait until they are. Look for `Part render main staging is over its budget` and `staging retained` in the log, then check free disk space and write access. |
 | `ownership_uncertain` | BamDude could not prove that an earlier render process is gone, so it takes no new renders. Restart BamDude normally. Do **not** kill processes by a PID from a file. If it repeats after a clean restart, keep the directory and ask for support. |
-| `starting`, `not_started`, `startup_failed`, `broker_disconnected`, `worker_restarting`, `circuit_open` | The worker or its broker is starting or recovering, and it retries by itself. After several failures in a row it pauses before the next try. A start that failed before the worker could retry stays at `starting` or `not_started`: look for `Part render service unavailable at startup` in the log and restart BamDude. If it never becomes available, read the first `Part render worker …` error in the log; it often has the same cause as the other panels on the shared broker (see [Uploads and folder scans fail together](#uploads-and-folder-scans-fail-together)). |
+| `starting`, `not_started`, `startup_failed`, `broker_disconnected`, `worker_restarting`, `circuit_open` | The worker or its broker is starting or recovering, and it retries by itself. After several failures in a row it pauses before the next try. A start that failed before the worker could retry stays at `starting` or `not_started`: look for `Part render service unavailable at startup` in the log and restart BamDude. If it never becomes available, read the first `Part render worker …` error in the log; it often has the same cause as the other panels on the shared broker (see [Uploads and folder scans fail together](#library-file-service-unavailable)). |
 | `stopped` | BamDude is shutting down, or a backup was restored — restart BamDude to resume rendering. |
 
 The parent log records each attempt as `Part render attempt=<id> … started` and `Part render attempt=<id> outcome=<outcome> … elapsed_ms=…`, and the worker as `Part render worker ready pid=… node=…`. BamDude removes the staging of earlier runs once it has proven them over. It keeps and logs (`staging retained`) whatever it cannot prove, and that is never removed by hand while BamDude runs.
