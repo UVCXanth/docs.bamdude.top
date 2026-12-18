@@ -9,7 +9,7 @@ Bambu Studio thinks in **families**: one identity (`filament_id`) behind every f
 
 ## :material-book-open-variant: The catalog
 
-BamDude ships a **built-in catalog of every official Bambu filament** — the family behind each preset, its name, vendor, type, temperatures and which printers it fits — distilled from Bambu Studio and OrcaSlicer themselves rather than hardcoded tables. It resolves locally and offline: slot names, tooltips and assignments never wait on a cloud request.
+BamDude ships a **built-in catalog of every official Bambu filament** — the family behind each preset, its name, vendor, type, temperatures and which printers it fits — distilled from Bambu Studio and OrcaSlicer themselves rather than hardcoded tables. It resolves locally and offline: slot names, tooltips and assignments never wait on a cloud request. A filament the slicer stopped shipping keeps its family for the spools, calibrations and AMS slots that already name it, but is no longer offered when you pick a family for a new spool unless your spools, presets or calibrations already use it – such as the third-party filaments OrcaSlicer moved into a library of its own under ids no printer knows (BETA, Panchroma and others).
 
 On top of it, **your own cloud presets are mirrored server-side** from both Bambu Cloud and Orca Cloud — every few minutes, the moment a cloud is connected, and whenever you open a dialog that uses them. A custom filament created in either slicer is known to BamDude minutes later, family included.
 
