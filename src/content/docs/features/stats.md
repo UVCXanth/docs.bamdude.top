@@ -80,7 +80,7 @@ measured** stay distinguishable.
 | **Per-print filament cost** | Sum of each tracked spool's share (`grams_from_spool × spool.cost / spool.weight`). Any grams **not** covered by an assigned spool are topped up at `default_filament_cost / 1000` per gram, **when a default is set**. So a multi-colour print with only some AMS slots mapped to inventory still reflects the whole print, not just the tracked slots. |
 | **Per-print energy cost** | The print's energy costed along the plug's counter, each step at the electricity price in effect then — not the whole print at one price. Zero when no plug capture (`energy_kwh IS NULL`). See [Energy → Cost Calculation](/features/energy/#cost-calculation). |
 | **Cost At The Plug** | What the plugs counted — for all time or for the selected range — costed the same way, along each plug's hourly snapshots. Changing the electricity price does not re-cost the past. |
-| **Per-print wear** | The print's measured duration × the printer's **Wear cost per printing hour**, stamped when the print ends. Empty when the printer has no rate or the duration was not measured. See [Printer wear](#printer-wear). |
+| **Per-print wear** | The hours the print ran on the printer's own counter, priced as depreciation or at the printer's **Rate without depreciation**, stamped when the print ends. Empty when the printer is neither commissioned nor has a rate, or BamDude did not see the print start. See [Printer wear](#printer-wear). |
 | **Total** | Filament + energy + wear. |
 
 :::caution[A rate you have not set is no rate]
@@ -101,12 +101,28 @@ These feed the per-archive cost line in the archive detail card and the project 
 
 ### Printer wear
 
-A printer can carry an hourly rate for its own wear — nozzles, belts, the machine paying itself off. Set it in the printer's settings (**Edit Printer** → **Wear cost per printing hour**); an empty field or `0` turns it off for that printer.
+A print is charged for the wear of the printer it ran on, by the hours it ran on that printer's own hour counter — printing only; a pause, a preparation and the time a printer stands idle are not counted. There are two ways to price those hours, and a printer can use both: depreciation of its value, and a flat rate.
 
-- **Which prints get a figure.** Every print that ends on a printer with a rate — completed, failed or cancelled — is charged for the time it actually ran: the measured time from its start to its end, at the rate the printer had at that moment.
-- **Which do not.** A print whose duration was not measured gets no figure, rather than a guessed one: a print closed after a restart of BamDude or closed by an operator, and a print BamDude joined when it was already running. A printer without a rate charges nothing.
-- **A changed rate applies to new prints only.** The figure is stored with the print when it ends. Changing or clearing the rate later does not touch prints that have already ended, and prints that ended before a rate was set are not charged afterwards.
-- **Where it shows.** On the archive card, next to the print's other costs (the tooltip names the rate); on this page as the **Printer Wear** tile, shown when the selected period has any wear charged, and as `wear` in the **Most Expensive** split; and in an order's cost in the [Workshop](/features/projects/#the-figures), as its own `wear` component — so the order's margin counts it too.
+#### Depreciation
+
+**Edit Printer** → **Depreciation** spreads the printer's value over its life in hours.
+
+- **Commissioning a new printer.** Enter its **Price new** and the **Life of a new one, hours** you expect it to last. It starts with its whole price over its whole life: 10 000 over 10 000 hours is 1.00 an hour.
+- **Commissioning a used printer.** Enter the same two, and the **Hours already worked**. Left empty, they are the printer's hours as BamDude shows them now; more sets the printer's hours to that figure; fewer than BamDude has counted itself is refused. The printer starts with the price new in proportion to the life left — a 10 000 printer of 10 000 hours with 3 600 worked starts at 6 400 over 6 400 hours, still 1.00 an hour — or, when you enter the **Price paid**, at that sum over the same 6 400 hours (5 000 makes it 0.78 an hour). The dialog shows what it will start with before you commission it.
+- **Revalue.** A repair, an upgrade or a worn part changes what the printer is worth: **Revalue** sets a new residual value and the hours of life left, from now on. Prints that have already ended keep their figures.
+- **History.** Every commissioning and revaluation is listed, newest first, with who made it and at which printer hours. The latest one can be deleted (a mistake), and the one before it applies again; the printer's hours stay as they are.
+- **Fully depreciated.** Once the hours of life are used up the depreciation stops; the printer then charges its rate without depreciation, if it has one.
+
+#### Rate without depreciation
+
+**Edit Printer** → **Rate without depreciation, per printing hour** is a flat hourly rate. It is charged before a printer is commissioned and once it is fully depreciated; an empty field or `0` turns it off. A print that crosses the end of the printer's life is charged both, each for its own hours.
+
+#### What gets a figure
+
+- **Which prints.** Every print that ends — completed, failed or cancelled — on a printer that is commissioned or has a rate. The figure is the counter's hours since the print started, priced as above, and is stored with the print when it ends: a revaluation, a deleted record or a changed rate later does not touch prints that have already ended.
+- **Which do not.** A print BamDude did not see start gets no figure, rather than a guessed one: a print closed after a restart of BamDude or closed by an operator, and a print BamDude joined when it was already running. So does a print whose counter did not move (one that failed while preparing) and a printer with neither a valuation nor a rate.
+- **The counter is BamDude's.** BamDude counts a printer's hours while it is connected. Hours a printer prints while BamDude is down are not counted, so the print running then is charged less; right after BamDude starts again, the first status of a printing printer can add the whole time it was down. Prints that were already running when wear moved to the hour counter are charged once by their start and end times, at the rate without depreciation.
+- **Where it shows.** On the archive card, next to the print's other costs (the tooltip names the hours and the depreciation and flat parts); on this page as the **Printer Wear** tile, shown when the selected period has any wear charged, and as `wear` in the **Most Expensive** split; and in an order's cost in the [Workshop](/features/projects/#the-figures), as its own `wear` component — so the order's margin counts it too.
 
 ## :material-database-export: Exporting
 
@@ -196,7 +212,7 @@ Cost tiles only show numbers when the underlying inputs are configured.
 
 1. **Settings → Printing → Cost Tracking** — set **Currency** (`USD`, `EUR`, `UAH`, etc.) and the electricity price: a fixed **Electricity cost per kWh** (`energy_cost_per_kwh`), or a Home Assistant sensor as the **Electricity price source** — see [Energy → Cost Calculation](/features/energy/#cost-calculation)
 2. **Settings → Filaments / Spoolman** — set per-spool `cost` + `weight` (or a global `default_filament_cost` per kg)
-3. Optionally, a **Wear cost per printing hour** on each printer — see [Printer wear](#printer-wear)
+3. Optionally, each printer commissioned under **Depreciation**, or a **Rate without depreciation** — see [Printer wear](#printer-wear)
 4. New prints store their costs on the archive at completion time. A changed electricity price applies to energy used from that moment on; energy used earlier keeps the price of its own time
 
 ### Recalculate Costs

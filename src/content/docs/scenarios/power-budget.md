@@ -34,7 +34,7 @@ Three things at once: no breaker trips on a plate-change round, no printer idlin
 
 5. **Know the two energy figures.** There is nothing to choose: the Statistics page always shows both. **Energy While Printing** sums the per-print deltas — *what did the prints cost*; **Energy At The Plug** reads the plugs' counters — *what did the printers' sockets consume*, idle included. The two diverge by exactly the idle draw you are trying to see.
 
-6. **Read it back.** Every archive card now carries the print's kWh and cost; the order page sums them into *Cost* and, with a price on the order, *Margin*. A printer with a **Wear cost per printing hour** in its settings adds [its wear](/features/stats/#printer-wear) to both. The Statistics page shows both pairs for a date range; the gap between **Cost At The Plug** and **Cost While Printing** is what the idle hours cost.
+6. **Read it back.** Every archive card now carries the print's kWh and cost; the order page sums them into *Cost* and, with a price on the order, *Margin*. A printer commissioned under **Depreciation**, or with a **Rate without depreciation**, adds [its wear](/features/stats/#printer-wear) to both. The Statistics page shows both pairs for a date range; the gap between **Cost At The Plug** and **Cost While Printing** is what the idle hours cost.
 
 ## :material-cogs: What BamDude does on its own after that
 
