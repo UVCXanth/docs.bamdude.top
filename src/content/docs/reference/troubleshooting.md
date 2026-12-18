@@ -419,8 +419,9 @@ backoff. An unreapable child requires operator investigation; BamDude does not
 start a second owner or switch to in-process camera capture. The analysis
 worker shares the same bundled local broker as preview but has its own service
 and parser child. A failed analysis service retries with bounded backoff; a
-failed broker needs an application restart after its cause is resolved. A
-previously completed calculation for a live print remains cached.
+broker lost while BamDude runs is restarted with its workers on its own, and a
+broker that did not start needs an application restart after its cause is
+resolved. A previously completed calculation for a live print remains cached.
 Normal camera shutdown waits for the worker to release its cameras before
 closing the guardian. An unresponsive worker is forcibly reaped and retried;
 the log distinguishes `graceful`, `forced` and `cleanup_failed` outcomes.
@@ -442,7 +443,9 @@ Nothing was written. Open **Information**; the reasons tell the cases apart:
 
 - **Library file worker** **Unavailable** with no reason: its worker is being started again. Try again in a minute.
 - **Library file worker** `worker_restarting`: a restart of its worker failed, and it keeps trying. If it stays, restart BamDude.
-- **Worker broker** **Unavailable** `disconnected`, with the library file worker `broker_disconnected`: the broker was lost while BamDude ran. The log has a WARNING *Local worker broker lost* with the broker's exit code and the path of its own log. Restart BamDude; the next start recovers the broker.
+- **Worker broker** `restarting` or `restart_paused`, with the library file worker `broker_restarting`: the broker was lost while BamDude ran, and BamDude is restarting it with its workers. The log has a WARNING *Local worker broker lost* with the broker's exit code and the path of its own log, then a line for each attempt. It passes on its own; **Next attempt** or **Paused until** says when.
+- **Worker broker** `disconnected`, with the library file worker `broker_disconnected`: the connection is lost but the broker's process has not exited yet; the restart begins once it has. If it stays, restart BamDude.
+- **Worker broker** `restart_blocked`, or the library file worker `broker_restart_blocked` and listed under **Stopped until BamDude restarts**: after the loss BamDude could not prove the old processes ended, so it does not start them again. Restart BamDude. Every administrator also gets an inbox notice.
 - **Library file worker** `ownership_uncertain`: its worker could not be proven stopped. Restart BamDude.
 - **Worker broker** `startup_failed` or `recovery_required`, or the library file worker `broker_unavailable`: the broker did not start. Read on.
 
@@ -525,6 +528,8 @@ Open **Information → Part thumbnail worker**. It renders the [part pictures](/
 | `no_runtime` | Nothing to repair: there is no official Node.js build for this machine (armv6 — Pi 1 / Zero, an armel or musl 32-bit system, RISC-V; 32-bit Raspberry Pi OS is supported). Parts get only the fallback picture a 3MF carries — the plate's top view and object masks; a raw `.gcode` gets none. |
 | `staging_full` | Results of earlier renders under `DATA_DIR/.cache/part-render-service/staging` have not been cleaned up, and new renders wait until they are. Look for `Part render main staging is over its budget` and `staging retained` in the log, then check free disk space and write access. |
 | `ownership_uncertain` | BamDude could not prove that an earlier render process is gone, so it takes no new renders. Restart BamDude normally. Do **not** kill processes by a PID from a file. If it repeats after a clean restart, keep the directory and ask for support. |
+| `broker_restarting` | The shared broker is being restarted; the worker starts again with it on its own. |
+| `broker_restart_blocked` | After a broker loss BamDude could not prove the old render processes ended, so the worker stays stopped. Restart BamDude. |
 | `starting`, `not_started`, `startup_failed`, `broker_disconnected`, `worker_restarting`, `circuit_open` | The worker or its broker is starting or recovering, and it retries by itself. After several failures in a row it pauses before the next try. A start that failed before the worker could retry stays at `starting` or `not_started`: look for `Part render service unavailable at startup` in the log and restart BamDude. If it never becomes available, read the first `Part render worker …` error in the log; it often has the same cause as the other panels on the shared broker (see [Uploads and folder scans fail together](#library-file-service-unavailable)). |
 | `stopped` | BamDude is shutting down, or a backup was restored — restart BamDude to resume rendering. |
 

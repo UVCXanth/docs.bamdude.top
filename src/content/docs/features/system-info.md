@@ -35,12 +35,17 @@ While it is unavailable, these are refused before anything is written:
 
 The refusal reads *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.* While its worker is being started again, the panel shows **Unavailable** with no reason, and that passes on its own. `worker_restarting` means a restart failed and it keeps trying. For the other reasons see [Troubleshooting](/reference/troubleshooting/#library-file-service-unavailable).
 
-The **Worker broker** is the local message broker shared by these workers: preview, 3MF analysis, assembly, library file and part thumbnail. If it is lost, they stay unavailable until BamDude restarts. Its panel shows **Available** or **Unavailable** with a reason:
+The **Worker broker** is the local message broker shared by these workers: preview, 3MF analysis, assembly, library file and part thumbnail. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its panel shows **Available** or **Unavailable** with a reason:
 
-- `disconnected` – lost while BamDude ran;
+- `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other workers' panels read `broker_restarting`;
+- `restart_paused` – five attempts in ten minutes failed; **Paused until** shows when it tries again;
+- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one: restart BamDude;
+- `disconnected` – the connection is lost while the broker's process still runs; the restart begins once the process has exited;
 - `startup_failed`;
-- `recovery_required` – the broker refused to recover its store;
+- `recovery_required` – the broker refused to recover its store; follow [its recovery guide](/reference/troubleshooting/#local-preview-service);
 - `not_started`.
+
+The panel also shows **Restarts since BamDude started** and, under **Stopped until BamDude restarts**, any worker whose old processes BamDude could not prove ended after a broker loss. Such a worker is not started again, and its own panel reads `broker_restart_blocked`; the other workers start without it. A stopped worker, a stopped broker and a broker that needs recovery each put one notice in every administrator's inbox (**Worker service stopped until restart**, **Worker broker needs recovery**); a restart or a pause sends nothing.
 
 The **Assembly worker** lays models out into project files for [Assemble project](/features/assemble-project/), in the background. Its outage stops new assemblies; existing files remain available.
 
