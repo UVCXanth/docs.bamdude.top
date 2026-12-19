@@ -9,7 +9,7 @@ BamDude's look is fully customisable per device from **Settings → Appearance**
 
 ## :material-theme-light-dark: Theme mode
 
-Three modes, chosen with the three-button selector in **Settings → Appearance** (or cycled with the theme button in the sidebar, **Dark → Light → System**):
+Three modes, chosen with the three-button selector in **Settings → Appearance** (or cycled with the theme entry of the account menu – the person icon at the foot of the sidebar – **Dark → Light → System**):
 
 | Mode | Behaviour |
 |---|---|
@@ -51,7 +51,7 @@ Turning it off hands the tab back exactly as it was.
 
 ## :material-translate: Interface language {#interface-language}
 
-The globe button in the sidebar's footer opens **Language**. It needs no permission and changes this browser only:
+The account menu – the person icon at the foot of the sidebar – opens with **Language**. It needs no permission and changes this browser only:
 
 - **As the system (…)** — the interface follows the system language, which an administrator sets in **Settings → General → Language and formats → System language**. Every browser starts here.
 - **English** / **Українська** — this browser keeps that language, whatever the system language is.

@@ -6,7 +6,7 @@ description: "Every keyboard shortcut wired into the BamDude UI — verified aga
 BamDude has a deliberately small keyboard surface. The shortcuts below are the ones actually wired into the React app — the in-app shortcuts modal (open with `?`) lists the same set.
 
 :::tip[Open this list inside the app]
-Press <kbd>?</kbd> (i.e. <kbd>Shift</kbd>+<kbd>/</kbd>) anywhere in BamDude to pop the same shortcuts modal that mirrors this page. Press <kbd>Esc</kbd> or the ✕ in the header to close.
+Press <kbd>?</kbd> (i.e. <kbd>Shift</kbd>+<kbd>/</kbd>) anywhere in BamDude to pop the same shortcuts modal that mirrors this page. **Help** (the question mark at the foot of the open sidebar) opens it too, beside the documentation, GitHub and the Telegram group. Press <kbd>Esc</kbd> or the ✕ in the header to close.
 :::
 
 ---
