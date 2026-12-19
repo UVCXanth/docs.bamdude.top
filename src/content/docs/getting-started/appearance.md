@@ -1,6 +1,6 @@
 ---
 title: "Appearance"
-description: "Dark / Light / System theme, per-mode style, background, accent colour and the interface language — all client-side and per-device"
+description: "Dark / Light / System theme, per-mode style, background, accent colour, interface size and the interface language — all client-side and per-device"
 ---
 
 BamDude's look is fully customisable per device from **Settings → Appearance**. Every choice is stored in the browser (`localStorage`), so each device / browser you use can look different — the theme is a display preference, never pushed to the server or shared between users.
@@ -46,6 +46,18 @@ Your dark and light selections are remembered separately and re-applied whenever
 A browser window parked on another screen then tells you how the farm is doing without switching to it — useful on a wall display, less so on the laptop you actually work in. That is why it is a **per-browser** preference rather than a per-account one, like everything else on this page.
 
 Turning it off hands the tab back exactly as it was.
+
+---
+
+## :material-format-size: Interface size {#interface-size}
+
+**Interface size** sets how large this browser draws BamDude – useful on a small screen, where the standard look leaves room for little:
+
+- **Base font size, px** – every text size scales from it; **16** is the standard. From 12 to 18 px.
+- **Spacing, %** – the room around and between everything: padding, gaps, buttons, rows and the sidebar's width; **100** is the standard. From 70 to 110 %.
+- **Standard** (16 px, 100 %) and **Compact** (15 px, 80 %) set both at once; the one that matches what is set is lit.
+
+The page changes as you type, and the choice stays in this browser only. A few sizes are fixed in pixels and keep them – the width of the menus at the foot of the sidebar, for example. To make *everything* larger or smaller, the browser's own zoom (<kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>−</kbd>) still works as well.
 
 ---
 

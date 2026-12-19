@@ -21,7 +21,7 @@ The source of truth is `backend/app/schemas/settings.py::AppSettings`. If a sett
 
 | Key | Default | Effect |
 |---|---|---|
-| `language` | `en` | The system language (**Settings → General → System language**): notifications, the Telegram bot, email templates and server messages, and the interface in every browser whose person chose no language of their own with the sidebar's globe button. |
+| `language` | `en` | The system language (**Settings → General → System language**): notifications, the Telegram bot, email templates and server messages, and the interface in every browser whose person chose no language of their own in the account menu at the foot of the sidebar. |
 | `time_format` | `system` | `system` (browser locale), `12h`, or `24h`. ETA / timestamp display in cards, notifications, and emails. |
 | `date_format` | `system` | `system` (browser locale), `us` (`MM/DD/YYYY`), `eu` (`DD/MM/YYYY`), `iso` (`YYYY-MM-DD`). Controls every user-visible date. |
 | `currency` | `USD` | Currency code for cost tracking display. |
