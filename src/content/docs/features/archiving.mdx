@@ -185,14 +185,14 @@ The first dropdown in the Archives filter bar picks one collection — a ready-m
 |---|---|
 | **All** | Every archive. |
 | **Last 24 Hours** | Archives created in the last 24 hours. |
-| **This Week** | Archives created in the last 7 days. |
-| **This Month** | Archives created since the first day of the current month. |
+| **This Week** | Archives created since Monday of the current week, in your time zone. |
+| **This Month** | Archives created since the first day of the current month, in your time zone. |
 | **Favorites** | Archives marked with the star. |
 | **Printed** | Prints that have ended, whatever the outcome — everything except the ones still running. |
 | **Failed Prints** | Prints that did not finish: failed, aborted, cancelled and stopped. |
 | **Duplicates** | Archives whose source file was printed more than once. |
 
-One collection is active at a time, and it combines with the search box and the other filters.
+One collection is active at a time, and it combines with the search box, the [period](#filter-chips) and the other filters.
 
 ---
 
@@ -716,7 +716,7 @@ The switch in the page header has three positions:
 
 - **Cards** — large thumbnails for visual browsing.
 - **List** — compact table for data-focused browsing; one row per archive with sortable columns and inline edit / delete.
-- **Calendar** — the last 30 days as a grid of days, with three totals above it: **Prints (30 days)**, **Successful** and **Failed**. Each day cell shows how many prints it holds and is coloured green when all of them succeeded, red when all failed and yellow when mixed. Clicking a day opens that day's prints in a panel beside the calendar — thumbnail, name, status, time, printer and filament for each; clicking the day again closes it. The view stays on the calendar, and the search box and filters are hidden while it is open. A day is the calendar day the print was created on, in your time zone, so the number in a cell and the prints an opened day lists are the same ones.
+- **Calendar** — the chosen [period](#filter-chips) as a grid of days, with the period button and three totals above it: **Prints in the period**, **Successful** and **Failed**. With **All Time** it shows the last 30 days, and it never draws more than the last 366 days. Each day cell shows how many prints it holds and is coloured green when all of them succeeded, red when all failed and yellow when mixed. Clicking a day opens that day's prints in a panel beside the calendar — thumbnail, name, status, time, printer and filament for each; clicking the day again closes it. The view stays on the calendar, and the search box and filters are hidden while it is open. A day is the calendar day the print was created on, in your time zone, so the number in a cell and the prints an opened day lists are the same ones.
 
 ### Cross-view highlighting
 
@@ -748,13 +748,14 @@ It stays put when everything fits on one page: the arrows go, the size selector 
 
 Changing the page size returns you to the first page — staying on page 3 of a re-sized list lands somewhere you did not ask for, and past the end when the list gets shorter.
 
-### Filter chips
+### Filter chips { #filter-chips }
 
-The filter bar is shown in the **Cards** and **List** views. The page has no date-range picker: the **Last 24 Hours**, **This Week** and **This Month** collections narrow the list by date, and the **Calendar** view opens a single day.
+The filter bar is shown in the **Cards** and **List** views. **Export** in the page header saves exactly what the list holds under these filters, the period and the collection — see [Exporting From the Archives Page](/features/export/#archives-page).
 
 | Control | Behaviour |
 |---|---|
 | **Search archives...** | Free-text search box, full width above the other filters. |
+| Period | Button at the end of the search row, with the same choices as the Statistics page: **Today**, **This Week**, **This Month**, **Last 7 Days**, **Last 30 Days**, **Last 90 Days**, **This Year**, **All Time** and **Custom Range**. Days are counted in your time zone. The choice is remembered in this browser, and changing it returns you to the first page. Defaults to **All Time**. |
 | Collection | Dropdown, one at a time — see [Collections](#collections). Defaults to **All**. |
 | Printer | Dropdown, single-select; defaults to **All Printers**. Archived printers are listed too. |
 | Material | Dropdown, single-select; defaults to **All Materials**. |
@@ -765,7 +766,7 @@ The filter bar is shown in the **Cards** and **List** views. The page has no dat
 | Tag | Dropdown, single-select; defaults to **All Tags**. Shown once any archive has a tag, with the gear button for tag management beside it. |
 | **Colors:** | A row of colour swatches, multi-select. With two or more picked, an **OR** / **AND** button appears: **OR** shows archives that used any of the selected colours, **AND** only those that used all of them. **Clear** drops the colour selection. |
 | File | A green chip with the file name, present when the page was opened from a file in the File Manager; it limits the list to that file's prints. Click it to remove the filter. |
-| **Reset** | Clears the search and every filter above except the collection and the colours. |
+| **Reset** | Clears the search, the period and every filter above except the collection and the colours. |
 
 :::tip[Batch operations]
 Enter selection mode to tag, assign an order, or compare multiple archives at once.

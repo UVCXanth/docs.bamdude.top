@@ -126,7 +126,7 @@ A print is charged for the wear of the printer it ran on, by the hours it ran on
 
 ## :material-database-export: Exporting
 
-The header has an "Export CSV" button that dumps the current view (filtered range) as a CSV with one row per archive — useful for invoicing print-as-a-service runs or feeding the data into another tool.
+**Export Stats** in the header offers **Export as CSV** and **Export as Excel**: a summary of the last 90 days, whatever period the page shows — see [Stats Export Layout](/features/export/#stats-export). For one row per print over a period of your choice, use **Export** on the [Archives page](/features/export/#archives-page).
 
 The Maintenance page has a similar Excel export for service intervals — see [Maintenance](/features/maintenance/).
 

@@ -1,75 +1,74 @@
 ---
 title: "Export"
-description: "Bulk export of archive metadata and statistics to CSV / Excel"
+description: "Export the archive list and statistics to CSV or Excel"
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Pull archive history and statistics out of BamDude as CSV or XLSX for Excel pivots, BI tools, customer billing, or tax reporting. The export is filter-aware — whatever you have selected in the UI is what you get in the file.
+Pull archive history and statistics out of BamDude as CSV or XLSX for Excel pivots, BI tools, customer billing, or tax reporting. The archive export holds exactly what the archive list shows: its filters, its period and its order, every page of it.
 
 ---
 
 ## :material-information: What It Is
 
-Two endpoints, each backed by `ExportService` (`backend/app/services/export.py`):
-
 | Endpoint | Returns |
 |----------|---------|
-| `GET /api/v1/archives/export` | One row per archive (the print log) |
+| `GET /api/v1/archives/export` | One row per print, as the archive list holds them |
 | `GET /api/v1/statistics/export` | Failure-analysis summary + correlation breakdowns + weekly trend |
 
-Both produce CSV by default and accept `?format=xlsx` for native Excel `.xlsx`.
+Both produce CSV by default and accept `?format=xlsx` for native Excel `.xlsx`. The spool inventory has an export of its own, in the same dialog — see [Inventory → CSV import / export](/features/inventory/#csv-import-export).
 
 XLSX stores names and notes as text and keeps quantities and measurements numeric. CSV adds a leading apostrophe to formula-looking text so spreadsheet apps read it as text.
 
 :::note[Permissions]
-- **Archive export** requires `archives:read`
-- **Stats export** requires `stats:read`
+- **Archive export** needs the right to read archives: `archives:read_all`, or `archives:read_own` for a file of your own prints only. A user whose groups are limited to some printers gets only those printers' prints.
+- **Stats export** needs `stats:read`.
 
 Operators and Administrators have both by default; Viewers have read-only access to both.
 :::
 
 ---
 
-## :material-filter: Filter-Aware Export
+## :material-filter: Exporting From the Archives Page { #archives-page }
 
-Whatever filter chips you have selected on the Archives page propagate into the export query. The same filters the UI uses — `printer_id`, `project_id`, `status`, `date_from`, `date_to`, `search` — are applied server-side before the export is generated.
+**Export** in the Archives page header opens the export dialog:
 
-| Filter | Effect on export |
-|--------|------------------|
-| Printer | Only that printer's archives |
-| Project | Only that project |
-| Status | Only that status (e.g. `completed`, `failed`) |
-| Date range | Inclusive `date_from` … `date_to` (ISO 8601). A bare date is a calendar day in your time zone, and the whole `date_to` day is included |
-| Search | Matches `print_name`, `filename`, `tags`, `notes`, `designer` |
+| Option | Choices |
+|--------|---------|
+| **Format** | **CSV** or **Excel (XLSX)** |
+| **Encoding** (CSV) | **UTF-8**, or **UTF-8 + BOM (Excel)** — Excel on Windows needs the BOM to read UTF-8 |
+| **Delimiter** (CSV) | **Comma (,)**, **Semicolon (;)** or **Tab** — a European spreadsheet wants semicolons |
+| **Decimal mark** (CSV) | **Dot (.)** or **Comma (,)** |
 
-Two exclusions are always on: `status='archived'` (uploaded but never printed) and trashed archives (`deleted_at IS NOT NULL`). This keeps the export numerically consistent with what the [Statistics](/features/stats/) dashboard shows.
+The dialog remembers your choice for the next export, on the Archives page and the Inventory page alike.
+
+The file holds every print the list shows with your current search, collection, period, printer, material, colours, favourites, **Hide Failed**, **Hide Duplicates**, tag and **Unchecked** filter, in the list's current order — all of them, not only the page on screen. Prints in the trash are left out, as in the list.
+
+The server makes the file and your browser saves it straight away, as it does a timelapse download: nothing is held in the page, so a long history exports as easily as a short one. The browser asks the server for a one-time link that is valid for two minutes, works once, and opens only the export it was made for; if your rights changed in the meantime, the file follows your rights as they are now.
 
 ---
 
 ## :material-file-delimited: CSV Format
 
-- **Encoding:** UTF-8
-- **Separator:** comma (`,`)
-- **Quoting:** Python `csv.writer` defaults — values containing commas, quotes, or newlines are double-quoted with `"`
-- **Line ending:** platform default (`\r\n` on Windows, `\n` elsewhere)
+- **Encoding:** UTF-8, with or without the BOM
+- **Separator:** comma, semicolon or tab
+- **Decimal mark:** dot or comma
+- **Quoting:** values containing the separator, quotes, or newlines are double-quoted with `"`
+- **Line ending:** `\r\n`
 
 :::caution[Excel + CSV double-click]
-Excel sometimes mis-detects UTF-8 CSVs on double-click. If you see mojibake characters, import via **Data → From Text/CSV** and explicitly pick UTF-8.
+Excel on Windows reads a UTF-8 CSV correctly on double-click only with the BOM. Without it, import via **Data → From Text/CSV** and pick UTF-8.
 :::
 
 ---
 
 ## :material-microsoft-excel: Excel (.xlsx) Format
 
-When you pick `format=xlsx`, BamDude generates a styled workbook via `openpyxl`:
-
-| Feature | Detail |
-|---------|--------|
-| Header row | Bold white text, blue (`#4472C4`) fill, centred |
-| Frozen header | Row 1 stays pinned when you scroll |
-| Auto-width columns | Each column width = max content length (capped at 50 chars) |
-| Sheet name | `Archives` for archive export, `Statistics` for stats export |
+| Feature | Archive export | Stats export |
+|---------|----------------|--------------|
+| Header | Bold first row, frozen while you scroll | Section titles in bold |
+| Columns | Fixed width | Default width |
+| Sheet name | `Archives` | `Statistics` |
 
 The stats workbook is a single sheet with Metric / Value pairs and a weekly-trend block at the bottom.
 
@@ -84,7 +83,7 @@ These are the default fields emitted for every archive row. You can narrow the s
 | `id` | ID | Archive primary key |
 | `print_name` | Print Name | Display name (falls back to filename) |
 | `filename` | Filename | Original 3MF filename |
-| `status` | Status | `completed` / `failed` / `aborted` / `cancelled` / `stopped` |
+| `status` | Status | `completed` / `failed` / `aborted` / `cancelled` / `stopped` / `archived` |
 | `quantity` | Items Printed | How many copies on the plate |
 | `printer_id` | Printer ID | FK to `printers.id` |
 | `project_name` | Project | Joined from `projects.name` |
@@ -111,7 +110,7 @@ These are the default fields emitted for every archive row. You can narrow the s
 
 ---
 
-## :material-chart-bar: Stats Export Layout
+## :material-chart-bar: Stats Export Layout { #stats-export }
 
 `GET /api/v1/statistics/export?days=30` produces:
 
@@ -156,18 +155,32 @@ The same data drives the [Failure Analysis](/features/failure-analysis/) dashboa
 GET /api/v1/archives/export
 ```
 
+The query parameters are the archive list's own (`GET /api/v1/archives/`, without paging), plus the file's:
+
 | Query param | Type | Default | Notes |
 |-------------|------|---------|-------|
 | `format` | `csv` \| `xlsx` | `csv` | |
+| `delimiter` | `comma` \| `semicolon` \| `tab` | `comma` | CSV only |
+| `decimal` | `dot` \| `comma` | `dot` | CSV only |
+| `encoding` | `utf-8` \| `utf-8-bom` | `utf-8` | CSV only |
 | `fields` | comma-list | all defaults | E.g. `id,print_name,energy_kwh` |
-| `printer_id` | int | — | Filter by printer |
-| `project_id` | int | — | Filter by project |
-| `status` | string | — | Exact status match |
-| `date_from` | ISO date or datetime | — | Inclusive. A bare date (`2026-02-01`) is the start of that calendar day in the caller's time zone — the browser's, or the server's for an API key or script |
-| `date_to` | ISO date or datetime | — | Inclusive. A bare date means the whole of that day. A full timestamp is an instant: UTC unless it carries an offset |
-| `search` | string | — | LIKE match across name / filename / tags / notes / designer |
+| `printer_id` | int | — | One printer |
+| `project_id` | int | — | One project |
+| `library_file_id` | int | — | The prints of one library file |
+| `date_from` | date `YYYY-MM-DD` | — | Inclusive: from the start of that calendar day |
+| `date_to` | date `YYYY-MM-DD` | — | Inclusive: the whole of that calendar day |
+| `collection` | `recent` \| `this-week` \| `this-month` \| `favorites` \| `printed` \| `failed` \| `duplicates` | — | See [Archiving → Collections](/features/archiving/#collections) |
+| `search` | string | — | Matches the print's name and file name, as the list's search does |
+| `material` | string | — | |
+| `colors` | comma-list of hex colours | — | With `color_mode=and` a print must use all of them, otherwise any |
+| `favorites_only`, `hide_failed`, `hide_duplicates` | bool | `false` | |
+| `tag` | string | — | |
+| `outcome` | `unchecked` | — | Only completed prints whose result nobody has checked |
+| `sort_by` | string | `date-desc` | The list's sort keys: `date-`, `name-`, `size-`, `printer-`, `cost-`, `energy-`, `filament-`, `duration-` with `asc` or `desc` |
 
-Auth: `archives:read` permission. Send your JWT in `Authorization: Bearer …` or your API key in `X-API-Key`.
+Calendar days, **This Week** (from Monday) and **This Month** (from the 1st) are counted in the time zone of the `X-Client-Timezone` header — an IANA name such as `Europe/Kyiv` — or the server's when the header is absent.
+
+Auth: the right to read archives. Send your API key in `X-API-Key` or `Authorization: Bearer …`.
 
 ### Stats export
 
@@ -188,8 +201,8 @@ Auth: `stats:read` permission.
 
 ```bash
 # Last quarter's failed prints, as Excel
-curl -H "X-API-Key: bb_..." \
-  "https://bamdude.local/api/v1/archives/export?format=xlsx&status=failed&date_from=2026-02-01&date_to=2026-04-30" \
+curl -H "X-API-Key: bd_..." -H "X-Client-Timezone: Europe/Kyiv" \
+  "https://bamdude.local/api/v1/archives/export?format=xlsx&collection=failed&date_from=2026-02-01&date_to=2026-04-30" \
   -o failed_q1.xlsx
 ```
 
@@ -231,9 +244,9 @@ Schedule a workflow / pipeline that hits the export endpoint and uploads the art
 
 ## :material-script-text-outline: Use Cases
 
-- **Customer billing** — filter by date + project, export, hand to your invoicing tool. The combination of filament weight, cost, and energy gives a defensible per-job total.
-- **Tax / accounting** — quarterly export filtered by date range; the `cost` column already sums filament + energy.
-- **QA log** — `status=failed` + `date_from=YYYY-MM-01` is the failure log you hand a vendor when warranty-claiming a printer.
+- **Customer billing** — pick the period and the project or file in the archive, export, hand to your invoicing tool. The combination of filament weight, cost, and energy gives a defensible per-job total.
+- **Tax / accounting** — a quarter as a custom period; the `cost` column already sums filament + energy.
+- **QA log** — the **Failed Prints** collection over a period is the failure log you hand a vendor when warranty-claiming a printer.
 - **Capacity planning** — six months of `print_time_seconds` per printer tells you which machine is the bottleneck.
 
 ---
@@ -242,7 +255,7 @@ Schedule a workflow / pipeline that hits the export endpoint and uploads the art
 
 - [Statistics](/features/stats/) — visual analytics for the same data
 - [Failure Analysis](/features/failure-analysis/) — the source of stats-export numbers
-- [Archiving](/features/archiving/) — filter chips reused for export scope; the underlying `print_archives` table
+- [Archiving](/features/archiving/) — the list, its filters and its period, which the export follows
 - [Energy Tracking](/features/energy/) — `energy_kwh` / `energy_cost` columns
 - [Authentication → API Keys](/features/authentication/) — bearer / `X-API-Key` headers for scripted exports
 
@@ -251,17 +264,13 @@ Schedule a workflow / pipeline that hits the export endpoint and uploads the art
 ## :material-lightbulb: Tips
 
 :::tip[Filter first, export second]
-The export honours the current filter chips. Setting them in the UI first is faster than building the query string by hand.
-:::
-
-:::tip[Pin a filename pattern]
-Include the date in the saved filename (`archives_20260504.csv`) so you can diff month-over-month and spot regressions.
+The export takes the list as you see it. Narrowing the list in the page first is faster than building the query string by hand.
 :::
 
 :::tip[XLSX for stakeholders, CSV for pipelines]
-XLSX has the bold header / frozen pane / autosize that humans expect; CSV is the format your scripts and pandas pipelines actually want.
+XLSX opens as columns and numbers in any spreadsheet; CSV is the format your scripts and pandas pipelines actually want.
 :::
 
-:::tip[Use API keys, not personal JWTs, for cron]
-A JWT expires in an hour. An [API key](/features/authentication/) doesn't — that's exactly what you want for an unattended scheduled export.
+:::tip[Use API keys, not personal sessions, for cron]
+A browser session ends; an [API key](/features/authentication/) doesn't — that's exactly what you want for an unattended scheduled export.
 :::

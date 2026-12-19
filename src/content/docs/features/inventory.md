@@ -71,11 +71,11 @@ Two of those are actions rather than values. **Last dried** stamps the selected 
 
 Each ticked field pre-fills only when the selection already shares one value (otherwise it shows *"— varies —"*); **only the fields you tick are written**, the rest are left exactly as they were, and **consumed weight and RFID tags are never touched**. Inputs mirror the single-spool form — preset / effect / diameter / empty-spool / storage location are dropdowns; material / brand / subtype autocomplete from everything the system knows (slicer presets + colour catalog + built-ins, not just the selected spools); the colour list comes from your colour catalog filtered by the brand + material being applied and refreshes when you change them.
 
-### CSV import / export
+### CSV import / export { #csv-import-export }
 
-Two buttons in the inventory header move whole spool lists in and out as CSV — handy for backing up your inventory, editing it in a spreadsheet, or bulk-loading a freshly-received order.
+Two buttons in the inventory header move whole spool lists in and out — handy for backing up your inventory, editing it in a spreadsheet, or bulk-loading a freshly-received order.
 
-- **Export CSV** downloads a date-stamped `bamdude_inventory_YYYYMMDD.csv`, one row per spool matching the current filters — not just the page on screen. It carries every field of a spool: first the columns the import reads, in their fixed order, then all the others — the RFID tag, the slicer preset, the empty-spool weight, whether the weight is locked, where the spool came from and the rest.
+- **Export** opens the export dialog the Archives page uses too: **CSV** or **Excel (XLSX)**, and for CSV its **Encoding**, **Delimiter** and **Decimal mark**, remembered for the next export. Your browser then saves a date-stamped `bamdude_inventory_YYYYMMDD.csv` (or `.xlsx`) straight from the server, one row per spool matching the current filters — not just the page on screen. The Excel file has the CSV's columns, without the last one below, with weights and prices as numbers; only the CSV is read back by the import. The file carries every field of a spool: first the columns the import reads, in their fixed order, then all the others — the RFID tag, the slicer preset, the empty-spool weight, whether the weight is locked, where the spool came from and the rest.
 - **Import CSV** bulk-adds spools from a CSV. Instead of writing straight away, it first shows a **preview table** that marks every row as *valid*, *error*, or *skipped* — and flags rows where a colour was auto-filled from the colour catalogue, or where a matching spool already exists — **before anything is written**. A confirm click then saves only the valid rows.
 
 CSV headers are case- and spacing-tolerant, so a column titled `Label Weight`, `label_weight`, or `LABELWEIGHT` all resolve the same way. Only `material` is required; every other column is optional, and the same validation as the manual add-spool form applies to each row.
@@ -88,7 +88,7 @@ Each spool's number travels in the first column, `id`, and its label identity in
 
 Spool exports list the cells protected as spreadsheet text in the final `__bamdude_text_escapes_v1` column. Keep this column when re-importing a BamDude export. It lets the importer preserve apostrophes you typed into notes and other text fields. Earlier CSV files still import using their original quoting rules.
 
-CSV import/export is **local-inventory only**. In **Spoolman mode** both buttons are disabled, with a hint pointing you at Spoolman's own CSV tools instead.
+Import and export are **local-inventory only**. In **Spoolman mode** both buttons are disabled, with a hint pointing you at Spoolman's own CSV tools instead.
 
 ### Storage locations catalog
 

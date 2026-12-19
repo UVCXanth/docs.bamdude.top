@@ -1,120 +1,119 @@
 ---
 title: "Експорт"
 heading: "Експорт (Export)"
-description: "Bulk-експорт метаданих архіву та статистики у CSV / Excel"
+description: "Експорт списку архіву та статистики у CSV або Excel"
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Витягуйте історію архіву та статистику з BamDude як CSV або XLSX для Excel pivot, BI-tools, customer billing або tax reporting. Експорт враховує фільтри — що ви бачите в UI, те і отримуєте у файлі.
+Витягуйте історію архіву та статистику з BamDude як CSV або XLSX — для зведених таблиць Excel, BI-інструментів, рахунків клієнтам чи податкової звітності. Експорт архіву містить рівно те, що показує список архіву: його фільтри, його період і його порядок, усі сторінки.
 
 ---
 
 ## :material-information: Що це
 
-Два endpoint'и, обидва на `ExportService` (`backend/app/services/export.py`):
-
 | Endpoint | Що повертає |
 |----------|-------------|
-| `GET /api/v1/archives/export` | Один рядок на архів (the print log) |
-| `GET /api/v1/statistics/export` | Failure-analysis summary + кореляційні breakdown'и + weekly trend |
+| `GET /api/v1/archives/export` | Один рядок на друк — так, як їх містить список архіву |
+| `GET /api/v1/statistics/export` | Підсумок аналізу збоїв + розбивки + тижневий тренд |
 
-Обидва видають CSV за замовчуванням і приймають `?format=xlsx` для native Excel `.xlsx`.
+Обидва видають CSV за замовчуванням і приймають `?format=xlsx` для файлу Excel `.xlsx`. Інвентар котушок має власний експорт у тому самому діалозі — див. [Інвентар → Імпорт / експорт CSV](/uk/features/inventory/#csv-import-export).
 
-XLSX зберігає назви й примітки як текст, а кількість і вимірювання як числа. У CSV перед текстом, схожим на формулу, додається апостроф, щоб табличний редактор прочитав його як текст.
+XLSX зберігає назви й примітки як текст, а кількість і вимірювання — як числа. У CSV перед текстом, схожим на формулу, додається апостроф, щоб табличний редактор прочитав його як текст.
 
 :::note[Дозволи]
-- **Archive export** потребує `archives:read`
-- **Stats export** потребує `stats:read`
+- **Експорт архіву** потребує права читати архів: `archives:read_all`, або `archives:read_own` — тоді у файлі лише ваші друки. Користувач, чиї групи обмежені частиною принтерів, отримує друки лише цих принтерів.
+- **Експорт статистики** потребує `stats:read`.
 
-Operators і Administrators мають обидва за замовчуванням; Viewers — read-only до обох.
+Operators і Administrators мають обидва за замовчуванням; Viewers — доступ на читання до обох.
 :::
 
 ---
 
-## :material-filter: Filter-Aware Export
+## :material-filter: Експорт зі сторінки Архів { #archives-page }
 
-Які чіпи ви виставили на сторінці Archives — ті і йдуть у запит експорту. Ті ж самі фільтри, що й UI: `printer_id`, `project_id`, `status`, `date_from`, `date_to`, `search` — застосовуються серверно перед генерацією експорту.
+**Експорт** у заголовку сторінки Архів відкриває діалог експорту:
 
-| Фільтр | Ефект на експорт |
-|--------|------------------|
-| Printer | Лише архіви цього принтера |
-| Project | Лише цей проєкт |
-| Status | Лише цей статус (наприклад, `completed`, `failed`) |
-| Date range | Включно `date_from` … `date_to` (ISO 8601). Сама дата — це календарний день у вашому часовому поясі, і день `date_to` входить цілком |
-| Search | Match по `print_name`, `filename`, `tags`, `notes`, `designer` |
+| Параметр | Варіанти |
+|----------|----------|
+| **Формат** | **CSV** або **Excel (XLSX)** |
+| **Кодування** (CSV) | **UTF-8** або **UTF-8 + BOM (Excel)** — Excel на Windows без BOM не прочитає UTF-8 |
+| **Роздільник** (CSV) | **Кома (,)**, **Крапка з комою (;)** або **Табуляція** — європейська таблиця хоче крапку з комою |
+| **Десятковий знак** (CSV) | **Крапка (.)** або **Кома (,)** |
 
-Два виключення завжди увімкнено: `status='archived'` (uploaded but never printed) і trashed архіви (`deleted_at IS NOT NULL`). Це тримає експорт чисельно консистентним з тим, що показує дашборд [Statistics](/uk/features/stats/).
+Діалог запам'ятовує вибір до наступного експорту — однаково на сторінках Архів та Інвентар.
+
+У файлі — кожен друк, який показує список із вашим поточним пошуком, колекцією, періодом, принтером, матеріалом, кольорами, обраними, **Приховати невдалі**, **Приховати дублікати**, тегом і фільтром **Неперевірені**, у поточному порядку списку — усі, а не лише сторінка на екрані. Друки в кошику не потрапляють, як і в списку.
+
+Файл робить сервер, а браузер одразу його зберігає, як завантаження таймлапсу: сторінка нічого не тримає в пам'яті, тож довга історія експортується так само легко, як коротка. Браузер просить у сервера одноразове посилання: воно діє дві хвилини, працює один раз і відкриває лише той експорт, для якого його зроблено; якщо ваші права тим часом змінилися, файл іде за правами, які є зараз.
 
 ---
 
 ## :material-file-delimited: Формат CSV
 
-- **Encoding:** UTF-8
-- **Separator:** кома (`,`)
-- **Quoting:** дефолти Python `csv.writer` — значення з комами, лапками або newlines double-quoted з `"`
-- **Line ending:** платформний default (`\r\n` на Windows, `\n` інакше)
+- **Кодування:** UTF-8, з BOM або без
+- **Роздільник:** кома, крапка з комою або табуляція
+- **Десятковий знак:** крапка або кома
+- **Лапки:** значення з роздільником, лапками чи переносом рядка беруться в `"`
+- **Кінець рядка:** `\r\n`
 
-:::caution[Excel + CSV double-click]
-Excel іноді неправильно детектить UTF-8 CSV на double-click. Якщо бачите kраказябри — імпортуйте через **Data → From Text/CSV** і явно виберіть UTF-8.
+:::caution[Excel і подвійний клік по CSV]
+Excel на Windows правильно читає UTF-8 CSV подвійним кліком лише з BOM. Без нього імпортуйте через **Дані → З тексту/CSV** і виберіть UTF-8.
 :::
 
 ---
 
 ## :material-microsoft-excel: Формат Excel (.xlsx)
 
-Коли ви вибираєте `format=xlsx`, BamDude генерує styled workbook через `openpyxl`:
+| Що | Експорт архіву | Експорт статистики |
+|----|----------------|--------------------|
+| Заголовок | Перший рядок жирним, закріплений під час прокручування | Назви розділів жирним |
+| Колонки | Фіксована ширина | Стандартна ширина |
+| Назва аркуша | `Archives` | `Statistics` |
 
-| Feature | Деталі |
-|---------|--------|
-| Header row | Жирний білий текст, синій (`#4472C4`) fill, центровано |
-| Frozen header | Рядок 1 пінниться при scroll |
-| Auto-width columns | Ширина колонки = max content length (cap 50 chars) |
-| Sheet name | `Archives` для archive export, `Statistics` для stats export |
-
-Stats workbook — це single sheet з парами Metric / Value та weekly-trend блоком знизу.
+Книга статистики — один аркуш із парами Metric / Value і блоком тижневого тренду внизу.
 
 ---
 
 ## :material-format-list-checkbox: Колонки архіву
 
-Це default-поля для кожного рядка архіву. Звузити можна через query-параметр `fields` (`fields=id,print_name,energy_kwh,cost`).
+Це поля за замовчуванням для кожного рядка архіву. Звузити набір можна параметром `fields` (`fields=id,print_name,energy_kwh,cost`).
 
-| Поле | Header | Опис |
-|------|--------|------|
-| `id` | ID | Primary key архіву |
-| `print_name` | Print Name | Display-ім'я (fallback на filename) |
+| Поле | Заголовок | Опис |
+|------|-----------|------|
+| `id` | ID | Первинний ключ архіву |
+| `print_name` | Print Name | Назва друку (інакше — ім'я файлу) |
 | `filename` | Filename | Оригінальне ім'я 3MF |
-| `status` | Status | `completed` / `failed` / `aborted` / `cancelled` / `stopped` |
-| `quantity` | Items Printed | Скільки копій на plate |
-| `printer_id` | Printer ID | FK до `printers.id` |
-| `project_name` | Project | Joined з `projects.name` |
+| `status` | Status | `completed` / `failed` / `aborted` / `cancelled` / `stopped` / `archived` |
+| `quantity` | Items Printed | Скільки копій на пластині |
+| `printer_id` | Printer ID | Посилання на `printers.id` |
+| `project_name` | Project | З `projects.name` |
 | `filament_type` | Filament Type | PLA, PETG, ABS, … |
-| `filament_used_grams` | Filament (g) | Грами spent (sum по spool'ах) |
-| `print_time_seconds` | Print Time (s) | Wall-clock тривалість |
-| `layer_height` | Layer Height (mm) | Slicer setting |
-| `nozzle_diameter` | Nozzle (mm) | Hardware setting |
-| `bed_temperature` | Bed Temp (°C) | Slicer setting |
-| `nozzle_temperature` | Nozzle Temp (°C) | Slicer setting |
-| `total_layers` | Total Layers | Slicer metadata |
-| `cost` | Cost | Filament + energy combined |
-| `designer` | Designer | З 3MF metadata або manual edit |
-| `tags` | Tags | Comma-separated теги |
-| `notes` | Notes | Free-text нотатки |
-| `failure_reason` | Failure Reason | Set на `failed` / `aborted` архівах — ключ на кшталт `layerShift`, `userCancelled` чи `noStatusUpdate`, або вільний текст, збережений давнішою версією |
+| `filament_used_grams` | Filament (g) | Витрачені грами (сума по котушках) |
+| `print_time_seconds` | Print Time (s) | Тривалість |
+| `layer_height` | Layer Height (mm) | Налаштування слайсера |
+| `nozzle_diameter` | Nozzle (mm) | Сопло |
+| `bed_temperature` | Bed Temp (°C) | Налаштування слайсера |
+| `nozzle_temperature` | Nozzle Temp (°C) | Налаштування слайсера |
+| `total_layers` | Total Layers | Метадані слайсера |
+| `cost` | Cost | Вартість філаменту й енергії разом |
+| `designer` | Designer | З метаданих 3MF або введений вручну |
+| `tags` | Tags | Теги через кому |
+| `notes` | Notes | Примітки до архіву |
+| `failure_reason` | Failure Reason | Для `failed` / `aborted` — ключ на кшталт `layerShift`, `userCancelled` чи `noStatusUpdate`, або вільний текст, збережений давнішою версією |
 | `started_at` | Started At | ISO 8601 UTC |
 | `completed_at` | Completed At | ISO 8601 UTC |
 | `created_at` | Created At | ISO 8601 UTC |
 
-:::note[Energy-колонки]
-`energy_kwh` і `energy_cost` не входять у default `fields` — передайте їх явно через `?fields=...`, якщо потрібні у тому ж експорті. Заповнюються лише для архівів, чий принтер має [smart plug](/uk/features/smart-plugs/) з kWh metering.
+:::note[Колонки енергії]
+`energy_kwh` і `energy_cost` не входять у `fields` за замовчуванням — передайте їх явно через `?fields=...`, якщо потрібні в тому ж експорті. Заповнюються лише для архівів, чий принтер має [розумну розетку](/uk/features/smart-plugs/) з лічильником кВт·год.
 :::
 
 ---
 
-## :material-chart-bar: Layout Stats-експорту
+## :material-chart-bar: Вміст експорту статистики { #stats-export }
 
-`GET /api/v1/statistics/export?days=30` дає:
+`GET /api/v1/statistics/export?days=30` видає:
 
 ```
 Metric                 | Value
@@ -145,66 +144,80 @@ Week        | Total | Failed | Rate (%)
 …
 ```
 
-Ті самі дані живлять дашборд [Failure Analysis](/uk/features/failure-analysis/).
+Ті самі дані живлять панель [Аналізу збоїв](/uk/features/failure-analysis/).
 
 ---
 
 ## :material-api: API Reference
 
-### Archive export
+### Експорт архіву
 
 ```
 GET /api/v1/archives/export
 ```
 
-| Query param | Type | Default | Нотатки |
-|-------------|------|---------|---------|
+Параметри запиту — ті самі, що у списку архіву (`GET /api/v1/archives/`, без сторінок), плюс параметри файлу:
+
+| Параметр | Тип | За замовчуванням | Примітки |
+|----------|-----|------------------|----------|
 | `format` | `csv` \| `xlsx` | `csv` | |
-| `fields` | comma-list | усі defaults | Напр., `id,print_name,energy_kwh` |
-| `printer_id` | int | — | Фільтр по принтеру |
-| `project_id` | int | — | Фільтр по проєкту |
-| `status` | string | — | Exact match |
-| `date_from` | ISO date або datetime | — | Включно. Сама дата (`2026-02-01`) — це початок цього календарного дня в часовому поясі того, хто питає: браузера, а для API-ключа чи скрипта — сервера |
-| `date_to` | ISO date або datetime | — | Включно. Сама дата означає весь цей день. Повна позначка часу — це момент: UTC, якщо вона не несе зміщення |
-| `search` | string | — | LIKE по name / filename / tags / notes / designer |
+| `delimiter` | `comma` \| `semicolon` \| `tab` | `comma` | Лише CSV |
+| `decimal` | `dot` \| `comma` | `dot` | Лише CSV |
+| `encoding` | `utf-8` \| `utf-8-bom` | `utf-8` | Лише CSV |
+| `fields` | список через кому | усі за замовчуванням | Напр., `id,print_name,energy_kwh` |
+| `printer_id` | int | — | Один принтер |
+| `project_id` | int | — | Один проєкт |
+| `library_file_id` | int | — | Друки одного файлу бібліотеки |
+| `date_from` | дата `YYYY-MM-DD` | — | Включно: від початку цього календарного дня |
+| `date_to` | дата `YYYY-MM-DD` | — | Включно: увесь цей календарний день |
+| `collection` | `recent` \| `this-week` \| `this-month` \| `favorites` \| `printed` \| `failed` \| `duplicates` | — | Див. [Архів → Колекції](/uk/features/archiving/#collections) |
+| `search` | string | — | Шукає в назві друку та імені файлу, як пошук списку |
+| `material` | string | — | |
+| `colors` | hex-кольори через кому | — | З `color_mode=and` друк має містити всі, інакше — будь-який |
+| `favorites_only`, `hide_failed`, `hide_duplicates` | bool | `false` | |
+| `tag` | string | — | |
+| `outcome` | `unchecked` | — | Лише завершені друки, результат яких ніхто не перевірив |
+| `sort_by` | string | `date-desc` | Ключі сортування списку: `date-`, `name-`, `size-`, `printer-`, `cost-`, `energy-`, `filament-`, `duration-` з `asc` або `desc` |
 
-Auth: дозвіл `archives:read`. Шліть JWT у `Authorization: Bearer …` або API key у `X-API-Key`.
+Календарні дні, **Цей тиждень** (з понеділка) і **Цей місяць** (з 1-го числа) рахуються в часовому поясі із заголовка `X-Client-Timezone` — назва IANA, наприклад `Europe/Kyiv`, — або в поясі сервера, якщо заголовка немає.
 
-### Stats export
+Auth: право читати архів. Передайте API-ключ у `X-API-Key` або `Authorization: Bearer …`.
+
+### Експорт статистики
 
 ```
 GET /api/v1/statistics/export
 ```
 
-| Query param | Type | Default | Нотатки |
-|-------------|------|---------|---------|
+| Параметр | Тип | За замовчуванням | Примітки |
+|----------|-----|------------------|----------|
 | `format` | `csv` \| `xlsx` | `csv` | |
-| `days` | int | `30` | Lookback вікно у днях |
-| `printer_id` | int | — | Фільтр по принтеру |
-| `project_id` | int | — | Фільтр по проєкту |
+| `days` | int | `30` | Вікно в днях |
+| `printer_id` | int | — | Фільтр за принтером |
+| `project_id` | int | — | Фільтр за проєктом |
 
 Auth: дозвіл `stats:read`.
 
 ### Приклад
 
 ```bash
-# Failed-друки за останній квартал, як Excel
-curl -H "X-API-Key: bb_..." \
-  "https://bamdude.local/api/v1/archives/export?format=xlsx&status=failed&date_from=2026-02-01&date_to=2026-04-30" \
+# Невдалі друки за квартал, як Excel
+curl -H "X-API-Key: bd_..." -H "X-Client-Timezone: Europe/Kyiv" \
+  "https://bamdude.local/api/v1/archives/export?format=xlsx&collection=failed&date_from=2026-02-01&date_to=2026-04-30" \
   -o failed_q1.xlsx
 ```
 
 ---
 
-## :material-clock-time-eight: Recurring / Scheduled Exports
+## :material-clock-time-eight: Регулярні експорти за розкладом
 
-BamDude не має внутрішнього cron'у для експортів — тримайте API-key flow простим і використовуйте scheduler, який вже є у вашому оточенні:
+BamDude не має внутрішнього cron для експортів — тримайте схему з API-ключем простою і використовуйте планувальник, який уже є у вашому оточенні:
 
 <Tabs syncKey="docs">
 <TabItem label="Linux / cron">
 
 ```bash
-# Weekly snapshot щонеділі 00:00
+# Щотижневий знімок щонеділі о 00:00
 0 0 * * 0 curl -H "X-API-Key: $BAMDUDE_KEY" \
   "http://localhost:8000/api/v1/archives/export?format=csv" \
   -o "/backup/archives_$(date +\%Y\%m\%d).csv"
@@ -213,56 +226,52 @@ BamDude не має внутрішнього cron'у для експортів �
 </TabItem>
 <TabItem label="systemd timer">
 
-Зкомбінуйте `OnCalendar=Sun *-*-* 00:00:00` timer з service-unit, що крутить той самий `curl`.
+Поєднайте таймер `OnCalendar=Sun *-*-* 00:00:00` із service-unit, що запускає той самий `curl`.
 
 </TabItem>
 <TabItem label="Home Assistant">
 
-Пара `rest_command:` + `automation:`. HA може кинути файл у samba-share або прикріпити до email-notification service.
+Пара `rest_command:` + `automation:`. HA може покласти файл у samba-share або прикріпити до email-сповіщення.
 
 </TabItem>
 <TabItem label="GitHub Actions / GitLab CI">
 
-Заплануйте workflow / pipeline, який б'є по export endpoint і викладає артефакт. Зберігайте `BAMDUDE_KEY` як CI secret.
+Заплануйте workflow / pipeline, що звертається до endpoint експорту і викладає артефакт. Зберігайте `BAMDUDE_KEY` як секрет CI.
 
 </TabItem>
 </Tabs>
 
 ---
 
-## :material-script-text-outline: Use Cases
+## :material-script-text-outline: Сценарії
 
-- **Customer billing** — фільтр по даті + проєкту, експорт, віддавайте в invoicing tool. Filament weight + cost + energy = захищаємий per-job total.
-- **Tax / accounting** — quarterly експорт по date range; колонка `cost` уже сумує filament + energy.
-- **QA log** — `status=failed` + `date_from=YYYY-MM-01` — це failure log, який ви віддаєте вендору при warranty claim.
-- **Capacity planning** — пів року `print_time_seconds` per printer показують, який принтер — bottleneck.
+- **Рахунки клієнтам** — виберіть в архіві період і проєкт чи файл, експортуйте, віддайте в програму рахунків. Вага філаменту, вартість і енергія дають обґрунтовану суму за замовлення.
+- **Бухгалтерія й податки** — квартал як довільний період; колонка `cost` уже сумує філамент і енергію.
+- **Журнал якості** — колекція **Невдалі друки** за період — це журнал збоїв, який ви віддаєте постачальнику для гарантійної заяви.
+- **Планування потужностей** — пів року `print_time_seconds` по принтерах показують, який принтер — вузьке місце.
 
 ---
 
 ## :material-link: Дивіться також
 
-- [Statistics](/uk/features/stats/) — візуальна аналітика тих же даних
-- [Failure Analysis](/uk/features/failure-analysis/) — джерело stats-export чисел
-- [Archiving](/uk/features/archiving/) — фільтр-чіпи переюзані для export scope; underlying таблиця `print_archives`
-- [Energy Tracking](/uk/features/energy/) — колонки `energy_kwh` / `energy_cost`
-- [Authentication → API Keys](/uk/features/authentication/) — bearer / `X-API-Key` заголовки для scripted експортів
+- [Статистика](/uk/features/stats/) — візуальна аналітика тих самих даних
+- [Аналіз збоїв](/uk/features/failure-analysis/) — джерело чисел експорту статистики
+- [Архів](/uk/features/archiving/) — список, його фільтри й період, за якими йде експорт
+- [Облік енергії](/uk/features/energy/) — колонки `energy_kwh` / `energy_cost`
+- [Автентифікація → API-ключі](/uk/features/authentication/) — заголовки Bearer / `X-API-Key` для скриптів
 
 ---
 
 ## :material-lightbulb: Поради
 
 :::tip[Спочатку фільтр, потім експорт]
-Експорт враховує поточні чіпи. Виставити їх у UI швидше, ніж збирати query-string руками.
+Експорт бере список таким, як ви його бачите. Звузити список на сторінці швидше, ніж складати рядок запиту вручну.
 :::
 
-:::tip[Закладіть pattern імені файлу]
-Включайте дату у saved filename (`archives_20260504.csv`), щоб можна було diff'ити month-over-month і ловити регресії.
+:::tip[XLSX для людей, CSV для скриптів]
+XLSX відкривається колонками й числами в будь-якій таблиці; CSV — формат, якого насправді хочуть ваші скрипти й pandas.
 :::
 
-:::tip[XLSX для stakeholders, CSV для pipelines]
-XLSX має жирний header / frozen pane / autosize, що очікують люди; CSV — це формат, який ваші скрипти та pandas pipelines реально хочуть.
-:::
-
-:::tip[API key, не персональний JWT, для cron]
-JWT exp'ить через годину. [API key](/uk/features/authentication/) — ні; саме це і треба для unattended scheduled export.
+:::tip[API-ключ, а не особиста сесія, для cron]
+Сесія браузера закінчується; [API-ключ](/uk/features/authentication/) — ні, а це саме те, що потрібно для експорту за розкладом без людини.
 :::
