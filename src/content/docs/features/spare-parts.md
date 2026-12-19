@@ -63,6 +63,8 @@ An installation that took a part straight from another printer reads **Move**, a
 
 A part installed in a printer comes in whole units, and each unit becomes a part with its own code, `SI-0007`.
 
+A row of an [accessory or an AMS](#accessories) takes **Serial numbers** — one per unit, in order, separated by commas or new lines; optional. More serial numbers than units is refused. When the accessory is not [depreciated separately](#depreciation), the row says so: its price will go into the value of the printer it is installed on.
+
 ### Write-off {#write-off}
 
 **Write off** on an [item's page](#item-page) takes parts off the shelf. The **Kind** decides what else it asks:
@@ -110,6 +112,19 @@ Under them, **Last replaced** names, for each group of parts that are used up �
 
 **Install** asks for the part — the items that fit the printer are listed first — and **Which part**: a new one, the oldest in stock, or a used one with its hours. **Place** says where on the printer it goes, suggesting the places already used there.
 
+- **Where it goes** — when [accessories](#accessories) from the stock stand on the printer, a part can go **Onto the printer itself** or into one of them (a carbon cassette into a filter).
+- **AMS unit on the printer** — for an AMS: which unit it is, AMS-A to AMS-D, the AMS Lite or an AMS-HT.
+- **Nozzle** — on a printer with two nozzles or a hotend rack: **Right nozzle**, **Left nozzle** or **Rack position …**; **No particular nozzle** leaves it to every print. A part that names a nozzle takes part only in the prints of that nozzle.
+
+Before you save, the form says what the install does with the part's price — see [Depreciation](#depreciation):
+
+| The form says | |
+|---|---|
+| **Its price … goes into the value of …** | The printer, or the accessory, takes the price into its value |
+| **Depreciated on its own** | The item is depreciated separately: the part keeps its price for its own valuation |
+| **Its price … waits: … has no life or valuation yet** | The receiver is not commissioned. **Value … now** commissions it right there — a printer with `printers:update`, an accessory with `spare_parts:manage` |
+| **Its price … waits: the item has no life yet** | A separately depreciated item without a life: set one in the catalog |
+
 When the printer has a part of the same group at that place, it is offered under **Replaced:**, ticked. The replaced part needs **Where the part goes**:
 
 | Choice | |
@@ -117,6 +132,8 @@ When the printer has a part of the same group at that place, it is offered under
 | **To the stock, used** | Back on the shelf, with a **Shelf place** |
 | **To another printer** | Straight onto another printer: its **Printer** and **Place on that printer** |
 | **Retired** | Taken out for good, with **Why the replaced part is retired** |
+
+A retired part's remaining value goes to what it stood on, as its price did. **Write its remainder off as a loss** keeps it from every print instead — for a part that failed through no customer's doing, a bad batch of nozzles, say.
 
 ### Remove {#remove}
 
@@ -127,6 +144,42 @@ When the printer has a part of the same group at that place, it is offered under
 **Installed before tracking** records a part that was on the printer before BamDude kept the stock: the item, **Installed on**, **Printer hours then**, **Hours the part had before**, the place and a label. It has no batch and no price. From then on it is removed and moved like any other part.
 
 A deleted printer's parts return to the stock, used, through a Return act.
+
+---
+
+## :material-power-plug: Accessories {#accessories}
+
+A group's **Kind** makes its items accessories: **Accessory** — a filter, a TPU feeder, a hub — or **AMS**. An accessory is installed on a printer like a part, and parts can go into it. Its parts stand where it stands: move the filter to another printer and the cassette inside goes with it.
+
+An accessory is known by its serial number, given at the [receipt](#receipt) or when it is [installed before tracking](#before-tracking); a serial number belongs to one part that is not retired. BamDude asks each connected printer for its modules when it connects and every ten minutes, and an accessory whose serial number the printer names follows the printer by itself:
+
+- standing on another printer or on the shelf → it is taken off there and installed here, by an act BamDude records, its price routed as a person's install would route it; a new one is taken by its serial number, not the oldest in stock;
+- standing here → its **AMS unit** follows the report, without an act — it moves no part and no money;
+- named here before and no longer named → it goes back to the stock, used, unless the printer still names a module at its place without a serial number.
+
+A printer that does not answer changes nothing. A serial number two printers name at once moves nothing: both show it as **Conflict** until one stops naming it.
+
+**Printer settings → Add-ons** lists the printer's modules as the printer reports them and, with `spare_parts:read`, **From the stock**: the accessories on it, each with its code, serial number and AMS unit, and the parts in it. A module the printer names whose serial number the stock does not know is marked **Unaccounted accessory**; **Receive into the stock** opens a receipt with that serial number filled in.
+
+---
+
+## :material-cash-clock: Depreciation and the cost of prints {#depreciation}
+
+Accessories and parts can carry their wear into the cost of every print, as a [printer does](/features/stats/#printer-wear).
+
+**What counts a life.** A group's **Life counted in** is **Printing hours**, **Prints** or **Grams of filament** — or **No life**, the default, which counts nothing. An item of such a group has its **Life of a new one** in that basis, and can be **Depreciated separately**.
+
+**Depreciated separately.** Each of its parts is valued on its own: **Valuation of SI-…** on the [item's page](#item-page), with `spare_parts:manage`, commissions it with its **Price new**, its **Life of a new one**, what it has **Already worked** (empty = its counter now) and the **Price paid** (empty = the price new in proportion to the life left), revalues it, and lists its history — the latest record can be deleted. From then on every print the part takes part in is charged its share: its units at its rate, until its value is spent.
+
+**Not depreciated separately.** The part's price goes into the value of what it is installed on, once, when it leaves the stock: the printer, an accessory that is depreciated separately, or — through an accessory that is not — the printer that accessory stands on. A receiver that is not commissioned keeps the price waiting; the install form offers to value it, and until it is valued the price reaches no print. Commissioning or revaluing the receiver takes the price in; reversing the install takes it back; **Let its waiting price go** while commissioning drops it — it stays in the repair costs.
+
+**What a print used.** An AMS, by the grams its unit fed — every AMS when the plan does not say; another accessory, every print; a part with a nozzle, the prints of that nozzle; any other part, every print; a part inside an accessory, when the accessory was used. A print with no weight of its own adds no grams. The figures are written a moment after the print ends, once its weight is final; a print that ended while BamDude was stopped is written when its printer connects again.
+
+**Where it shows.** Click the wear on an archive card: **What the print wore** lists **The printer** and each accessory and part in its own units with its money, or **–** when it had no valuation. A part's counter is what these rows add up to, so it lags the printer's hour counter by the prints BamDude did not see.
+
+**Needs action.** A price waiting on a receiver, or a separately depreciated part installed new without a life, sends the administrators one inbox notice for each such part, and shows **Needs action** in [Service life](/features/maintenance/#service-life).
+
+**Upgrading.** Every group starts with **No life** and every item not depreciated separately, so the cost of prints stays as it was until you set something up — with one exception: installing a new part with a price on a commissioned printer now adds that price to the printer's value. With **Extended maintenance** off, nothing is written for accessories and parts and their counters do not move; a printer's depreciation goes on.
 
 ---
 
@@ -152,7 +205,7 @@ Click an item in the stock to open its page:
 |---|---|
 | **Service life** | Under the name, for a part installed in a printer: **Mean life: … h, … retired**, or **No part of it has worn out yet** — as on the [Service life](#service-life) tab |
 | **Batches** | Each receipt of the item: **Received**, **Came**, **Left**, **Unit price** and its **Act** |
-| **Parts** | For a part installed in a printer: each **Part** with its **Label**, **State**, **Hours** and **Where** — a printer and place, or **on a printer outside your printers** |
+| **Parts** | For a part installed in a printer: each **Part** with its serial number, **Label**, **State**, **Hours** and **Where** — a printer, the accessory it is in and its place, or **on a printer outside your printers**. **Valuation of …** opens a part's [valuation](#depreciation) when its group counts a life |
 | **Acts of the item** | The acts journal of this item alone |
 
 A label is edited on the part's row and saved with Enter. **Write off** opens the [write-off](#write-off).
@@ -183,6 +236,8 @@ A group is a kind of part, with the characteristics that tell one item of it fro
 | **Name** | Nozzles, Belts, Hotends… |
 | **Unit** | What a quantity is counted in — **pcs**, **m**, **g**, **ml** are suggested, any text will do |
 | **Installed in a printer** | A part that is fitted and works hours (a hotend, a nozzle) rather than used up. Its parts are [tracked one by one](#installed) |
+| **Kind** | **Part**, **Accessory** or **AMS** — see [Accessories](#accessories) |
+| **Life counted in** | **No life**, **Printing hours**, **Prints** or **Grams of filament** — see [Depreciation](#depreciation). A basis its parts already have valuations or counted use in cannot be taken away |
 | **Characteristics** | Up to 10, in order — for a nozzle: diameter, type, material. **Numeric** makes `0,4` and `0.4` one value |
 
 The group's card lists its characteristics, the numeric ones tagged **numeric**. Editing a group renames it, changes its unit and **Installed in a printer**, and edits the characteristics one at a time: rename, make numeric, remove, or **Add characteristic**. A change that would make two items of the group the same is refused. A characteristic that items already have values for cannot be removed. **Archive group** hides the group and its items: groups and items are archived, never deleted.
@@ -207,6 +262,8 @@ An item with no models is **universal** — PTFE, grease, alcohol — and fits e
 | **Shelf place** | |
 | **Minimum stock** | Below it the item is marked and announced — see [Minimum](#minimum) |
 | **Note** | |
+| **Life of a new one** | In the group's basis, when it counts a life. Empty = none set. A reminder comes at 10 % left and at the end |
+| **Depreciated separately** | Its parts are valued on their own; otherwise their price goes into the value of what they are installed on |
 
 An edit that would make the item the same as another one is refused, and the dialog offers **Open the other item**. **Archive item** hides an item; **Show archived** lists archived groups and items, and **Restore item** brings one back.
 
@@ -222,7 +279,7 @@ When you pick a part for a printer whose model the item does not list, and you h
 |---|---|
 | `spare_parts:read` | See the stock, the acts, the service life, the catalog, an item's page and a part's history, the parts on a printer and the **Spare parts** menu entry |
 | `spare_parts:update` | Receipt, write-off, inventory; install, remove and record a part installed before tracking; edit a part's label; add an item through **Find or add**. An act that names a downtime record needs `maintenance:update` as well |
-| `spare_parts:manage` | Create and edit groups and their characteristics; edit and archive items; reverse an act — one of a downtime record needs `maintenance:update` as well |
+| `spare_parts:manage` | Create and edit groups and their characteristics; edit and archive items; reverse an act — one of a downtime record needs `maintenance:update` as well; value a part or an accessory and let a waiting price go |
 
 On a new farm, **Administrators** hold all three, **Operators** read and update, **Viewers** read. On an existing farm, the update gives every group that holds `maintenance:update` read and update, and every group that holds `maintenance:read` read; Administrators get all three.
 

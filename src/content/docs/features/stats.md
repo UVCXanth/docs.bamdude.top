@@ -117,12 +117,16 @@ A print is charged for the wear of the printer it ran on, by the hours it ran on
 
 **Edit Printer** → **Rate without depreciation, per printing hour** is a flat hourly rate. It is charged before a printer is commissioned and once it is fully depreciated; an empty field or `0` turns it off. A print that crosses the end of the printer's life is charged both, each for its own hours.
 
+#### Accessories and parts
+
+With **Extended maintenance** on, the accessories and parts on a printer can carry their wear too — an AMS by grams, a nozzle by prints, a filter by hours, as their groups say; see [Depreciation](/features/spare-parts/#depreciation). A print's wear is then its total: the printer's part plus each accessory's and part's. Their figures are written a moment after the print ends, for the same prints the printer's is. A part that is not depreciated separately adds its price to the value of the printer it goes on, so the printer's own rate grows with it.
+
 #### What gets a figure
 
 - **Which prints.** Every print that ends — completed, failed or cancelled — on a printer that is commissioned or has a rate. The figure is the counter's hours since the print started, priced as above, and is stored with the print when it ends: a revaluation, a deleted record or a changed rate later does not touch prints that have already ended.
 - **Which do not.** A print BamDude did not see start gets no figure, rather than a guessed one: a print closed after a restart of BamDude or closed by an operator, and a print BamDude joined when it was already running. So does a print whose counter did not move (one that failed while preparing) and a printer with neither a valuation nor a rate.
 - **The counter is BamDude's.** BamDude counts a printer's hours while it is connected. Hours a printer prints while BamDude is down are not counted, so the print running then is charged less; right after BamDude starts again, the first status of a printing printer can add the whole time it was down. Prints that were already running when wear moved to the hour counter are charged once by their start and end times, at the rate without depreciation.
-- **Where it shows.** On the archive card, next to the print's other costs (the tooltip names the hours, the depreciation part with its hourly rate, and the part at the rate without depreciation); on this page as the **Printer Wear** tile, shown when the selected period has any wear charged, and as `wear` in the **Most Expensive** split; and in an order's cost in the [Workshop](/features/projects/#the-figures), as its own `wear` component — so the order's margin counts it too.
+- **Where it shows.** On the archive card, next to the print's other costs (the tooltip names the hours, the depreciation part with its hourly rate, and the part at the rate without depreciation; a click opens **What the print wore** — the printer and each accessory and part in its own units); on this page as the **Printer Wear** tile, shown when the selected period has any wear charged, and as `wear` in the **Most Expensive** split; and in an order's cost in the [Workshop](/features/projects/#the-figures), as its own `wear` component — so the order's margin counts it too.
 
 ## :material-database-export: Exporting
 

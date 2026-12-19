@@ -409,6 +409,7 @@ On a single-printer setup the two are equivalent. On a **multi-printer farm** th
 |-------|------------|
 | `stock_reorder_alert` | A filament has reached its reorder point in the stock forecast. |
 | `stock_break_alert` | A filament will run out before a replenishment could arrive. |
+| `equipment_needs_action` | **Equipment needs action** — the price of a part waits on a valuation: what it was installed on has no life or valuation yet, or a separately depreciated item has no life. Once for each such part, to the inbox of the administrators only; no provider or chat gets it. See [Depreciation](/features/spare-parts/#depreciation). |
 | `spare_parts_low` | **Spare Part Below Minimum** — an act of the [spare-parts stock](/features/spare-parts/#minimum) took an item below its **Minimum stock**. Sent once per fall: the item is announced again only after its stock has come back up to the minimum. Off by default. |
 
 The two filament alerts are off by default on providers and Telegram chats. The message names the filament in full — material, subtype and **colour** — in its title and body, so Black and White of one product are two different messages. A filament is in one state or the other, and a break is the more urgent news: a recipient subscribed to both events gets the break message only, while a recipient subscribed to **reorder alerts only** gets the reorder message for a filament that is already in break. Nobody receives both for the same filament.
