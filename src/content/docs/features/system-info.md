@@ -38,8 +38,8 @@ The refusal reads *The background file service is not running. Try again in a mi
 The **Worker broker** is the local message broker shared by these workers: preview, 3MF analysis, assembly, library file and part thumbnail. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its panel shows **Available** or **Unavailable** with a reason:
 
 - `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other workers' panels read `broker_restarting`;
-- `restart_paused` – five attempts in ten minutes failed; **Paused until** shows when it tries again;
-- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one: restart BamDude;
+- `restart_paused` – five attempts in ten minutes, successful ones included; **Paused until** shows when it tries again;
+- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one, and every worker's panel reads `broker_restart_blocked`: restart BamDude;
 - `disconnected` – the connection is lost while the broker's process still runs; the restart begins once the process has exited;
 - `startup_failed`;
 - `recovery_required` – the broker refused to recover its store; follow [its recovery guide](/reference/troubleshooting/#local-preview-service);
