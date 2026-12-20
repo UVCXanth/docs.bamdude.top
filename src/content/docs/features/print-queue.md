@@ -104,6 +104,10 @@ Neither `is_paused` nor a `paused` / `error` status stops you adding to the queu
 
 Pending jobs are a backlog, so you can continue filling and ordering a queue. A **Print now** or **Reprint** request, however, is refused while that printer already has a running or preparing print, or while its queue is paused or in error; resume and inspect the queue first. A printer that only waits for its plate to be cleared is a different case: the request is taken, nothing is uploaded yet, and the job goes to the **first place** of that printer's queue marked *Plate not cleared* — it starts as soon as you answer **Clear plate**, ahead of everything that was already waiting. Auto-Queue treats both a pending backlog and an active claim as unavailable capacity, then tries another eligible printer in the same pass.
 
+### The same file again needs no upload {#no-reupload}
+
+A job whose file BamDude already put on that printer and kept there prints it without a new upload – the next copy of a batch, a **Retry**, the same file queued again. BamDude keeps a file after a print while a waiting job of the same file needs it, so on the card the next one finds it in `cache` even with **Delete print files from SD card after print** on. See [A file another job still needs](/features/monitoring/#kept-for-reprint). AutoQueue does not prefer a printer that holds the file.
+
 ### A file sliced for another printer model
 
 A printer runs whatever G-code it is sent, so a file sliced for a model the chosen printer cannot run is refused by every request that names a printer – adding the job to its queue, moving a job to it, **Print now**, **Reprint** and a print of several copies – before anything is sent. Bambu Studio's own compatibility list decides: an X1 Carbon takes a P1S file, with a warning to check the setup. A file that names no printer model, such as plain G-code, is not refused.

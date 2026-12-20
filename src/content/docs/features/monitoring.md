@@ -504,12 +504,12 @@ When the printer reports it, used / free space appears in the modal header. It i
 
 ### What BamDude leaves on the printer after a print
 
-Set per printer, in its settings: **Clean up after print**. A newly added printer has it **on**; a printer added before the setting existed keeps whatever it is set to.
+Set per printer, in its settings: **Delete print files from SD card after print**. A newly added printer has it **on**; a printer added before the setting existed keeps whatever it is set to.
 
 | | SD card | Built-in storage |
 |---|---|---|
-| **Clean up on** | The file BamDude sent is deleted, and so is the copy the printer made in `cache` | The copy the printer keeps is deleted |
-| **Clean up off** | The file is moved out of the card's root into `cache`, and the saved print-parameters file is rewritten to match | The file is left exactly where the printer put it |
+| **On** | The file BamDude sent is deleted, and so is the copy the printer made in `cache` – unless [another job still needs the file](#kept-for-reprint) | The copy the printer keeps is deleted, unless another job still needs it |
+| **Off** | The file is moved out of the card's root into `cache`, and the saved print-parameters file is rewritten to match | The file is left exactly where the printer put it |
 
 This clean-up never removes a file that a newer print is using, even when that print was started from the slicer or the printer's screen under the same name. It has two minutes; when they run out, the step in progress finishes and the rest is left on the printer.
 
@@ -518,6 +518,14 @@ The move on the card is not tidiness — it is protection. A printer will re-sta
 :::note[One upload is several files on the machine]
 BamDude sends `Cube.3mf`; the printer writes its own `Cube.gcode.3mf` into the card's `cache` and, if you have **store sent files to storage** switched on, into built-in storage as well. Cleanup clears all of them — and checks each file's contents first, because that same name is what a print sent straight from Bambu Studio leaves behind. A file that does not match is left alone.
 :::
+
+### A file another job still needs {#kept-for-reprint}
+
+After a print, BamDude keeps the file it sent when another job on that printer will print the same file: a waiting job of that file in the printer's queue, a waiting AutoQueue job of it that this printer's model can take, or **Repeat print** on the plate-clear prompt. On the card the file is moved into `cache` even with the setting on; on built-in storage it stays where it is. Once nothing needs it, the setting decides again: on, the file is deleted; off, it stays in `cache`.
+
+The next print of the same file on that printer then needs no upload. BamDude moves the file back into the card's root, or prints it where it lies on built-in storage, and starts it; the dispatch says **File already on the printer – no upload needed**. Any print of the same file uses a copy it finds, including one that is there only because the setting is off. BamDude trusts the copy only by what it recorded right after its own upload – the size and the time the printer listed – and uploads as usual at any doubt: a file somebody else put there, a file changed since, or a listing that failed. A print with other options (another plate, other print settings) sends other bytes, and those are uploaded.
+
+BamDude's file stays in the card's root only while BamDude's print of it runs. A dispatch that was cancelled or failed before its start moves its file into `cache` or deletes it, and after BamDude itself went down it does so once the printer connects again. A print whose end BamDude did not see – the printer and BamDude lost power together – keeps its file in the root until the printer starts another print, because the printer may offer to resume it.
 
 ---
 
