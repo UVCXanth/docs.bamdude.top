@@ -95,7 +95,10 @@ These are the default fields emitted for every archive row. You can narrow the s
 | `bed_temperature` | Bed Temp (°C) | Slicer setting |
 | `nozzle_temperature` | Nozzle Temp (°C) | Slicer setting |
 | `total_layers` | Total Layers | Slicer metadata |
-| `cost` | Cost | Filament + energy combined cost |
+| `cost` | Cost | Filament cost |
+| `energy_cost` | Energy Cost | The print's energy at the [electricity price of its own time](/features/energy/#cost-calculation); empty without a smart plug or when the plug gave no reliable figure |
+| `wear_cost` | Wear Cost | [Printer wear](/features/stats/#printer-wear) charged to the print, accessories and parts included; empty when nothing was charged |
+| `total_cost` | Total Cost | Filament + energy + wear, the parts that are known – the figure the archive shows; empty when none is |
 | `designer` | Designer | From 3MF metadata or manual edit |
 | `tags` | Tags | Comma-separated tags string |
 | `notes` | Notes | Free-text notes added to the archive |
@@ -105,7 +108,7 @@ These are the default fields emitted for every archive row. You can narrow the s
 | `created_at` | Created At | ISO 8601 UTC |
 
 :::note[Energy columns]
-`energy_kwh` and `energy_cost` aren't in the default `fields` set — pass them explicitly via `?fields=...` if you need them in the same export. They're populated only for archives whose printer has a [smart plug](/features/smart-plugs/) with kWh metering.
+`energy_kwh` isn't in the default `fields` set — pass it explicitly via `?fields=...` if you need it in the same export. It is populated only for archives whose printer has a [smart plug](/features/smart-plugs/) with kWh metering.
 :::
 
 ---
@@ -176,7 +179,7 @@ The query parameters are the archive list's own (`GET /api/v1/archives/`, withou
 | `favorites_only`, `hide_failed`, `hide_duplicates` | bool | `false` | |
 | `tag` | string | — | |
 | `outcome` | `unchecked` | — | Only completed prints whose result nobody has checked |
-| `sort_by` | string | `date-desc` | The list's sort keys: `date-`, `name-`, `size-`, `printer-`, `cost-`, `energy-`, `filament-`, `duration-` with `asc` or `desc` |
+| `sort_by` | string | `date-desc` | The list's sort keys: `date-`, `name-`, `size-`, `printer-`, `cost-` (by `total_cost`), `energy-`, `filament-`, `duration-` with `asc` or `desc` |
 
 Calendar days, **This Week** (from Monday) and **This Month** (from the 1st) are counted in the time zone of the `X-Client-Timezone` header — an IANA name such as `Europe/Kyiv` — or the server's when the header is absent.
 
@@ -244,8 +247,8 @@ Schedule a workflow / pipeline that hits the export endpoint and uploads the art
 
 ## :material-script-text-outline: Use Cases
 
-- **Customer billing** — pick the period and the project or file in the archive, export, hand to your invoicing tool. The combination of filament weight, cost, and energy gives a defensible per-job total.
-- **Tax / accounting** — a quarter as a custom period; the `cost` column already sums filament + energy.
+- **Customer billing** — pick the period and the project or file in the archive, export, hand to your invoicing tool. The filament weight and the filament, energy and wear costs beside `total_cost` give a defensible per-job total.
+- **Tax / accounting** — a quarter as a custom period; the `total_cost` column already sums filament + energy + wear.
 - **QA log** — the **Failed Prints** collection over a period is the failure log you hand a vendor when warranty-claiming a printer.
 - **Capacity planning** — six months of `print_time_seconds` per printer tells you which machine is the bottleneck.
 

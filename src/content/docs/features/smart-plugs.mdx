@@ -328,7 +328,7 @@ A multiplier is any number above 0, up to 10000 — however small. A plug that c
 :::caution[Fill in the Lifetime Energy path if your plug has one]
 The two energy paths are separate because a given endpoint may expose either, both, or neither — and they are **not interchangeable**. Anything that spans time needs a counter that only goes up:
 
-- **Energy per print** (and its cost, on the archive card) is the difference between the counter at print start and at print end.
+- **Energy per print** (and its cost, in the print's cost breakdown on the archive card) is the difference between the counter at print start and at print end.
 - **Date-range energy** on the Stats page is the difference between hourly snapshots of that counter.
 
 A daily figure resets at midnight, so it can't answer either — a REST plug without a cumulative value shows no per-print energy and a blank figure for any date range. Fill in the Lifetime Energy path and both work; the daily path is optional and only feeds the live "today" reading.

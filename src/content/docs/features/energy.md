@@ -73,9 +73,9 @@ Some plugs keep reporting their watts while their lifetime energy counter stands
 - An **in-app** warning (*Plug energy counter stalled*, group *Sensors*) when the episode opens — not per print or per check — with a link to the smart plugs. While the counter stays stalled it comes back every **24 hours**; *Repeat the stalled-plug warning every* on **Settings → Smart Plugs** changes that, and `0` keeps one warning per episode. External channels (Telegram, email, …) are not offered for it.
 - The episode closes when the counter moves up again. A drop is a counter reset: a new baseline, never a recovery. Changing what the plug measures closes it as *source changed*, not as repaired.
 
-**What happens to a print's energy.**
+**What happens to a print's energy.** An estimated, approximate or unknown energy marks the print's cost on the archive card `≈`; the cost's breakdown (**What the print cost**, a click on the figure) shows the energy line as follows.
 
-| Archive shows | When | `energy_kwh` |
+| Energy line shows | When | `energy_kwh` |
 |---------------|------|--------------|
 | `≈ $0.04` in amber, tooltip *estimated from the plug's power history* with the coverage | The print's measured window meets a suspected stall and the power history covers it well | The whole window integrated **once** from the power history — never the counter's part plus an integral on top |
 | `≈ $0.04` in amber, tooltip *approximate* | A Zigbee plug did not answer the fresh read at the end of the print in time, so its last report was used | the counter's difference, marked approximate |
