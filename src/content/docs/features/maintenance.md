@@ -191,7 +191,7 @@ With `spare_parts:read`, a printer's card on the **Status** tab, opened, also li
 
 ### Service life {#service-life}
 
-With `spare_parts:read`, the **Status** tab opens with **Service life**: every printer, accessory and part on your printers against its own life — **Used** (… of … h, prints or g) and **Left**, as the server orders them. A printer counts the life of its [depreciation](/features/stats/#printer-wear); an accessory or a part the life of its valuation, or of its item's **Life of a new one**, in its group's basis (see [Depreciation](/features/spare-parts/#depreciation)). Without either it reads **no life set**.
+With `spare_parts:read`, the **Status** tab opens with **Service life**: every printer, accessory and part on your printers against its own life — **Used** (… of … h, prints or g) and **Left**, as the server orders them. An [archived](/features/archived-printers/) printer is left out, and so is what is installed on it. A printer counts the life of its [depreciation](/features/stats/#printer-wear); an accessory or a part the life of its valuation, or of its item's **Life of a new one**, in its group's basis (see [Depreciation](/features/spare-parts/#depreciation)). Without either it reads **no life set**.
 
 **Soon** marks 10 % of the life left or less, **Life reached** the end; each is announced once, through the **Maintenance Due** notification, when it is reached — a revaluation or a replacement that raises the life again says nothing. **Needs action** marks one whose price is waiting for a valuation, with the amount; with `spare_parts:manage` the row values it there, or leaves the price in the repair costs. A printer's reminder comes whatever the switch; an accessory's or a part's only with **Extended maintenance** on.
 
