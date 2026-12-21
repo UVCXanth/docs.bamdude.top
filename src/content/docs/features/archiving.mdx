@@ -676,9 +676,10 @@ The figure is marked `≈` (`≈ $12.50`) when it is not exact yet, and hovering
 
 - the print is **still running** – its filament is then the weight at the default filament price, and the cost is taken from the spools when the print ends;
 - the print **did not finish** and its filament was never measured – the filament is then the cost of one full print of its plate, so a failed or cancelled print is not read as having used the whole plate's filament;
-- its energy is estimated from the plug's power history, approximate, or [unknown](/features/energy/#when-a-plugs-counter-stops).
+- its energy is estimated from the plug's power history, approximate, or [unknown](/features/energy/#when-a-plugs-counter-stops);
+- its wear is not complete yet – the printer's share is charged when the print ends, and the accessories' and parts' shares follow.
 
-Click the figure to open **What the print cost**: **Filament** (with the note when it is an estimate or a full print's figure), **Energy** (how much and how it was measured), **Wear** (the counter hours and what the charge is made of) and **In all**, then **What the print wore** – the printer and each accessory and part in its own units with its money. A part that is not counted shows **–**, never a zero. A print whose plug gave no energy figure, or whose accessories were charged nothing, opens it too: its figure reads **–**.
+Click the figure to open **What the print cost**: **Filament** (with the note when it is an estimate or a full print's figure), **Energy** (how much and how it was measured), **Wear** (the counter hours and what the charge is made of) and **In all**, then **What the print wore** – the printer and each accessory and part in its own units with its money. A part that is not counted shows **–**, never a zero. A print with no money counted at all – its plug gave no energy figure, or its accessories were charged nothing – opens it too: its figure reads **–**, in amber with a hint when the energy is what is missing.
 
 The printer / model line is **uniform across provenance**: every archive reads as `<name-or-model> [bed-icon] GCODE <hash>` and scans identically regardless of whether the archive came from a live printer or a slicer-only upload.
 
