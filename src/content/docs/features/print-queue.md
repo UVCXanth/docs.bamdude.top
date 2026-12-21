@@ -8,7 +8,7 @@ Queue and schedule prints with independent per-printer queues, drag-and-drop ord
 ---
 
 :::tip[Keep the queue on a second screen]
-Select **Open monitor** for the [status monitor](/features/status-monitor/). Its Queue view shows the current print, queue pause or waiting reason, next job and queue ETA in uniform tiles. The monitor is read-only; keep this page open to manage jobs.
+Select **Monitor** for the [status monitor](/features/status-monitor/). Its Queue view shows the current print, queue pause or waiting reason, next job and queue ETA in uniform tiles. The monitor is read-only; keep this page open to manage jobs.
 :::
 
 ## :material-playlist-plus: Overview
@@ -69,7 +69,7 @@ Use the controls beside the current print to pause, stop or clone it. The button
 
 **The toolbar** of the List and By printer picks the printers — search, status, location, **Hide offline** — and orders them: name, status, model, location, tag, *ETA (job)* or *ETA (queue)* ([Sort by ETA](/features/monitoring/#sort-by-eta-two-orders)). Sorted by location or tag, By printer heads each group; a printer with several tags stands under its first. A switch inside the search field turns it from **Printers** to **Jobs**: it then finds jobs by name or [label](#job-label), the AutoQueue's too, and a batch whole when any of its copies matches. The AutoQueue always stays, last. Each view keeps its own order, and the filters are kept for your next visit.
 
-**In the header**, **SJF** (a snail) switches [shortest job first](#shortest-job-first) for the farm, and **Open monitor** opens the status monitor on its queue view. The monitor's **Open queue** opens this page on that printer alone, until **Show all**.
+**In the header**, **SJF** (a snail) switches [shortest job first](#shortest-job-first) for the farm, and **Monitor** opens the status monitor on its queue view. The monitor's **Open queue** opens this page on that printer alone, until **Show all**.
 
 **Tick** jobs to **Group into a batch** (two or more jobs of one printer's queue), **Clone selected** — each job is copied into its own queue, in that queue's order, and one message reports how many were cloned — **Label** — one [label](#job-label) on every selected job, or none — or **Cancel selected** — printers' jobs and AutoQueue jobs alike.
 

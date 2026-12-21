@@ -8,7 +8,7 @@ The status monitor is a separate screen for the operator: see which printer need
 
 ## Open it on a second display
 
-1. On **Printers** or **Queue**, select **Open monitor**.
+1. On **Printers** or **Queue**, select **Monitor**.
 2. Move the new window to the second display and select **Full screen**.
 3. Keep working in the original window. The monitor updates independently.
 
