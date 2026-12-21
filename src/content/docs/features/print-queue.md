@@ -51,7 +51,7 @@ The **Queue** page shows the farm's work four ways, switched at the top right. T
 - **List** — the whole farm as one list: the prints waiting for their plate, the prints running, the printers' queued jobs, the jobs that stopped, and the AutoQueue last. It runs by expected start until you choose another order.
 - **By printer** — each printer has a section for its jobs. In **Classic**, the default layout, AutoQueue comes last. The page remembers which sections you fold.
 - **Timeline** — the server's forecast of the hours ahead; see [Timeline view](#timeline-view).
-- **To do** — what the waiting queues need a person for; see [To do](#to-do).
+- **To do** — what the waiting queues need a person for, counted on its button; see [To do](#to-do).
 
 For a larger farm, choose **Settings → General → Appearance → Queue by printer → Conveyor**. This farm-wide setting changes only **By printer**. Each printer starts as one compact row. AutoQueue sits beside the printers on wide screens and above them on smaller screens. Its jobs and batches keep their usual actions, including **Rebalance** for eligible order lines.
 
@@ -65,7 +65,7 @@ Use the controls beside the current print to pause, stop or clone it. The button
 
 **Below each printer's queue** stand its **skipped**, then **cancelled**, then **failed** jobs, each with its reason and the mark of the file it still holds. A skipped job has **Return to queue**, a failed or cancelled one **Retry**, and any of them **Remove from queue**. **Retry all…** and **Delete all…** take all of a printer's such jobs at once — see [Retry all failed and cancelled jobs](#retry-all). They stay until someone answers them; however many there are, all are shown.
 
-**Above the queue** six tiles: **Printing**, **Pending**, **Awaiting routing** (AutoQueue jobs not yet given a printer), **Est. remaining** (when the last printer is free, by the server's forecast), **Stopped** (queues that start no next job until someone presses **Resume queue** — halted by an error, or paused) and **Need attention** (the failed, cancelled and skipped jobs below the queues, and the AutoQueue's failed jobs). Hover a tile's icon to see what it counts. While the [staggered start](/features/staggered-start/#on-the-queue-page) is on, its slots stand below the tiles.
+**Above the queue** six tiles: **Printing**, **Pending**, **Awaiting routing** (AutoQueue jobs not yet given a printer), **Est. remaining** (when the last printer is free, by the server's forecast), **Stopped** (queues that start no next job until someone presses **Resume queue** — halted by an error, or paused — and printers whose [plate changer](/features/swap-mode/#plate-changer-count) is empty, until it is refilled) and **Need attention** (the failed, cancelled and skipped jobs below the queues, and the AutoQueue's failed jobs). Hover a tile's icon to see what it counts. While the [staggered start](/features/staggered-start/#on-the-queue-page) is on, its slots stand below the tiles.
 
 **The toolbar** of the List and By printer picks the printers — search, status, location, **Hide offline** — and orders them: name, status, model, location, tag, *ETA (job)* or *ETA (queue)* ([Sort by ETA](/features/monitoring/#sort-by-eta-two-orders)). Sorted by location or tag, By printer heads each group; a printer with several tags stands under its first. A switch inside the search field turns it from **Printers** to **Jobs**: it then finds jobs by name or [label](#job-label), the AutoQueue's too, and a batch whole when any of its copies matches. The AutoQueue always stays, last. Each view keeps its own order, and the filters are kept for your next visit.
 
@@ -528,7 +528,7 @@ It is the forecast of a farm that never waits: plates cleared the moment a print
 
 ## :material-format-list-checks: To do {#to-do}
 
-**To do** lists what the waiting queues need a person for, so a walk round the farm starts with a list instead of a look at every printer. It is a view of the Queue page (`/queue?view=todo`) and a **To do** button in the navigation: the button shows the count while there is something to do and opens the list in a panel; with nothing to do it is not there.
+**To do** lists what the waiting queues need a person for, so a walk round the farm starts with a list instead of a look at every printer. It is a view of the Queue page (`/queue?view=todo`), whose button carries the count, and a **To do** button in the navigation: the button shows the count while there is something to do and opens the list in a panel; with nothing to do it is not there.
 
 The list is grouped by printer. Each entry says what to do and names the waiting jobs it holds up:
 
