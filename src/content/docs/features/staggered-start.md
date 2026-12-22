@@ -43,7 +43,7 @@ Slots live **in memory**. A backend restart forgets them; a few seconds after MQ
 | **Enable staggered start** | Off | Turns the cap on. Everything below is hidden while it's off. |
 | **Concurrent starts** | 2 | How many printers may be heating at the same time. Becomes **Default concurrent starts per group** once a split is on; explicit group limits can be higher or lower. Once a printer has a load other than 1 it reads **Load limit** (**Default load limit per group** with a split) and caps the sum of the loads. |
 | **Printer loads** | 1 for every printer | How much each model takes from the limit. See [Printer loads](#printer-loads). |
-| **Interval (minutes)** | 5 | Wait after a slot frees before the next start is allowed. |
+| **Interval (minutes)** | 5 | How long a slot is still held after the bed is hot, or after the start. |
 | **Wait for bed to heat** | On | The interval begins when the bed reaches target (±1 °C). Off → it begins with the start of the print. |
 | **Strict mode for direct dispatch** | Off | See [Direct prints and strict mode](#direct-prints-and-strict-mode). |
 | **Split by printer tags** | Off | Each chosen tag becomes its own cap. |
