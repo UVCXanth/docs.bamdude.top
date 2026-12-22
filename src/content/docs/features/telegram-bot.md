@@ -260,7 +260,7 @@ Add a new printer directly from Telegram:
 1. Enter the printer's IP address
 2. Enter the access code (8-digit code from the printer's network settings)
 3. BamDude connects, auto-detects the printer model + serial, and adds it to the database
-4. Confirm to add
+4. Confirm to add. **Takes AutoQueue jobs** on this step is on; tap it to add the printer without [AutoQueue placing jobs on it](/features/auto-queue/#takes-autoqueue-jobs) at once
 
 :::note[No mDNS auto-discovery]
 Telegram's add-printer scene asks for the IP + access code explicitly -- there is no automatic LAN discovery from inside the bot. Find the IP on the printer's screen (Settings > Network) before starting the flow.

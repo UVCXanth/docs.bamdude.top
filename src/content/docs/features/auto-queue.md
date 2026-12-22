@@ -211,6 +211,12 @@ Equal places go to the printer whose sources hold the least filament (with *Drai
 
 **Priority for AutoQueue jobs** in Edit Printer is a whole number from 0; the lowest goes first, 0 included. Leave it empty to put the printer last.
 
+### Keep a printer out of AutoQueue {#takes-autoqueue-jobs}
+
+**Takes AutoQueue jobs** in **Add Printer**, **Edit Printer** and the [Telegram bot's](/features/telegram-bot/) add-printer dialog says whether AutoQueue may place jobs on the printer. It is on by default. Clear it while adding a printer to a running farm, and the printer gets no job from AutoQueue until you tick it — time to calibrate it and load filament. The rebalancer leaves such a printer out too, and jobs you add to the printer's own queue print as usual. Jobs AutoQueue placed on the printer earlier stay in its queue.
+
+The same switch is the route button in the printer's section on the Queue page (**By printer**); a printer that is out carries the **no auto-queue** mark there. Changing it on an existing printer needs the `queue:update_all` permission.
+
 ### Color, material, and profile variant
 
 Colour and material are separate decisions. With **Allow match by base material** on, a custom PETG profile and Generic PETG match despite different names or vendors — including a profile this install cannot resolve at all, which is the usual shape when several people slice for one farm. With it off, a known `tray_info_idx` variant remains a restriction. A missing variant is never invented. See [material matching](/features/filament-routing/#material) and [colour rules](/features/filament-routing/#colors).
