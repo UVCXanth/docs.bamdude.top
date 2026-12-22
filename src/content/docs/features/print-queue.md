@@ -490,7 +490,7 @@ Grouping takes one printer's jobs, so a selection never builds a batch across pr
 
 When you submit one job to **N printers** at once (multi-select in Add-to-Queue), each gets its own queue row. By default they all dispatch immediately — N concurrent FTP uploads, N near-simultaneous start commands.
 
-Spreading those starts out is a **farm setting**, not a per-batch option — there is nothing to tick in the Print or Add-to-Queue dialog. Turn it on once under **Settings → Printing → Staggered Start**, and from then on every print start — queued, Print Now, or begun on the printer's own screen — takes one of a limited number of slots, so only so many beds are heating at a time. The cap can be farm-wide, or split per electrical phase (printer tags) and per room (locations), with its own number for each group.
+Spreading those starts out is a **farm setting**, not a per-batch option — there is nothing to tick in the Print or Add-to-Queue dialog. Turn it on once under **Settings → Printing → Staggered Start**, and from then on every print start — queued, Print Now, or begun on the printer's own screen — takes one of a limited number of slots, so only so many beds are heating at a time. The cap can be farm-wide, or split per electrical phase (printer tags) and per room (locations), with its own number for each group, and a big printer can [count for more than a small one](/features/staggered-start/#printer-loads).
 
 Cross-link: full deep-dive in [Staggered start](/features/staggered-start/).
 

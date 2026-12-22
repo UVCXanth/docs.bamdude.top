@@ -3,7 +3,7 @@ title: "Staggered Start"
 description: "Cap how many printers heat at once — farm-wide, or per electrical phase and room"
 ---
 
-Staggered start is a **farm setting**, not a per-batch option. It caps how many printers may be heating their beds at the same time, so a plate change across the shop doesn't put every bed on the circuit at once. The cap can also be split **per group** — one cap per electrical phase, per room, or per phase-and-room pair.
+Staggered start is a **farm setting**, not a per-batch option. It caps how many printers may be heating their beds at the same time, so a plate change across the shop doesn't put every bed on the circuit at once. A big printer can [count for more than a small one](#printer-loads), and the cap can be split **per group** — one cap per electrical phase, per room, or per phase-and-room pair.
 
 ---
 
@@ -19,14 +19,20 @@ Stagger answers one question: *how many beds may be climbing right now?* Everyth
 
 Every print start takes a **slot**. While the configured number of slots is taken, the next print waits.
 
-A slot is freed by one of two rules, depending on **Wait for bed to heat**:
+The slot is held from the moment the start is let through: while the file uploads, while the start macros run and while the printer preheats, however long that takes. When it frees depends on **Wait for bed to heat**:
 
-- **On (default)** — the slot is held until that printer's bed reaches its target (within **±1 °C**), and then for the **interval** on top.
-- **Off** — the slot frees the moment the print starts, and the interval counts from there.
+- **On (default)** — once that printer's bed has reached its target (within **±1 °C**) and the **interval** has passed on top.
+- **Off** — once the **interval** has passed since the print started.
 
-A queued start that fails or is cancelled before anything was sent to the printer gives its slot back at once.
+A start that fails or is cancelled before anything was sent to the printer gives its slot back at once.
 
-Slots live **in memory**. A backend restart forgets them; a few seconds after MQTT reconnects, BamDude scans the farm and re-registers a slot for any printer it finds actively heating, so a restart mid-heat doesn't hand out a free pass. A print you start **on the printer's own screen** takes a slot too — BamDude registers one when it sees that print begin with the bed still below target. A printer already at temperature is skipped: its heating spike is behind it.
+### Who goes first {#who-goes-first}
+
+**Whoever has waited longest starts first.** A printer takes its place in the line when room is the only thing its job still lacks, and keeps it until it starts. A later start may take only what is left beside the places of those ahead of it, so a printer that needs more room – a heavy one, or one that counts in every group – gets its turn however busy the others are.
+
+A job that waits for something else as well – filament, a cleared plate, the result of the print before it – is not in the line and holds nobody back.
+
+Slots live **in memory**. A backend restart forgets them; a few seconds after MQTT reconnects, BamDude scans the farm and re-registers a slot for any printer it finds actively heating, so a restart mid-heat doesn't hand out a free pass. A print you start **on the printer's own screen** takes a slot too — BamDude registers one when it sees that print begin with the bed still below target. A printer already at temperature is skipped: its heating spike is behind it. The line of waiting printers starts anew after a restart.
 
 ### Where it lives
 
@@ -35,23 +41,26 @@ Slots live **in memory**. A backend restart forgets them; a few seconds after MQ
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | **Enable staggered start** | Off | Turns the cap on. Everything below is hidden while it's off. |
-| **Concurrent starts** | 2 | How many printers may be heating at the same time. Becomes **Default concurrent starts per group** once a split is on; explicit group limits can be higher or lower. |
+| **Concurrent starts** | 2 | How many printers may be heating at the same time. Becomes **Default concurrent starts per group** once a split is on; explicit group limits can be higher or lower. Once a printer has a load other than 1 it reads **Load limit** (**Default load limit per group** with a split) and caps the sum of the loads. |
+| **Printer loads** | 1 for every printer | How much each model takes from the limit. See [Printer loads](#printer-loads). |
 | **Interval (minutes)** | 5 | Wait after a slot frees before the next start is allowed. |
-| **Wait for bed to heat** | On | Slot frees when the bed reaches target (±1 °C). Off → it frees right after the start. |
+| **Wait for bed to heat** | On | The interval begins when the bed reaches target (±1 °C). Off → it begins with the start of the print. |
 | **Strict mode for direct dispatch** | Off | See [Direct prints and strict mode](#direct-prints-and-strict-mode). |
 | **Split by printer tags** | Off | Each chosen tag becomes its own cap. |
 | **Split by location** | Off | Each chosen location becomes its own cap. |
 
 ### On the queue page
 
-A **stagger banner** sits above the queue whenever stagger is enabled. It shows occupancy (`Stagger: 2/2 slots occupied`, or one `label: occupied/capacity` segment per group) and **next free in** with a countdown. Its tooltip lists every printer holding a slot, whether it is **heating bed** or in **grid recovery** (the interval wait), and how long until that slot frees.
+A **stagger banner** sits above the queue whenever stagger is enabled. It shows occupancy (`Stagger: 2/2 slots occupied`, or one `label: occupied/capacity` segment per group) and **next free in** with a countdown; while somebody waits it reads **next start in**, the time until the first of them fits. Its tooltip lists every printer holding a slot, whether it is **heating bed** or in **grid recovery** (the interval wait), and how long until that slot frees; under them it names who is waiting, the longest first.
 
-A queue item held back by the cap shows its reason on the row:
+A queue item held back by the cap says who is heating and who goes first:
 
 ```text
-Staggered start: waiting for P1S-04 to heat up
-Staggered start: waiting for interval
+Staggered start: heating – P1S-04, P1S-07
+Staggered start: heating – P1S-04; goes first – P1S-02
 ```
+
+Both show only the printers you may see. The reason stored with the job, as the API returns it, names nobody: *Staggered start: waiting for room*, or *an earlier start goes first*.
 
 The item is **skipped for this tick**, not rescheduled — nothing is stamped on it, and it dispatches on the first tick that finds it a slot.
 
@@ -62,6 +71,92 @@ The printer form has **Stagger interval (minutes)**, where **0 = use system defa
 :::tip[The interval is a recovery gap, not the heat-up time]
 With **Wait for bed to heat** on, the interval starts counting *after* the bed is up — the climb is already covered by the bed wait. Two to five minutes is usually plenty.
 :::
+
+---
+
+## :material-scale-balance: Printer loads {#printer-loads}
+
+An A1 mini's bed and an H2D's are not the same draw, but a limit that counts printers treats them alike. **Printer loads**, inside the same Staggered Start block, gives each model a number: how much it takes from the limit while it heats. The limit then caps the **sum** of the loads instead of the number of printers.
+
+| Where | What it sets |
+|-------|--------------|
+| **Settings → Printing → Queue & Scheduling → Staggered Start → Printer loads** | A number per model of your farm. **Default for the other models** (1) takes the rest. |
+| The printer form, **Staggered-start load** | A number for this one printer. Empty = what the settings give its model. |
+
+The unit is yours: parts, amperes, watts. Use the same one for the loads and for every limit – the common one and each group's. A load is a whole number from 1 to 100 000.
+
+Beside each model the block shows how many of them heat **at once** under the common limit, and it warns about two slips:
+
+- *Limit 3: H2D is heavier than the limit, it will heat alone* – such a printer is not stuck: it starts once nothing else in its group heats, and holds the whole group until it is done.
+- *Limit 2300 restrains nothing: all its printers together weigh 6* – a limit in watts left beside loads of 1. Every printer would start at once.
+
+With nothing entered every printer weighs 1 and the limit counts printers. BamDude ships no numbers for the models: what a bed draws depends on your mains voltage, the printer's version and what else hangs on the circuit.
+
+### Choosing the numbers {#choosing-the-numbers}
+
+The power figures below are **examples** that keep the sums short. Take yours from the printer's data sheet for your voltage, or from a metering plug during a heat-up.
+
+#### 1. In parts: the quick way
+
+Give the smallest printer 1 and every other one how many times heavier it is, rounded up. A farm of X1C at about 1000 W and H2D at about 2200 W:
+
+| Model | Load |
+|-------|------|
+| X1C | 1 |
+| H2D | 3 |
+
+2200 is 2.2 times 1000, so 3 on the safe side. A phase that carries three heating X1C gets the limit **3**: three X1C at once, or one H2D alone. The banner reads `Stagger: 3/3` in both cases.
+
+Rounding up costs room: an H2D and an X1C together would draw 3200 W, but they count as 4. When that matters, use watts.
+
+#### 2. In watts: the exact way
+
+Enter the peak power itself. The limit is what the circuit still has to give:
+
+| | |
+|---|---|
+| A 16 A breaker at 230 V | 3680 W |
+| Your margin, here about a fifth | − 780 W |
+| Four printers on the phase already printing, at about 150 W | − 600 W |
+| **Load limit** | **2300** |
+
+With A1 mini = 150, X1C = 1000 and H2D = 2200 the block shows *At once under limit 2300*: A1 mini 15, X1C 2, H2D 1. Mixed, two X1C and two A1 mini fit exactly: `Stagger: 2300/2300`. How much margin to leave is your decision; BamDude does not measure the current.
+
+#### 3. A mixed phase, and who waits
+
+One phase, limit **6**, loads A1 mini = 1, X1C = 2, H2D = 4:
+
+| Heating now | Wants to start | The sum | What happens |
+|---|---|---|---|
+| X1C | H2D | 2 + 4 = 6 | starts |
+| X1C, A1 mini | H2D | 3 + 4 = 7 | waits, and takes its place in the line |
+| X1C, A1 mini; the H2D waits | another A1 mini | 3 + 4 kept + 1 = 8 | waits behind the H2D, though it would fit now |
+| A1 mini; the H2D still waits | another A1 mini | 1 + 4 kept + 1 = 6 | both start |
+
+In the third row the banner reads `Phase 1: 3/6`. Its tooltip gives every printer its load, and the A1 mini's row says who it waits behind:
+
+```text
+Phase 1 – 3/6
+  X1C-02 (2): heating bed, 5m
+  A1M-07 (1): grid recovery, 2m 10s
+  waiting: H2D-01 (4), A1M-03 (1)
+```
+
+```text
+Staggered start, Phase 1: heating – X1C-02, A1M-07; goes first – H2D-01
+```
+
+Without the line the light printers would keep taking the room as it came free, and the H2D would wait for a quiet hour.
+
+#### 4. An exception, and a printer heavier than the limit
+
+One X1C shares its socket with a chamber heater. Leave the model at 2 and set **Staggered-start load** to `4` in that printer's form. The settings list it under the table: *With a load of their own: X1C-05 – 4*.
+
+A weak phase has the limit **3** and one H2D of 4. The block warns: *Phase 2 (limit 3): H2D is heavier than the limit, it will heat alone*. It still prints: it starts when nothing else on that phase heats, and until its slot frees the phase reads `3/3` and nobody else starts there.
+
+#### 5. A farm of equal printers
+
+Touch nothing. Every printer is 1, and **Concurrent starts** is the number of beds that may heat at once.
 
 ---
 
@@ -91,13 +186,13 @@ Earlier versions capped every override at the default. During the upgrade, saved
 The banner grows a segment per group, and a waiting item names the group it is waiting on:
 
 ```text
-Staggered start [Phase 2]: waiting for P1S-04 to heat up
+Staggered start, Phase 2: heating – P1S-04
 ```
 
 When both axes are on, the group's name joins them with a middle dot — `Phase 1 · Workshop 2`.
 
 :::caution[An untagged printer counts in every group]
-A printer carrying **none** of the picked tags (or with **no** picked location above it) is a **wildcard**: BamDude does not know which phase it is on, so it is treated as if it could be on any of them. It joins **every** group and starts only when **all** of them have room — and while it heats, it occupies a slot in every group at once.
+A printer carrying **none** of the picked tags (or with **no** picked location above it) is a **wildcard**: BamDude does not know which phase it is on, so it is treated as if it could be on any of them. It joins **every** group and starts only when **all** of them have room — and while it heats, it occupies a slot in every group at once, with its [whole load](#printer-loads) in each.
 
 The practical consequence: **nothing changes until you have tagged your printers.** Turn the split on with an untagged farm and the cap gets stricter, not smarter. Tag every printer with its phase first, then turn the split on.
 
@@ -115,9 +210,11 @@ A tag or a location that is currently picked as a stagger group **cannot be dele
 | Strict mode for direct dispatch | Behaviour |
 |---------------------------------|-----------|
 | **Off** (default) | The direct print **waits** for a free slot in its group, exactly like a queued one, then uploads and starts. |
-| **On** | The direct print is **refused** with a message while the printer's group has no free slot. Nothing is uploaded. |
+| **On** | The direct print is **refused** with a message while the printer's group has no room for it, or while a printer that has waited longer needs that room. Nothing is uploaded. |
 
 Off is the right default for most farms: you pressed the button, you want the print, and waiting a couple of minutes is not a failure. Turn strict on when a person is standing at the machine and would rather be told *"not now"* than watch a dialog spin — or when an operator pressing Print Now repeatedly would otherwise line up a burst of delayed starts.
+
+A start through the [webhook](/reference/api/) never waits: without room it is answered `409`, and the job stays in the queue for its turn.
 
 ---
 
@@ -150,9 +247,9 @@ Combine staggered starts with smart plug auto-off for full power management: sta
 :::
 
 :::tip[Interval Tuning]
-Set the interval to the time your printers take to reach bed temperature (usually 2-5 minutes). This ensures each group has finished heating before the next starts.
+With **Wait for bed to heat** off, the interval is all that separates the starts: set it to the time your printers take to reach bed temperature (usually 2–5 minutes). With it on, the interval is only the pause after that.
 :::
 
-:::tip[Per-Printer Intervals]
-For mixed farms with different printer models, use a longer interval to account for the slowest heater — or set **Stagger interval (minutes)** on that one printer and leave the farm default alone.
+:::tip[Mixed farms]
+Printers of different power on one circuit need [loads](#printer-loads), not a longer interval: a longer interval slows every start and still lets two big beds heat together.
 :::

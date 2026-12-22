@@ -71,10 +71,12 @@ The source of truth is `backend/app/schemas/settings.py::AppSettings`. If a sett
 | `print_drying_enabled` | `false` | Allow auto-drying to also fire on a printer that's currently **printing**, when its model + firmware supports concurrent drying (H2D 01.03.00.00+, H2C/H2S/P2S/H2D Pro 01.02.00.00+, X2D/A2L 01.01.00.00+, X1C 01.11.02.00+). Mid-print drying temp is capped 5 °C below the idle preset (floor 40 °C). See [AMS & Humidity](/features/ams/). |
 | `drying_presets` | empty | JSON object of per-filament drying presets: the fallback for a spool without Bambu Studio drying settings or a tag that carries them. Empty = use built-in defaults. |
 | `stagger_enabled` | `false` | Enable [staggered start](/features/staggered-start/) — limit concurrent bed heats across the farm to avoid power spikes. |
-| `stagger_concurrent` | `2` | Maximum concurrent printers heating. |
-| `stagger_interval_minutes` | `5` | Wait time after a slot frees before the next start. |
-| `stagger_wait_for_bed` | `true` | Slot frees when the bed reaches target temp (±1 °C). When off, the slot frees immediately after print start. |
-| `stagger_strict_for_direct_dispatch` | `false` | Print Now and Re-print are refused while the printer's stagger group has no free slot, instead of waiting for one. Queued prints always wait. |
+| `stagger_concurrent` | `2` | The most the loads of the printers heating at once may add up to; while every load is 1, the number of printers. The default for each group once a split is on. 1–100 000. |
+| `stagger_default_load` | `1` | [Load](/features/staggered-start/#printer-loads) of a printer whose model has no number of its own. 1–100 000. |
+| `stagger_model_loads` | `{}` | JSON object of loads per printer model, `{"H2D": 4, "X1C": 2}`. A printer's own **Staggered-start load** comes first. |
+| `stagger_interval_minutes` | `5` | How long a slot is held after the bed has reached its target, or after the start. |
+| `stagger_wait_for_bed` | `true` | The interval begins when the bed reaches target temp (±1 °C). When off, it begins with the print start. |
+| `stagger_strict_for_direct_dispatch` | `false` | Print Now and Re-print are refused while the printer's stagger group has no room for it, instead of waiting. Queued prints always wait. |
 | `per_printer_mapping_expanded` | `false` | Expand the custom filament mapping section by default in the print modal. |
 | `queue_shortest_first` | `false` | **Shortest job first** for the AutoQueue: shorter prints start first, and a job once passed over goes first on the next pass, so nothing starves. Switched by **SJF** on the Queue page. See [Shortest job first](/features/print-queue/#shortest-job-first). |
 | `queue_group_batches` | `true` | **Group batches**: the copies of one job standing together in a queue are one group that moves whole. Off: every copy is its own row and moves alone. The queue always prints in its own order. See [Group, collapse, and reorder batches](/features/print-queue/#group-collapse-and-reorder-batches). |

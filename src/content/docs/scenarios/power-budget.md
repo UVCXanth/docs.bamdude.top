@@ -26,7 +26,7 @@ Three things at once: no breaker trips on a plate-change round, no printer idlin
 
 1. **A plug per printer, with a meter.** Any of the supported plug types that reports energy — Tasmota, Zigbee, Home Assistant, MQTT, a REST plug with an energy URL. Link each plug to its printer and leave **This plug powers the printer** on; turn it *off* on accessory plugs (a filter, a dryer, the lights), otherwise switching the filter off would mark the printer offline.
 
-2. **Cap the peak.** **Settings → Printing → Queue & Scheduling → Staggered Start**: enable, **Concurrent starts** to what the circuit takes, **Wait for bed to heat** on. On a three-phase feed split it per phase — the whole recipe is [Three phases, one bed heating per phase](/scenarios/three-phases/).
+2. **Cap the peak.** **Settings → Printing → Queue & Scheduling → Staggered Start**: enable, **Concurrent starts** to what the circuit takes, **Wait for bed to heat** on. With big and small printers on one circuit, give each model its [load](/features/staggered-start/#printer-loads) – in watts, if you like – and the limit caps their sum. On a three-phase feed split it per phase — the whole recipe is [Three phases, one bed heating per phase](/scenarios/three-phases/).
 
 3. **Cut the idle.** On each plug card: **Auto Power Off** with the cooldown threshold (default **50 °C** bed) and a delay; **Auto Power On** so a queued print can wake the printer. Leave **Keep enabled** on the plug that runs the chamber heater or the room's HVAC — that one must not cycle.
 

@@ -19,7 +19,8 @@ On every phase, at most **one** bed climbing at a time — or two, whatever that
 |---|---|
 | [Printer tags](/features/monitoring/) | Name the phase on each printer. A tag is a label with a colour; here it means *"this printer is on phase 2"*. |
 | [Staggered start → Groups](/features/staggered-start/#groups-phases-and-rooms) | Turns the one farm-wide cap into a cap per tag — and, if you want, per room as well. |
-| [The stagger banner](/features/staggered-start/#on-the-queue-page) | On the Queue page: occupancy per phase, and which printer a waiting item is waiting on. |
+| [Printer loads](/features/staggered-start/#printer-loads) | Let a big printer count for more than a small one, when the phases carry both. |
+| [The stagger banner](/features/staggered-start/#on-the-queue-page) | On the Queue page: occupancy per phase, and who heats and who waits. |
 
 ## :material-format-list-numbered: Step by step
 
@@ -39,6 +40,8 @@ On every phase, at most **one** bed climbing at a time — or two, whatever that
 
 4. **A weaker phase, optionally.** Beside each ticked tag there is a small number field. Leave it empty and the phase uses the number above; put `1` on the phase with the smaller breaker and `2` elsewhere and each phase runs on its own limit.
 
+    **Printers of different size on one phase**: one bed is no longer one bed. Open **Printer loads** in the same block, give each model its number and write the phase limits in the same unit – [five worked examples](/features/staggered-start/#choosing-the-numbers).
+
 5. **Two workshops, optionally.** If two rooms have separate feeds, turn **Split by location** on as well and tick the two rooms. The groups become *phase × room* — `Phase 1 · Workshop 2` — and each pair has its own cap, the smallest of its tag limit, its location limit and the global number.
 
 6. **Look at the Queue page.** The banner above the queues now has one segment per phase — `Phase 1: 1/1`, `Phase 2: 0/1`, `Phase 3: 1/1` — and *next free in* with a countdown. Clear plates exactly as before.
@@ -48,12 +51,12 @@ On every phase, at most **one** bed climbing at a time — or two, whatever that
 - **Every print start takes a slot in the printer's phase** — a queued job, **Print**, a re-print from the archive, and a print you start on the printer's own screen with a cold bed. Once a phase's slot is taken, the next item on *that* phase waits with the reason on its row:
 
     ```text
-    Staggered start [Phase 2]: waiting for P1S-04 to heat up
+    Staggered start, Phase 2: heating – P1S-04
     ```
 
     Items on the other two phases do not wait for it.
 
-- **The slot is held until the bed is at target** (within ±1 °C), then for the interval on top, and only then does the next start on that phase go. A printer that is already at temperature when its print starts is skipped — its spike is behind it.
+- **The slot is held until the bed is at target** (within ±1 °C), then for the interval on top, and only then does the next start on that phase go – the printer that has waited longest. A printer that is already at temperature when its print starts is skipped — its spike is behind it.
 
 - **A direct print waits like a queued one.** Press **Print** on a phase that is full and the dialog waits for a slot, then uploads. With **Strict mode for direct dispatch** on it is refused instead — *Stagger cap reached* — and nothing is uploaded.
 
@@ -64,7 +67,7 @@ On every phase, at most **one** bed climbing at a time — or two, whatever that
 ## :material-alert: Pitfalls and what-ifs
 
 :::caution[An untagged printer counts on every phase]
-A printer with none of the picked tags is a **wildcard**: BamDude does not know which phase it is on, so it is treated as if it could be on any of them. It starts only when **every** phase has room, and while it heats it occupies a slot on every phase at once.
+A printer with none of the picked tags is a **wildcard**: BamDude does not know which phase it is on, so it is treated as if it could be on any of them. It starts only when **every** phase has room, and while it heats it occupies a slot on every phase at once. It keeps its place in the line, so it does start – and the phases it waits for hold room for it meanwhile.
 
 Turn the split on with a half-tagged farm and starts get *rarer*, not smarter. Tag everything first — the **No tag** group on the Printers page is the check.
 :::
