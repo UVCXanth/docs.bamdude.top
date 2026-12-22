@@ -683,11 +683,11 @@ Selection helpers у floating toolbar:
 
 ## :material-information-outline: Status Badges
 
-Три невеликих icon-only badge у top status row кожної картки:
+Два невеликих бейджі у верхньому рядку стану картки:
 
 | Badge | Зелений | Червоний / жовтий | Нотатки |
 |-------|:-------:|:-----------------:|---------|
-| :material-sd: SD Card | inserted | red коли missing | Усі принтери |
+| :material-sd: SD-карта | бейджа немає | жовтий, коли друк не можна відправити через карту: **Без SD** – слот порожній, а без карти принтер не друкує; **Збій SD** – карта не читається або захищена від запису | Усі принтери. Не з'являється там, де порожній слот не заважає, – друк іде у внутрішнє сховище |
 | :material-door-closed: Door | closed | yellow коли відчинено | X1 / P1S / P2S / X2D / H2 series only |
 
 Door state декодується з відповідного MQTT-поля per family (X1: `home_flag` bit 23; інші: `stat` bit 23) і пушиться live по WebSocket — без чекання на наступний status poll.

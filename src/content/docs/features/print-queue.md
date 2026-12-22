@@ -39,7 +39,7 @@ Two companion features sit next to the queue: [Slice settings](/features/slicer-
 :::caution[The printer needs somewhere to hold the job]
 A Bambu printer prints from its own storage, so the file has to land there first. On most models that means **an SD card is mandatory** — without one every dispatch fails at the upload step. A1-mini owners often run without one; that printer can't drive the queue.
 
-**X2D, P2S and the H2 family** also have built-in storage, and BamDude sends there when no card is in — those machines drive a queue with an empty card slot.
+**X2D, P2S and the H2 family** also have built-in storage, and BamDude sends there when no card is in — those machines drive a queue with an empty card slot, as long as the printer reports that it prints without a card. One that does not shows **No SD** on its card.
 :::
 
 ---

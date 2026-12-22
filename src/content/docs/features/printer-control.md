@@ -684,11 +684,11 @@ Exit selection mode with **Esc** or the floating toolbar's **X**.
 
 ## :material-information-outline: Status Badges
 
-Three small icon-only badges sit in the top status row of every card:
+Two small badges sit in the top status row of a card:
 
 | Badge | Green | Red / Yellow | Notes |
 |-------|:-----:|:------------:|-------|
-| :material-sd: SD Card | inserted | red when missing | All printers |
+| :material-sd: SD card | no badge | yellow when a print cannot be sent because of the card: **No SD** – the slot is empty and the printer does not print without a card; **SD fault** – the card is unreadable or write-protected | All printers. Never shown where an empty slot is no obstacle – the print goes to internal storage |
 | :material-door-closed: Door | closed | yellow when open | X1 / P1S / P2S / X2D / H2 series only |
 
 Door state is decoded from the right MQTT field per printer family (X1: `home_flag` bit 23; others: `stat` bit 23) and pushed live over WebSocket — no waiting for the next status poll.

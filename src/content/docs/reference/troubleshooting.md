@@ -393,6 +393,12 @@ BamDude read the printer's own report of the **Store sent files on external stor
 
 On some models this check is **skipped** rather than failed: the P1P, P1S, A2L and X1E have an SD card slot but no reachable way to turn the option on — they never report support for it, so Bambu Studio / OrcaSlicer don't draw the toggle, and the P1-series has no screen to set it from. Because there is nothing to fix, the diagnostic explains that instead of showing a permanent failure. If a firmware update starts exposing the option, the check re-enables itself automatically.
 
+It is also skipped on a printer with an empty card slot that prints from its internal storage: the option is about a card, so there is nothing to fix.
+
+### "This printer needs an SD card to accept a print"
+
+The slot is empty, and the printer has not reported that it prints without a card. Insert a card. If the model has internal storage and you expected it to print without one, look for the line `refused on printer` in BamDude's log: it names the card's state and what the printer reported. `print without a card (fun2 bit 0)=false` means the printer said no; `not reported` means its firmware never said it can.
+
 ### Printer is publishing status
 
 The MQTT broker accepted the connection, but no status reports arrived from the printer. The broker accepts a connection even when the serial number is wrong or mis-cased — the printer's report topic is case-sensitive — so control looks connected while the slicer side shows empty AMS, no filaments, and no K-profiles. The diagnostic waits up to 10 seconds for the printer's first status report, showing a live elapsed-seconds counter so the wait doesn't look hung. If it fails, re-check the serial number for typos and case (BamDude uppercases it on save) and confirm the printer is powered on and reachable.
