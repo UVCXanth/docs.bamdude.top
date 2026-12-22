@@ -51,7 +51,7 @@ The **Queue** page shows the farm's work four ways, switched at the top right. T
 - **List** — the whole farm as one list: the prints waiting for their plate, the prints running, the printers' queued jobs, the jobs that stopped, and the AutoQueue last. It runs by expected start until you choose another order.
 - **By printer** — each printer has a section for its jobs. In **Classic**, the default layout, AutoQueue comes last. The page remembers which sections you fold.
 - **Timeline** — the server's forecast of the hours ahead; see [Timeline view](#timeline-view).
-- **To do** — what the waiting queues need a person for, counted on its button; see [To do](#to-do).
+- **To do** — what the queues need a person for, counted on its button; see [To do](#to-do).
 
 For a larger farm, choose **Settings → General → Appearance → Queue by printer → Conveyor**. This farm-wide setting changes only **By printer**. Each printer starts as one compact row. AutoQueue sits beside the printers on wide screens and above them on smaller screens. Its jobs and batches keep their usual actions, including **Rebalance** for eligible order lines.
 
@@ -528,10 +528,11 @@ It is the forecast of a farm that never waits: plates cleared the moment a print
 
 ## :material-format-list-checks: To do {#to-do}
 
-**To do** lists what the waiting queues need a person for, so a walk round the farm starts with a list instead of a look at every printer. It is a view of the Queue page (`/queue?view=todo`), whose button carries the count, and a **To do** button in the navigation: the button shows the count while there is something to do and opens the list in a panel; with nothing to do it is not there.
+**To do** lists what the queues need a person for, so a walk round the farm starts with a list instead of a look at every printer. It is a view of the Queue page (`/queue?view=todo`), whose button carries the count, and a **To do** button in the navigation: the button shows the count while there is something to do and opens the list in a panel; with nothing to do it is not there.
 
-The list is grouped by printer. Each entry says what to do and names the waiting jobs it holds up:
+The list is grouped by printer. Each entry says what to do and names the jobs it holds up:
 
+- **Print paused – filament needed** — a print stands paused because its filament ran out or did not feed. The entry shows the printer's own message, which usually names the slot, and the reel that ran out when BamDude knows it from the built-in inventory. It names the paused print and is listed even when nothing waits behind it, a print started outside BamDude included; its printer comes first on the list. When the AMS switches to a backup slot by itself, the print goes on and nothing is listed.
 - **Confirm the plate is clear** — a printer holds a finished print and has [Require plate-clear confirmation](#clear-plate-confirmation) on. **Clear plate** answers it here, with the print's defect counters, as on its queue row.
 - **Plate changer empty** — a [swap printer's plate changer](/features/swap-mode/#plate-changer-count) has no plate left. **Refilled / Emptied** counts it full again, after a confirmation.
 - **Blocked by a sensor** — a Home Assistant sensor set to block prints is in its alert state; the entry names it.
@@ -543,7 +544,7 @@ An AutoQueue job that no printer can take yet is listed under **Any X1C** (**Any
 
 The filament entries are what the queue's last pass found, never read back from a row's waiting text; a job someone has changed since is listed again after the next pass. After a restart the first pass fills them in.
 
-The list shows what you may read: only your own printer jobs with the *own* queue right, AutoQueue jobs only with the AutoQueue's read right – never to an API key limited to some printers, which the AutoQueue refuses – only the printers your group reaches. **Start** is on every staged job; where you may not start it, it is greyed out and its hint says why. The list is `GET /api/v1/queue/todo`.
+The list shows what you may read: only your own printer jobs with the *own* queue right (someone else's paused print is listed, without its name, only while a job you may see waits for that printer), AutoQueue jobs only with the AutoQueue's read right – never to an API key limited to some printers, which the AutoQueue refuses – only the printers your group reaches. **Start** is on every staged job; where you may not start it, it is greyed out and its hint says why. The list is `GET /api/v1/queue/todo`.
 
 ---
 
