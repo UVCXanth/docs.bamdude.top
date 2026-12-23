@@ -107,7 +107,12 @@ The same authenticated `/api/v1/metrics` endpoint also exports the following **g
 | `bamdude_order_part_quality_known` | Whether part QC attribution is known; unknown checked/unchecked quantities are `NaN`, not zero. |
 | `bamdude_order_quality_coverage_complete`, `bamdude_order_unchecked_archives`, `bamdude_order_unattributed_archives`, `bamdude_order_recorded_defective_pieces` | QC/history coverage, unchecked and unattributed archive counts, and recorded defective part rows including failed attempts. Missing completed part rows make the defect quantity `NaN`. |
 | `bamdude_order_can_complete` | Existing Workshop completion rule, not an automatic confirmation. |
+| `bamdude_print_cost_window_amount` | Recorded costs in your configured currency by `window` and `component`. |
+| `bamdude_print_cost_window_prints` | Ended print attempts by `window`. |
+| `bamdude_print_cost_window_known_prints` | Attempts with a recorded amount by `window` and `component`, including an explicit zero. |
 | `bamdude_production_snapshot_timestamp_seconds` | UTC collection time. Multiple SQL reads are not an immutable production snapshot. |
+
+Print costs cover the last 24 hours, 7 days and 30 days (`24h`, `7d`, `30d`) by recorded finish time. Failed and cancelled prints count. Trashed prints, calibrations and failed dispatches do not. Choose `total` or the breakdown (`filament`, `energy`, `wear`). Adding both counts costs twice. The total includes estimates and counts a print with at least one known cost. If no value is known, the amount is `NaN`. Compare the count for each component with the number of attempts to see what the archive covers.
 
 Order detail covers **active orders only**, with no customer names, filenames or archive IDs in labels. Before hydration the reader checks aggregate limits: 50 orders, 1,000 lines, 10,000 live archives and 100,000 archive-part rows. If exceeded, `order_details_available=0` and **all order detail is omitted**, not reported as zero or silently truncated. Global stock/queue metrics remain available. IDs are current database IDs, not identities portable across restores. Open `/projects/{order_id}` for names and details.
 
