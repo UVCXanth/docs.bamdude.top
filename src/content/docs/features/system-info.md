@@ -44,6 +44,18 @@ Below are the versions of BamDude and of the server, the processor and memory in
 
 One line for each service: what it is for and its state. Open a line to read everything about it; one that is broken is open already (a slicer – only when neither of the two answers). Besides the services below, **Slicers** shows OrcaSlicer and Bambu Studio with their address, version and error, and **Zigbee** – only while it is in use – the coordinator's state and reason, the radio and its version, its address, channel, PAN and the number of paired devices.
 
+The **Worker broker** is the local message broker shared by five services: model previews, 3MF analysis, project assembly, library files and part thumbnails. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its line shows **Available** or **Unavailable** with a reason:
+
+- `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other services read `broker_restarting`;
+- `restart_paused` – five attempts in ten minutes, successful ones included; **Paused until** shows when it tries again;
+- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one, and every service on it reads `broker_restart_blocked`: restart BamDude;
+- `disconnected` – the connection is lost while the broker's process still runs; the restart begins once the process has exited;
+- `startup_failed`;
+- `recovery_required` – the broker refused to recover its store; follow [its recovery guide](/reference/troubleshooting/#local-preview-service);
+- `not_started`.
+
+Its details also show **Restarts since BamDude started** and, under **Stopped until BamDude restarts**, any worker whose old processes BamDude could not prove ended after a broker loss. Such a worker is not started again, and its own line reads `broker_restart_blocked`; the other workers start without it. A stopped worker, a stopped broker and a broker that needs recovery each put one notice in every administrator's inbox (**Worker service stopped until restart**, **Worker broker needs recovery**); a restart or a pause sends nothing.
+
 **Model previews**, **Cameras** and **3MF analysis** are separate services. A camera failure affects camera
 functions and a failed analysis affects new filament projections; printing and queues that do not depend on
 a camera check go on. A job with a required camera check may wait
@@ -62,18 +74,6 @@ While it is unavailable, these are refused before anything is written:
 - a calibration print.
 
 The refusal reads *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.* While its worker is being started again, its line shows **Unavailable** with no reason, and that passes on its own. `worker_restarting` means a restart failed and it keeps trying. For the other reasons see [Troubleshooting](/reference/troubleshooting/#library-file-service-unavailable).
-
-The **Worker broker** is the local message broker shared by five services: model previews, 3MF analysis, project assembly, library files and part thumbnails. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its line shows **Available** or **Unavailable** with a reason:
-
-- `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other services read `broker_restarting`;
-- `restart_paused` – five attempts in ten minutes, successful ones included; **Paused until** shows when it tries again;
-- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one, and every service on it reads `broker_restart_blocked`: restart BamDude;
-- `disconnected` – the connection is lost while the broker's process still runs; the restart begins once the process has exited;
-- `startup_failed`;
-- `recovery_required` – the broker refused to recover its store; follow [its recovery guide](/reference/troubleshooting/#local-preview-service);
-- `not_started`.
-
-Its details also show **Restarts since BamDude started** and, under **Stopped until BamDude restarts**, any worker whose old processes BamDude could not prove ended after a broker loss. Such a worker is not started again, and its own line reads `broker_restart_blocked`; the other workers start without it. A stopped worker, a stopped broker and a broker that needs recovery each put one notice in every administrator's inbox (**Worker service stopped until restart**, **Worker broker needs recovery**); a restart or a pause sends nothing.
 
 **Project assembly** lays models out into project files for [Assemble project](/features/assemble-project/), in the background. Its outage stops new assemblies; existing files remain available.
 
