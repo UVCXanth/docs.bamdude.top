@@ -27,11 +27,12 @@ The connection is personal: nobody else using this BamDude sees it, and an API k
 
 ## :material-printer-3d: Print requests { #requests }
 
-Open **Libraries** in the sidebar and pick the **PrintArmy** tab. The list is PrintArmy's own: it is already narrowed to your role there and to the printers in your **PrintArmy** profile, not to the printers in BamDude. If that profile has no printer or no country, the page says which one to add.
+Open **Libraries** in the sidebar and pick the **PrintArmy** tab. The list is PrintArmy's own: it is already narrowed to your role there and to what the printers in your **PrintArmy** profile can print, not the printers in BamDude. Only requests for filament printers are shown. If that profile has no printer or no country, the page says which one to add.
 
 - **Sections** – Engineering, Medical, Mock-ups, International and Quality control, with the number of requests in each where PrintArmy counts them.
-- **Search and sorting** – search by the request's number, the product's code or Ukrainian name, or the code of whoever created the request; sort by urgency, creation date, what is left, or deadline.
-- **Filters** – material, printer type, model size, difficulty, nozzle, colour, region, *Only with my quality check passed* and *Only without post-processing*. On a narrow screen they open with the **Filters** button.
+- **Search and sorting** – search by the request's number, the product's code or Ukrainian name, or the code of whoever created the request; sort by urgency, creation date, what is left, or deadline. Emptying the search box shows the whole list again.
+- **Filters** – material, model size, *Fits a printer*, difficulty, nozzle, colour, region, *Only with my quality check passed* and *Only without post-processing*. On a narrow screen they open with the **Filters** button.
+- **Fits a printer** – the printer models of your farm: pick some to see only what fits them. PrintArmy compares every side of a model with one number, so a printer counts by the smaller side of its plate: 180 mm for an A1 mini, 256 mm for a P1S, 320 mm for an H2D. With several picked, the largest counts. The list needs the `printers:read` permission.
 - **Requests for you** – above the list: the requests for your groups, for the models or makers of your printers, and the ones PrintArmy has pinned for everyone. They are not repeated in the list below.
 
 The list grows as you scroll it. A card shows the picture, the urgency, the priority PrintArmy gave the request (*Increased*, *High* or *Highest*, also the colour of the card's frame), the day it is needed around, how many pieces are needed and the smallest number you can take, with the filament that number needs. The day is a guide, not a limit: a request whose day has passed is still open. The bar shows how far the request is: shipped, printed, taken, and still free. Click the picture or the name for everything else: more pictures, the print parameters, the description and the instruction files. The files open on PrintArmy's site, so sign in there in the same browser first.

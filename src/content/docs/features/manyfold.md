@@ -120,7 +120,7 @@ Switch response compression off for BamDude's requests on that proxy.
 
 | On the tab | What it does |
 |------------|--------------|
-| **Search models** + **Search** | Sends your words to Manyfold's own search and shows the first page of results. A query Manyfold cannot read is answered with *Manyfold did not understand this search. Try plain words.* |
+| **Search models** + **Search** | Sends your words to Manyfold's own search and shows the first page of results. Emptying the box shows the whole catalogue again. A query Manyfold cannot read is answered with *Manyfold did not understand this search. Try plain words.* |
 | **Models: N** | How many models Manyfold reports for the current search. |
 | Model tiles | The preview and the name of each model. Click a tile to open the model. A model without a preview shows a neutral tile. |
 | **Previous** / **Next** | Paging. The page size is not BamDude's: it is the setting of the application's owner in Manyfold, and so is the order of the models. |
