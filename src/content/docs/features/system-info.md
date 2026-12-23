@@ -1,6 +1,6 @@
 ---
 title: "System Info & Diagnostics"
-description: "Information page — version, DB stats, storage breakdown, log viewer, debug-logging toggle, support bundle, optimize-DB, search-index rebuild, update checker"
+description: "Information page — what needs attention, services, printers, disk and database, logs, debug logging and the support bundle; update checker"
 ---
 
 :::note[Log safeguards]
@@ -9,22 +9,50 @@ Live and historical log views, searches and downloads redact credential fields a
 Stopping bug-report recording restores the previous logging mode even when its log tail is unavailable; the report gets a notice instead. Full database backups still contain credentials and must be kept private.
 :::
 
-The **Information** page (sidebar → Information, route `/system`) is BamDude's admin diagnostics surface — version metadata, database row counts, storage breakdown, the log viewer, debug-logging toggle, support bundle generator, and the maintenance buttons (optimize DB, rebuild search index). Update checks live in **Settings → General → Updates** — see [Update checker](#update-checker).
+The **Information** page (sidebar → Information, route `/system`) shows how the installation is doing and what to do when something is wrong. It has five tabs, and each has its own address:
 
-## :material-information: What it is
+| Tab | Address | What is on it |
+|---|---|---|
+| **Overview** | `/system` | *Needs attention*, versions, load, the farm in figures |
+| **Services** | `/system?tab=services` | Slicers, background services, the Zigbee coordinator |
+| **Printers** | `/system?tab=printers` | Every printer with its connection and diagnostic, print state diagnostics, queue leftovers |
+| **Data** | `/system?tab=data` | The disk and the database |
+| **Support** | `/system?tab=support` | Known problems, reporting a problem, the logs |
 
-A read-only dashboard that pulls from `GET /api/v1/system/info` (most of the page), `GET /api/v1/system/storage-usage` (the storage breakdown), and `GET /api/v1/support/logs` (the log viewer). Maintenance actions are POST endpoints behind the appropriate permissions. Health is reported by the local installation; no external metrics database is required (for that, see [Prometheus](/features/prometheus/)).
+A tab with something wrong on it carries the number of problems. **Refresh** reads the whole page again; it also refreshes on its own. A person sees only what their rights allow – see [Permissions](#permissions).
 
-The **Information** page also shows separate, read-only health for the local preview,
-camera and 3MF filament-analysis workers. Camera failure affects camera
-features; analysis failure pauses new filament-usage projections. Neither
-stops unrelated printing or queues; a job requiring a camera check can wait
+The storage breakdown and **Optimize Database** are in **Settings → General**, and so is the [update checker](#update-checker).
+
+## Overview {#overview}
+
+**Needs attention** gathers what a person has to look at, each line with a link to its tab:
+
+- a background service that is down – when the worker broker is, it is one problem and the services that stand still with it are named in its line;
+- the STEP preview component is not usable – on a native install only when it is enabled;
+- the Zigbee coordinator is in an error state;
+- slicing on the server is on, but no slicer answers – one that answers is enough;
+- print-state problems, and known problems found in the log with the time of the last one;
+- the disk or memory more than 90 % full.
+
+*Everything is working, nothing needs attention* stands there only when every source was read and none has a problem. A source that did not answer is named under *Could not check*. For the first five minutes after BamDude starts, a service that is still starting is not counted.
+
+Printers without a connection are told in a line of their own, with their names, and are not counted as a problem: a printer switched off for the night looks the same as one that lost its network.
+
+Below are the versions of BamDude and of the server, the processor and memory in use, and the farm in figures. *Cores* are the processor's physical cores and *threads* its logical ones; where the cores cannot be read, only the threads are shown. Archived printers are not counted.
+
+## Services {#services}
+
+One line for each service: what it is for and its state. Open a line to read everything about it; one that is broken is open already. Besides the services below, **Slicers** shows OrcaSlicer and Bambu Studio with their address, version and error, and **Zigbee** – only while it is in use – the coordinator's state and reason, the radio and its version, its address, channel, PAN and the number of paired devices.
+
+**Model previews**, **Cameras** and **3MF analysis** are separate services. A camera failure affects camera
+functions and a failed analysis affects new filament projections; printing and queues that do not depend on
+a camera check go on. A job with a required camera check may wait
 for camera recovery. The analysis service reads the selected archive 3MF
 locally and sends only its bounded result through the bundled broker; it does
 not upload the whole 3MF to a remote service. A previously calculated print
 context remains cached until that print is released.
 
-The **Library file worker** prepares uploaded and mounted files and their 3MF plate metadata. Its outage prevents new file preparation and folder scans; existing files remain available.
+**Library files** prepares uploaded and mounted files and their 3MF plate metadata. Its outage prevents new file preparation and folder scans; existing files remain available.
 
 While it is unavailable, these are refused before anything is written:
 
@@ -33,27 +61,31 @@ While it is unavailable, these are refused before anything is written:
 - an import from a printer's storage;
 - a calibration print.
 
-The refusal reads *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.* While its worker is being started again, the panel shows **Unavailable** with no reason, and that passes on its own. `worker_restarting` means a restart failed and it keeps trying. For the other reasons see [Troubleshooting](/reference/troubleshooting/#library-file-service-unavailable).
+The refusal reads *The background file service is not running. Try again in a minute; if it still fails, restart BamDude – the Information page shows why.* While its worker is being started again, its line shows **Unavailable** with no reason, and that passes on its own. `worker_restarting` means a restart failed and it keeps trying. For the other reasons see [Troubleshooting](/reference/troubleshooting/#library-file-service-unavailable).
 
-The **Worker broker** is the local message broker shared by these workers: preview, 3MF analysis, assembly, library file and part thumbnail. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its panel shows **Available** or **Unavailable** with a reason:
+The **Worker broker** is the local message broker shared by five services: model previews, 3MF analysis, project assembly, library files and part thumbnails. If its process dies while BamDude runs, BamDude stops these workers, starts a new broker and starts them again on its own. It waits 1 s before the first attempt, then 2, 4 and so on up to 60 s; after five attempts in ten minutes it pauses for ten minutes and then tries again. Its line shows **Available** or **Unavailable** with a reason:
 
-- `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other workers' panels read `broker_restarting`;
+- `restarting` – the broker is being restarted; **Next attempt** shows when. Meanwhile the other services read `broker_restarting`;
 - `restart_paused` – five attempts in ten minutes, successful ones included; **Paused until** shows when it tries again;
-- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one, and every worker's panel reads `broker_restart_blocked`: restart BamDude;
+- `restart_blocked` – BamDude could not prove the old broker ended, so it starts no new one, and every service on it reads `broker_restart_blocked`: restart BamDude;
 - `disconnected` – the connection is lost while the broker's process still runs; the restart begins once the process has exited;
 - `startup_failed`;
 - `recovery_required` – the broker refused to recover its store; follow [its recovery guide](/reference/troubleshooting/#local-preview-service);
 - `not_started`.
 
-The panel also shows **Restarts since BamDude started** and, under **Stopped until BamDude restarts**, any worker whose old processes BamDude could not prove ended after a broker loss. Such a worker is not started again, and its own panel reads `broker_restart_blocked`; the other workers start without it. A stopped worker, a stopped broker and a broker that needs recovery each put one notice in every administrator's inbox (**Worker service stopped until restart**, **Worker broker needs recovery**); a restart or a pause sends nothing.
+Its details also show **Restarts since BamDude started** and, under **Stopped until BamDude restarts**, any worker whose old processes BamDude could not prove ended after a broker loss. Such a worker is not started again, and its own line reads `broker_restart_blocked`; the other workers start without it. A stopped worker, a stopped broker and a broker that needs recovery each put one notice in every administrator's inbox (**Worker service stopped until restart**, **Worker broker needs recovery**); a restart or a pause sends nothing.
 
-The **Assembly worker** lays models out into project files for [Assemble project](/features/assemble-project/), in the background. Its outage stops new assemblies; existing files remain available.
+**Project assembly** lays models out into project files for [Assemble project](/features/assemble-project/), in the background. Its outage stops new assemblies; existing files remain available.
 
-The **Part thumbnail worker** renders the [part pictures](/features/projects/#part-pictures). Its panel shows **Available**, **Fallback only** (no official Node.js build for this machine) or **Unavailable**; the reason in a sentence with its code beside it; the pinned Node.js version and its date; the queue — plates waiting and failed; and the last attempt's outcome and time. When it is not available, the panel links to [its troubleshooting](/reference/troubleshooting/#part-thumbnail-worker). An outage stops only new pictures: products, orders and stock keep working, and waiting plates are not counted as failed.
+**Part thumbnails** renders the [part pictures](/features/projects/#part-pictures). It shows **Available**, **Fallback only** (no official Node.js build for this machine) or **Unavailable**; the reason in a sentence with its code beside it; the pinned Node.js version and its date; the queue — plates waiting and failed; and the last attempt's outcome and time. When it is not available, it links to [its troubleshooting](/reference/troubleshooting/#part-thumbnail-worker). An outage stops only new pictures: products, orders and stock keep working, and waiting plates are not counted as failed.
 
-The **STEP preview component** line, in the same preview section, shows the component that makes [STEP thumbnails](/features/file-manager/#step-thumbnails): the administrator's choice — **Enabled by the administrator: updates keep it current**, **Disabled by the administrator: updates leave it alone** or **Not chosen yet** — and the component's state — **Installed**, **Not installed**, **Not available for this machine**, **State unknown** or **Not usable (reason)**. *Installed* is not *works*: only `install/step-preview.sh status`, run on the server, checks that it really renders. On a native install the line also shows the two commands — **To install or repair it, run on the server:** `install/step-preview.sh enable`, and **To check that it renders:** `install/step-preview.sh status`; Docker and the Windows installer carry the component and show its state only. See [Installation → STEP previews](/getting-started/installation/#step-previews) and [Troubleshooting → STEP thumbnails](/reference/troubleshooting/#step-thumbnails).
+The **STEP preview component** line shows the component that makes [STEP thumbnails](/features/file-manager/#step-thumbnails): the administrator's choice — **Enabled by the administrator: updates keep it current**, **Disabled by the administrator: updates leave it alone** or **Not chosen yet** — and the component's state — **Installed**, **Not installed**, **Not available for this machine**, **State unknown** or **Not usable (reason)**. *Installed* is not *works*: only `install/step-preview.sh status`, run on the server, checks that it really renders. On a native install the line also shows the two commands — **To install or repair it, run on the server:** `install/step-preview.sh enable`, and **To check that it renders:** `install/step-preview.sh status`; Docker and the Windows installer carry the component and show its state only. See [Installation → STEP previews](/getting-started/installation/#step-previews) and [Troubleshooting → STEP thumbnails](/reference/troubleshooting/#step-thumbnails).
 
-Database health is shown independently of these workers. A failed SQL check does not abort the other checks: missing `pg_stat_statements` leaves a statistics warning while version, size and other readable fields remain available. See [PostgreSQL setup](/features/postgresql/) for enabling it; updating only BamDude does not configure an external PostgreSQL server.
+## Data {#data}
+
+The disk with its free space, the size of the archives, of the library files and of the database, then the database itself: its engine, version and who runs it, the connection pool, the cache hit ratio and deadlocks on PostgreSQL, the journal and WAL on SQLite, the slowest statements and the largest tables. An empty list of slow statements says why nothing was counted.
+
+The database is read independently of the services. A failed SQL check does not abort the other checks: missing `pg_stat_statements` leaves a statistics warning while version, size and other readable fields remain available. See [PostgreSQL setup](/features/postgresql/) for enabling it; updating only BamDude does not configure an external PostgreSQL server.
 
 ## :material-tag-outline: Version info
 
@@ -65,7 +97,7 @@ Database health is shown independently of these workers. A failed SQL check does
 | `platform` / `architecture` / `hostname` | From Python's `platform` module. |
 | `boot_time` / `uptime` | System boot time from `psutil`, formatted to `Nd Nh Nm`. |
 
-Build date and git SHA are not exposed via this endpoint — release builds bake the version string at `set_version.js` time, that's the canonical identifier. The frontend's build-time Node version isn't reported either (the bundle ships pre-built under `static/`); the pinned Node.js of the part-thumbnail renderer is shown in the Part thumbnail worker panel.
+Build date and git SHA are not exposed via this endpoint — release builds bake the version string at `set_version.js` time, that's the canonical identifier. The frontend's build-time Node version isn't reported either (the bundle ships pre-built under `static/`); the pinned Node.js of the part-thumbnail renderer is shown under **Services → Part thumbnails**.
 
 ## :material-database: Database stats
 
@@ -75,7 +107,7 @@ Build date and git SHA are not exposed via this endpoint — release builds bake
 |---|---|
 | `archives` | Total `print_archives` rows. |
 | `archives_completed` / `archives_failed` / `archives_printing` | Same, partitioned by status. |
-| `printers` | Total registered printers. |
+| `printers` | Registered printers, archived ones left out. |
 | `spools` | Total spool records (live inventory rows). |
 | `projects` | Total projects. |
 | `smart_plugs` | Total registered smart plugs. |
@@ -110,7 +142,7 @@ Eyeballing the breakdown ahead of a backup tells you whether your archive folder
 
 | Stat | Source |
 |---|---|
-| CPU count + percent | `psutil.cpu_count()` / `psutil.cpu_percent(interval=0.1)`. |
+| CPU cores, threads, percent | `psutil.cpu_count(logical=False)` (`cpu.count`, `null` when unknown) / `psutil.cpu_count()` (`cpu.count_logical`) / `psutil.cpu_percent(interval=0.1)`. |
 | Memory total / available / used / percent | `psutil.virtual_memory()`. |
 | Disk total / used / free / percent | `psutil.disk_usage(base_dir)`. |
 | `connected_printers` | Live MQTT-connected printers from `printer_manager`. |
@@ -143,9 +175,9 @@ The `_apply_log_level` helper pins `httpcore` and `httpx` to WARNING even in DEB
 
 The active log file (`bamdude.log`) rolls over on the first log entry after midnight (server local time). Archives are plain text, named `bamdude-YYYY-MM-DD.log`. Restarting during the day does not force rotation.
 
-Under **Information → Log Files**, `bamdude.log` appears first with a **Current** label, its size, modification time and **Download** button. It is available even before the first daily archive exists. Download saves the full file as it stands when copying begins; logging continues. There is no restart or DEBUG-mode requirement, and no support-bundle tail limit. The size shown in the list is refreshed with **Refresh** and may differ from the later download as new entries arrive.
+Under **Information → Support → Log Files**, `bamdude.log` appears first with a **Current** label, its size, modification time and **Download** button. It is available even before the first daily archive exists. Download saves the full file as it stands when copying begins; logging continues. There is no restart or DEBUG-mode requirement, and no support-bundle tail limit. The size shown in the list is refreshed with **Refresh** and may differ from the later download as new entries arrive.
 
-Daily archives follow, newest first, with **Download** and a two-step **Delete** confirmation. The current row has no delete action; the existing **Truncate** action in the log viewer remains separate.
+Daily archives follow, newest first, with **Download** and a two-step **Delete** confirmation. The current row has no delete action; **Clear** in the log viewer remains separate.
 
 Current-log download uses `GET /api/v1/support/logs/download` and requires `settings:read`. It serves raw text, like archive downloads. The backend copies a bounded snapshot in a worker thread, closes the live file before network transfer, and removes the temporary copy after transfer or disconnection. If the log is cleared during copying, retry the download.
 
@@ -196,12 +228,12 @@ This lands in both the bundle you download and the pack attached to a [bug repor
 
 The bundle requires **debug logging to be currently enabled** — the endpoint refuses to generate one otherwise (`400 Debug logging must be enabled before generating a support bundle`). Workflow:
 
-1. On the **Information** page, under **Support & Troubleshooting**, turn **Debug Logging** on.
+1. On **Information → Support**, under **Report a problem**, press **Enable** beside *Enable debug logging*.
 2. Reproduce the issue.
-3. Press **Download** beside **Support Bundle**.
+3. Press **Download** beside *Download the support bundle*.
 4. Flip DEBUG logging back off (it stays on otherwise — the state is persisted in the `Settings` table and re-applied on restart).
 
-The bundle is built on the server in the background — a day of debug log can take minutes to pack — and your browser saves it once it is ready. Below the button the page shows what the build is doing, with **Cancel**; a finished bundle has **Save** and **Discard**. Leaving the page does not stop the build: open the page again to save the bundle. A bundle that is not saved is removed from the server after a while.
+The bundle is built on the server in the background — a day of debug log can take minutes to pack — and your browser saves it once it is ready. Below the button the page shows what the build is doing, with **Cancel**; a finished bundle has **Save** and **Discard**. On the other tabs a line says that the bundle is being built, is ready or was not built. Leaving the page does not stop the build: open the page again to save the bundle. A bundle that is not saved is removed from the server after a while.
 
 A script or an API key downloads the bundle with `GET /api/v1/support/bundle`, one request that answers with the ZIP. Behind a reverse proxy that cuts long requests, a large bundle can fail there with a timeout; the page avoids that by building the bundle as a job (`POST /api/v1/support/bundle-jobs`). A job's file is saved through a one-time link that only a signed-in browser session can ask for.
 
@@ -295,11 +327,15 @@ docker compose up -d
 
 This is the BamDude self-update path. For **printer firmware** updates, see [Firmware Updates](/features/firmware-updates/) — completely separate flow.
 
-## :material-shield-key: Permissions
+## :material-shield-key: Permissions {#permissions}
 
 | Action | Permission |
 |---|---|
-| View system info, storage usage, update check | `system:read` |
+| Open the page; view system info, known problems, storage usage, update check | `system:read` |
+| See every printer with its address and run its diagnostic (without it, only the connected ones by name) | `printers:read` |
+| See the slicers on the page | `library:read` |
+| See the size of the library files | `library:read_all` or `library:read_own` |
+| See the Zigbee coordinator | `smart_plugs:read` |
 | View logs, get debug-logging state, generate support bundle | `settings:read` |
 | Toggle debug logging, clear logs | `settings:update` |
 | Optimize/vacuum DB, restore backup | `settings:backup` |
@@ -311,7 +347,7 @@ There is no `system:maintenance` or `support_bundle:create` permission — the s
 
 ### Print-state diagnostics and recovery
 
-**Print state diagnostics** lists unresolved differences between queue claims and execution archives. It checks the current records and fresh printer observations; **Check again** repeats the check without changing data. Offline telemetry alone does not prove a print is stuck. Continue through all pages when the list is partial.
+**Print state diagnostics**, on the **Printers** tab, lists unresolved differences between queue claims and execution archives. It checks the current records and fresh printer observations; **Check again** repeats the check without changing data. Offline telemetry alone does not prove a print is stuck. Continue through all pages when the list is partial.
 
 An operator can preview an addressed correction, review **Before → After**, and confirm it. Depending on the evidence, the panel can align an old item with its terminal archive, release an orphan queue header, or fill a missing completion time from the archive start plus the slicer duration. The last action requires explicit confirmation that this archive belongs to that completed print. Its time remains visibly **estimated** and cannot authorize deletion.
 
@@ -325,11 +361,11 @@ A repair on an inactive printer leaves its queue paused: inspect the plate befor
 
 **Release the finished context** is offered only when that run is proven over: its archive finished on this printer and queue, the printer reports a fresh idle status, no start, completion, macro, smart-plug action, file download or bed cooldown still uses it, no plate swap is still owed for it (an unreadable record of one counts as owed), no layer timelapse of that print is still open — it would film the next print — and nothing newer began. Otherwise the row says what keeps it and offers no button. Releasing first pauses the printer's queue, then removes from memory only that run, its recorded start, and the macro selection and swap configuration its dispatch registered — the archive, accounting and the queue's status stay as they are, no command is sent to the printer, and the plate-clear check is left as it is. It is **not** a confirmation that the plate is clear: check the printer and the plate, then **Resume queue** yourself; the next pass starts the waiting job the ordinary way. A pause that was already there is named in the preview, and Resume lifts it too.
 
-The dialog stays open on the result, as it is: *released*; *not changed* — the printer or its context changed after the preview, or BamDude could not check it again; nothing was released, the queue stays paused, no new start is scheduled under the pause, but a start that had already begun is not cancelled; or *not recorded* — check the printer's recovery history before doing anything else. For as long as the queue stays paused — after a reload or a restart, and even once the context is gone — a row on that printer says which release attempt paused it, when, and how it ended; **Resume queue** ends it. It is shown for information and System Health does not count it. The history shows each such repair as one entry with its result, or says the result is unknown, or that the process ended before a result was confirmed.
+The dialog stays open on the result, as it is: *released*; *not changed* — the printer or its context changed after the preview, or BamDude could not check it again; nothing was released, the queue stays paused, no new start is scheduled under the pause, but a start that had already begun is not cancelled; or *not recorded* — check the printer's recovery history before doing anything else. For as long as the queue stays paused — after a reload or a restart, and even once the context is gone — a row on that printer says which release attempt paused it, when, and how it ended; **Resume queue** ends it. It is shown for information and it is not counted as a problem. The history shows each such repair as one entry with its result, or says the result is unknown, or that the process ended before a result was confirmed.
 
 **Residual preheat.** A start refused after its preheat can leave heating requested. The row names it next to the fresh bed and chamber readings, or says they are unknown. It does not block the release, and neither the release nor the pause turns the heaters off — use the printer's own controls.
 
-**Health.** The **System Health** section mentions how many print-state problems the background check currently sees, on how many printers, and links to these rows; it never offers a repair itself. A check that failed, or that has not yet covered every printer, says so instead of looking healthy. The support bundle carries the same bounded reading, limited to the printers the requesting API key may reach. Collect it **before** restarting BamDude: a restart clears the in-memory state that explains the stall.
+**Health.** **Known problems** on the **Support** tab mentions how many print-state problems the background check currently sees, on how many printers, and links to these rows; it never offers a repair itself. A check that failed, or that has not yet covered every printer, says so instead of looking healthy. The support bundle carries the same bounded reading, limited to the printers the requesting API key may reach. Collect it **before** restarting BamDude: a restart clears the in-memory state that explains the stall.
 
 Reading requires `system:read`, `printers:read`, `queue:read_all` and `archives:read_all`. Repairs additionally require `queue:update_all` and `printers:control`; an estimated end also requires `archives:update_all`, and deletion requires `queue:delete_all`. Releasing a finished context needs only `queue:update_all` beyond reading — it sends nothing to the printer. API-key printer restrictions apply to the list, each action and the Health mention.
 
@@ -356,7 +392,7 @@ After applying, the dialog confirms the committed close and separately reports w
 
 ### Duplicate queue claims after a restart {#duplicate-queue-claims}
 
-If the printer has finished but its queue still says **Printing**, use **Print state diagnostics** on the **Information** page and filter by printer ID. Changing the queue header to Idle alone does not release the execution claims or resolve an owed plate swap. Reconnecting is not a repair for conflicting persisted claims.
+If the printer has finished but its queue still says **Printing**, use **Information → Printers → Print state diagnostics** and filter by printer ID. Changing the queue header to Idle alone does not release the execution claims or resolve an owed plate swap. Reconnecting is not a repair for conflicting persisted claims.
 
 The updated recovery path rejoins a print already in progress when BamDude restarts, including a paused print. If it ends during reconnect, a delayed recovery callback does not create another print or clear the plate check. If the live run cannot be identified, the panel explains the uncertainty and preserves the records; it does not invent a completed print or offer a forced repair.
 
@@ -373,7 +409,7 @@ The existing read permissions above apply. Group cancellation also requires `que
 
 ### Queue leftovers
 
-**Queue leftovers** lists queue rows that nothing will clean up any more. A finished row normally disappears when its print ends. A printer that confirms its plate keeps it until **Clear plate** or **Repeat**, and a held table swap keeps it as the record of the hold. Once another print has started on the same printer, neither can still happen, so the row — and the AutoQueue assignment that pointed at it — is only clutter. The panel also lists AutoQueue assignments whose printer job is gone.
+**Queue leftovers**, on the **Printers** tab, lists queue rows that nothing will clean up any more. A finished row normally disappears when its print ends. A printer that confirms its plate keeps it until **Clear plate** or **Repeat**, and a held table swap keeps it as the record of the hold. Once another print has started on the same printer, neither can still happen, so the row — and the AutoQueue assignment that pointed at it — is only clutter. The panel also lists AutoQueue assignments whose printer job is gone.
 
 BamDude removes these by itself when a printer reconnects and after each print finishes; the panel shows what is left and lets you remove it now. A row that may still be answered stays, with the reason: it is its queue's current job, the printer is waiting for a plate answer about it, its archive is not finished, its table swap is still owed, or the archive does not have its own copy of the file yet. Removing deletes only these queue records — archives, photos, accounting and print history stay, and nothing is sent to printers. Failed, cancelled and skipped jobs are never leftovers: they remain visible for review. Ordinary failed or cancelled jobs can offer **Retry**; the stale-claim recovery exceptions are described above.
 

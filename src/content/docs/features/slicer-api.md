@@ -41,7 +41,7 @@ The bridge keeps the sliced output **in the library** (or the archive, depending
 | **OrcaSlicer** | Open-source community-maintained image | Recommended — actively developed, broad printer/filament coverage. |
 | **BambuStudio** | Bambu Lab's official slicer | Use when you need an exact byte-for-byte match with what Bambu Studio Desktop would produce. |
 
-Both speak the same `/slice` HTTP API. You can run either one or both at once; pick the active one(s) in **Settings → Profiles → Slicer API**.
+Both speak the same `/slice` HTTP API. You can run either one or both at once; pick the active one(s) in **Settings → Slicing**.
 
 ---
 
@@ -60,7 +60,7 @@ docker compose --profile bambu  up -d   # BambuStudio only     (host port 3001)
 docker compose --profile all    up -d   # both
 ```
 
-A bare `docker compose up -d` (no profile) starts nothing — you must include `--profile orca`, `--profile bambu`, or `--profile all`. Then in BamDude → **Settings → Profiles → Slicer API**, fill the URL field for the slicer(s) you started (`http://localhost:3003` for Orca, `http://localhost:3001` for BambuStudio).
+A bare `docker compose up -d` (no profile) starts nothing — you must include `--profile orca`, `--profile bambu`, or `--profile all`. Then in BamDude → **Settings → Slicing**, fill the URL field for the slicer(s) you started (`http://localhost:3003` for Orca, `http://localhost:3001` for BambuStudio).
 
 ### Publish on one host address
 
@@ -103,7 +103,7 @@ Older Docker Desktop releases (4.70 and below) and Docker CE on Linux are unaffe
 
 ### Running the sidecar(s) on a different host
 
-If your BamDude server can't run the sidecar containers itself (resource limits, no Docker available, etc.), put the sidecar(s) on another host and point BamDude at them via URL. Use the same `slicer-api/docker-compose.yml` from the BamDude repo on the sidecar host, then in BamDude's `Settings → Profiles → Slicer API` set the URL to `http://<sidecar-host>:3003` / `:3001` instead of `localhost`. The sidecar exposes no auth — keep it on a trusted network (LAN, Tailscale, WireGuard).
+If your BamDude server can't run the sidecar containers itself (resource limits, no Docker available, etc.), put the sidecar(s) on another host and point BamDude at them via URL. Use the same `slicer-api/docker-compose.yml` from the BamDude repo on the sidecar host, then in BamDude's `Settings → Slicing` set the URL to `http://<sidecar-host>:3003` / `:3001` instead of `localhost`. The sidecar exposes no auth — keep it on a trusted network (LAN, Tailscale, WireGuard).
 
 You can also override the env-var defaults that BamDude reads at startup: `SLICER_API_URL` (default `http://localhost:3003`) and `BAMBU_STUDIO_API_URL` (default `http://localhost:3001`). The UI URL fields take precedence when set.
 
@@ -131,7 +131,7 @@ Two traps, both silent:
 
 ---
 
-## :material-cog: Settings → Profiles → Slicer API
+## :material-cog: Settings → Slicing
 
 | Setting | What it does |
 |---------|--------------|
@@ -515,9 +515,9 @@ A model painted with several filaments in the slicer keeps its colours when slic
 
 Sidecar health surfaces in three places, sharing one React Query cache + the `GET /api/v1/slicer/health/{slicer}` endpoint (30 s in-process cache):
 
-- **Settings → Profiles → Slicer API** — small inline status next to each URL field (green check + version, or red X with error).
+- **Settings → Slicing** — small inline status next to each URL field (green check + version, or red X with error).
 - **Slice modal** — the picker cards each carry a live health badge (see above), and a note under them when the picked slicer's container is older than BamDude needs — see [Updating the sidecars](#updating-the-sidecars).
-- **Information → Slicer Sidecars** section — version + reachability + URL for each sidecar (auto-refresh 30 s alongside the rest of system info).
+- **Information → Services → Slicers** — version + reachability + URL for each sidecar (auto-refresh 30 s alongside the rest of system info).
 
 A persistent toast in the bottom-right tracks the job: live progress percent + elapsed time, replaced by a transient success / error toast on completion. The sliced output lands in the same library folder with `.gcode.3mf` extension and `source_type='sliced'` provenance — the original file is untouched.
 
@@ -535,7 +535,7 @@ The success toast stays up for ten seconds with **Add to queue**: it opens the q
 | `cloud:auth` | Required to fetch the `cloud` preset tier — without it, the modal shows only `local` + `standard` tiers. |
 | `printers:read` | The **Only models of my farm** / **Only filaments that are loaded** switches of the Slice modal, and what the nozzle pickers show the slice will send — without it neither is shown. |
 
-The Settings → Profiles → Slicer API toggle and URL fields are gated by `settings:update`.
+The Settings → Slicing toggle and URL fields are gated by `settings:update`.
 
 ---
 

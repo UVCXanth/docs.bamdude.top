@@ -185,13 +185,13 @@ See [Cameras reconnect by themselves](/features/camera/#cameras-reconnect).
 
 ### A queued print is deferred again and again {#dispatch-stalled}
 
-**Symptom.** The printer is connected and idle, its queue is not paused, a job is waiting — and nothing starts. Each pass tries the job and gives it back. **System Health** lists *A print start keeps being deferred*; older logs show the same line over and over, `Dispatch … deferred before publish: dispatch_claim_changed`, without saying which printer or job.
+**Symptom.** The printer is connected and idle, its queue is not paused, a job is waiting — and nothing starts. Each pass tries the job and gives it back. **Information → Printers → Print state diagnostics** lists *A print start keeps being deferred*; older logs show the same line over and over, `Dispatch … deferred before publish: dispatch_claim_changed`, without saying which printer or job.
 
 **What it means.** A healthy *connection* is not a healthy *status*. One cause is established: a print ended while the link was down, the reconnect check closed it in the archive and the queue, and its run stayed in BamDude's memory, so every new start on that printer is refused before it is sent. Older log lines that name no printer or job show only that starts were deferred repeatedly; they do not establish the cause.
 
 **What to do.**
 
-1. Open **Information → Print state diagnostics**. A stalled start is shown with its job, how many times it was deferred and for how long, and a link to the row that holds the printer.
+1. Open **Information → Printers → Print state diagnostics**. A stalled start is shown with its job, how many times it was deferred and for how long, and a link to the row that holds the printer.
 2. If that row offers **Release the finished context**, preview it and confirm. Only that finished run leaves memory; the archive and accounting stay; nothing is sent to the printer; the queue is paused. If the row explains why there is no button (a swap still owed, a layer timelapse of that print still open, a start or completion still running, a printer whose state is not fresh, …), deal with that first or wait and **Check again**.
 3. Check the printer and the plate — the release is not a plate confirmation — then **Resume queue**. The waiting job starts the ordinary way.
 4. If heating was left requested by a refused start, the row says so; the pause does not turn heaters off.
@@ -347,7 +347,7 @@ The slow query log records the **text** of a statement, shortened and with any c
 
 ## :material-stethoscope: Self-service diagnostics
 
-BamDude can triage most setup problems for you. On the **Information** page, the **Connection Diagnostic** section probes each printer (ports, LAN developer mode, Docker network mode, subnet, credentials) and the **System Health** section scans recent logs against the known-issue catalog below. The in-app bug reporter runs both when you open it, so a fixable problem is surfaced before you file a report. The "How to fix" links on each finding point at the matching section here.
+BamDude can triage most setup problems for you. **Information → Printers → Connection Diagnostic** probes each printer (ports, LAN developer mode, Docker network mode, subnet, credentials) and **Information → Support → Known problems** scans recent logs against the known-issue catalog below. The in-app bug reporter runs both when you open it, so a fixable problem is surfaced before you file a report. The "How to fix" links on each finding point at the matching section here.
 
 The network-mode step passes a container with host networking and one on a **macvlan** or **ipvlan (L2)** network, which sits on the LAN with its own address. **ipvlan in L3 mode** gets a warning — it passes no broadcast or multicast, so printer discovery and the Virtual Printer's discovery cannot work there; use macvlan or ipvlan L2. If the container's link kind cannot be read, the step reports the mode as unknown instead of assuming bridge.
 
@@ -417,8 +417,8 @@ Bambu Cloud is challenging this network with a CAPTCHA, so no sign-in to it can 
 
 ### Camera and 3MF analysis workers
 
-**Worker unavailable?** Open **Information** and read that
-worker's reason separately from preview health. The camera worker starts with
+**Worker unavailable?** Open **Information → Services** and read that
+service's reason separately from preview health. The camera worker starts with
 the application (a failed first attempt and cleanup may add up to about 40
 seconds before HTTP is ready), then retries process failures with bounded
 backoff. An unreapable child requires operator investigation; BamDude does not
@@ -445,24 +445,24 @@ Some actions are refused with *The background file service is not running. Try a
 - an import from a printer's storage;
 - a calibration print.
 
-Nothing was written. Open **Information**; the reasons tell the cases apart:
+Nothing was written. Open **Information → Services**; the reasons tell the cases apart:
 
-- **Library file worker** **Unavailable** with no reason: its worker is being started again. Try again in a minute.
-- **Library file worker** `worker_restarting`: a restart of its worker failed, and it keeps trying. If it stays, restart BamDude.
+- **Library files** **Unavailable** with no reason: its worker is being started again. Try again in a minute.
+- **Library files** `worker_restarting`: a restart of its worker failed, and it keeps trying. If it stays, restart BamDude.
 - **Worker broker** `restarting` or `restart_paused`, with the library file worker `broker_restarting`: the broker was lost while BamDude ran, and BamDude is restarting it with its workers. The log has a WARNING *Local worker broker lost* with the broker's exit code and the path of its own log, then a line for each attempt. It passes on its own; **Next attempt** or **Paused until** says when.
 - **Worker broker** `disconnected`, with the library file worker `broker_disconnected`: the connection is lost but the broker's process has not exited yet; the restart begins once it has. If it stays, restart BamDude.
 - **Worker broker** `restart_blocked`, or the library file worker `broker_restart_blocked` and listed under **Stopped until BamDude restarts**: after the loss BamDude could not prove the old processes ended, so it does not start them again. Restart BamDude. Every administrator also gets an inbox notice.
-- **Library file worker** `ownership_uncertain`: its worker could not be proven stopped. Restart BamDude.
+- **Library files** `ownership_uncertain`: its worker could not be proven stopped. Restart BamDude.
 - **Worker broker** `startup_failed` or `recovery_required`, or the library file worker `broker_unavailable`: the broker did not start. Read on.
 
-Check **Information → Worker broker**, **Library file worker**, **3MF analysis worker** and **Local preview service**. They share the bundled broker, so several unavailable panels can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
+Check **Worker broker**, **Library files**, **3MF analysis** and **Model previews** under **Information → Services**. They share the bundled broker, so several unavailable services can have one startup cause. Read the first startup error, free space and access to the runtime directory. A missing `broker/logs/nats.log` does not rule out broker failure: startup can fail before a log is created.
 
 The bundled broker manager restores private permissions (`0700` on POSIX) on its own service directories before startup, including directories previously created with `0755`. It does not repair a wrong owner or a read-only mount. Update to a version containing the fix and restart normally; do not recursively change permissions on the entire data directory or remove ownership records to force startup.
 
 ### Local preview service {#local-preview-service}
 
-Open **Information → Local preview service** to see whether it is available,
-starting, restarting or unavailable. The panel gives the reason, error type
+Open **Information → Services → Model previews** to see whether it is available,
+starting, restarting or unavailable. The line gives the reason, error type
 and runtime directory when unavailable, with a link to this guide. A worker
 restart/backoff is distinct from an unresolved broker or process ownership;
 the latter needs manual verification, not a blind restart loop. The same
@@ -521,7 +521,7 @@ explicitly; interrupted preview attempts are not replayed after restart.
 
 ### Part thumbnail worker {#part-thumbnail-worker}
 
-Open **Information → Part thumbnail worker**. It renders the [part pictures](/features/projects/#part-pictures) with a pinned Node.js runtime, through the same bundled broker as the preview service. The panel shows its state, the reason as a sentence with its code, the pinned Node.js version, the queue and the last attempt.
+Open **Information → Services → Part thumbnails**. It renders the [part pictures](/features/projects/#part-pictures) with a pinned Node.js runtime, through the same bundled broker as the preview service. The line shows its state, the reason as a sentence with its code, the pinned Node.js version, the queue and the last attempt.
 
 **While it is down, nothing else stops.** Products, orders and stock keep working; parts show **being prepared** or the picture they already had; queued plates wait, and attempts that could not start are not counted as failures. When the worker is back, the queue carries on by itself.
 
@@ -550,7 +550,7 @@ A STEP thumbnail that ends with **the STEP component is not available on this se
 - **Docker on 32-bit ARM:** the image has no build of the component for this architecture. There is nothing to repair; everything else keeps working.
 - **A native install that declined it** — at the installer's question, or with `--yes` on a fresh install: from the install directory run `sudo install/step-preview.sh enable` (without `sudo` on macOS). BamDude may keep running; the next STEP thumbnail uses the component. On Arch Linux and openSUSE install libGL, libX11 and expat yourself first; the script installs the system libraries only on Debian/Ubuntu and Fedora/RHEL.
 
-`sudo install/step-preview.sh status` checks that the component really renders and says what to do if not — the **Information** page's **STEP preview component** line shows *Installed*, never *works*. Both commands exit `0` when done (or when the component works), `1` on a failure, with its reason, and `3` when the component is not available for this machine or its Python.
+`sudo install/step-preview.sh status` checks that the component really renders and says what to do if not — the **STEP preview component** line under **Information → Services** shows *Installed*, never *works*. Both commands exit `0` when done (or when the component works), `1` on a failure, with its reason, and `3` when the component is not available for this machine or its Python.
 
 | Reason | What to do |
 |---|---|

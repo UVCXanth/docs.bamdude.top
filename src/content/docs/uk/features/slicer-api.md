@@ -41,7 +41,7 @@ Bridge тримає sliced-output **у бібліотеці** (чи в архі�
 | **OrcaSlicer** | Open-source community-image | Рекомендований — активно розвивається, широка підтримка принтерів/пластиків. |
 | **BambuStudio** | Офіційний Bambu Lab | Коли треба байт-в-байт повтор результату десктопного Bambu Studio. |
 
-Обидва говорять одним і тим самим `/slice` HTTP API. Можеш запускати один з них або обидва одразу; активний(і) обираєш у **Settings → Profiles → Slicer API**.
+Обидва говорять одним і тим самим `/slice` HTTP API. Можеш запускати один з них або обидва одразу; активний(і) обираєш у **Налаштування → Слайсинг**.
 
 ---
 
@@ -60,7 +60,7 @@ docker compose --profile bambu  up -d   # тільки BambuStudio   (host port 
 docker compose --profile all    up -d   # обидва
 ```
 
-Голий `docker compose up -d` (без profile) не запустить нічого — треба явно вказати `--profile orca`, `--profile bambu` чи `--profile all`. Потім у BamDude → **Settings → Profiles → Slicer API** заповни URL для слайсерів, які запустив (`http://localhost:3003` для Orca, `http://localhost:3001` для BambuStudio).
+Голий `docker compose up -d` (без profile) не запустить нічого — треба явно вказати `--profile orca`, `--profile bambu` чи `--profile all`. Потім у BamDude → **Налаштування → Слайсинг** заповни URL для слайсерів, які запустив (`http://localhost:3003` для Orca, `http://localhost:3001` для BambuStudio).
 
 ### Публікація портів на одній адресі
 
@@ -103,7 +103,7 @@ docker compose --profile all up -d
 
 ### Запустити sidecar(и) на іншій машині
 
-Якщо BamDude-сервер сам не може крутити sidecar-контейнери (resource-ліміти, немає Docker, тощо) — постав sidecar(и) на окремій машині й вкажи їхні URL у BamDude. Той самий `slicer-api/docker-compose.yml` з репо BamDude використовуй на хості sidecar'ів, потім у `Settings → Profiles → Slicer API` встанови URL'и `http://<sidecar-host>:3003` / `:3001` замість `localhost`. Sidecar не має auth — тримай у trusted network (LAN, Tailscale, WireGuard).
+Якщо BamDude-сервер сам не може крутити sidecar-контейнери (resource-ліміти, немає Docker, тощо) — постав sidecar(и) на окремій машині й вкажи їхні URL у BamDude. Той самий `slicer-api/docker-compose.yml` з репо BamDude використовуй на хості sidecar'ів, потім у `Налаштування → Слайсинг` встанови URL'и `http://<sidecar-host>:3003` / `:3001` замість `localhost`. Sidecar не має auth — тримай у trusted network (LAN, Tailscale, WireGuard).
 
 Можеш також override'нути env-дефолти, які BamDude читає на старті: `SLICER_API_URL` (default `http://localhost:3003`) і `BAMBU_STUDIO_API_URL` (default `http://localhost:3001`). UI-поля URL мають пріоритет, якщо встановлені.
 
@@ -131,7 +131,7 @@ docker compose --profile all up -d
 
 ---
 
-## :material-cog: Settings → Profiles → Slicer API
+## :material-cog: Налаштування → Слайсинг
 
 | Опція | Що робить |
 |-------|-----------|
@@ -515,9 +515,9 @@ Bambu Studio вміє змішати два чи більше філаменти
 
 Здоров'я sidecar'ів виходить на трьох поверхнях, всі шерять один React-Query-кеш + ендпоінт `GET /api/v1/slicer/health/{slicer}` (30 с in-process cache):
 
-- **Settings → Profiles → Slicer API** — невеликий inline-статус біля кожного URL-поля (зелений чек + версія, або червоний хрестик з помилкою).
+- **Налаштування → Слайсинг** — невеликий inline-статус біля кожного URL-поля (зелений чек + версія, або червоний хрестик з помилкою).
 - **Slice modal** — кожна картка picker'а несе live-індикатор здоров'я (див. вище), а під картками є примітка, коли контейнер вибраного слайсера старіший, ніж потрібно BamDude, — див. [Оновлення sidecar'ів](#updating-the-sidecars).
-- Секція **Інформація → Slicer-sidecar'и** — версія + доступність + URL кожного sidecar (auto-refresh 30 с разом із рештою system info).
+- **Інформація → Служби → Слайсери** — версія + доступність + URL кожного sidecar (auto-refresh 30 с разом із рештою system info).
 
 Persistent-toast у нижньому правому кутку трекає job: live progress percent + elapsed time, заміняється transient success/error toast при завершенні. Sliced-output лягає в ту ж папку бібліотеки як `.gcode.3mf` з `source_type='sliced'` provenance — оригінал не чіпається.
 
@@ -535,7 +535,7 @@ Persistent-toast у нижньому правому кутку трекає job:
 | `cloud:auth` | Потрібно щоб тягнути `cloud` preset-tier — без неї modal показує тільки `local` + `standard` tier'и. |
 | `printers:read` | Перемикачі **Лише моделі моєї ферми** / **Лише завантажені філаменти** в діалозі нарізки і те, що вибір сопел показує про нарізку, — без цього права їх не показано. |
 
-Settings → Profiles → Slicer API toggle і URL-поля гейтяться `settings:update`.
+Налаштування → Слайсинг toggle і URL-поля гейтяться `settings:update`.
 
 ---
 
