@@ -86,7 +86,8 @@ measured** stay distinguishable.
 :::caution[A rate you have not set is no rate]
 With no `default_filament_cost` configured, untracked filament is **not**
 costed — a print with no rate carries **no cost** at all, rather than a cost of
-zero, which reads as free.
+zero, which reads as free. A spool you priced 0 *is* free, and its prints cost
+0.00 for filament.
 
 The same rule holds in the initial archive estimate, in the cost
 recalculation and in project print plans — no path prices a print with a

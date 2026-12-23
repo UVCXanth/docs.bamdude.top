@@ -569,7 +569,7 @@ Every spool can carry a per-kg cost; BamDude rolls it up into per-print, per-arc
 
 | Where | Field | Notes |
 |---|---|---|
-| Spool form → Additional section | **Cost per kg** | Per-spool override; takes precedence over the global default |
+| Spool form → Additional section | **Cost per kg** | Per-spool override; takes precedence over the global default. 0 is a price too: a free spool |
 | **Settings → Printing → Cost Tracking** | **Default filament cost (per kg)** | Per-kg fallback when a spool has no cost set (default 25.00 in `default_filament_cost`) |
 | **Settings → Printing → Cost Tracking** | **Currency** | Symbol used everywhere — USD, EUR, GBP, MYR, and ~25 more |
 
@@ -581,7 +581,7 @@ For every print BamDude derives the per-spool cost as it deducts grams:
 cost = (weight_used_grams / 1000) × cost_per_kg
 ```
 
-- Per-spool `cost_per_kg` wins; if unset, the global default is used.
+- Per-spool `cost_per_kg` wins; only when it is empty is the global default used. A spool priced 0 is free: a print off it costs 0.00 for its filament. In Spoolman mode a price of 0 counts as not set.
 - The calculated cost is stored on each `spool_usage_history` row and aggregated into `print_archive.cost`.
 - The print modal preview shows a **real-time cost estimate** based on loaded spools + their cost/kg before you start the print.
 - Archive cards display total filament cost; the inventory table has a sortable Cost/kg column (hidden by default — enable via column settings); [Stats](/features/stats/) totals cost across all prints.
