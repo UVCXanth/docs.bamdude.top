@@ -274,6 +274,13 @@ export default [
 						}
 					},
 					{
+						"label": "DrukArmy",
+						"slug": "features/drukarmy",
+						"translations": {
+							"uk": "ДрукАрмія"
+						}
+					},
+					{
 						"label": "Slicer API",
 						"slug": "features/slicer-api"
 					},

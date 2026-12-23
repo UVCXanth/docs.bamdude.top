@@ -257,6 +257,10 @@ Has no settings key: an administrator connects the installation on the **Kotushk
 |---|---|---|
 | `KOTUSHKIN_API_BASE` | `https://kotushkin.com` | The Kotushkin site and API. A connection belongs to the address that issued it and is sent nowhere else: after this changes, an administrator connects again. |
 
+### DrukArmy
+
+Has no settings key: each person connects their own account on the **DrukArmy** card under *Settings → Network* – see [DrukArmy](/features/drukarmy/).
+
 ### Manyfold
 
 The connection to a self-hosted [Manyfold](/features/manyfold/) library. It is edited on its own card under *Settings → Network*, by an administrator only, and saved with **Save connection** — not with the rest of the settings.
