@@ -21,7 +21,7 @@ The code is valid for 15 minutes and survives a page reload. Your DrukArmy passw
 Now and then DrukArmy loses an approval. If the card is still waiting after a minute or two, press **Cancel**, take a new code and approve that one.
 :::
 
-The connection is personal: nobody else using this BamDude sees it, and an API key has no access to it. Connecting needs the **Connect DrukArmy** permission (`drukarmy:auth`), which Operators and Administrators have.
+The connection is personal: nobody else using this BamDude sees it, and an API key has no access to it. Connecting needs the **Connect DrukArmy** permission (`drukarmy:auth`), which Operators and Administrators have; a group of your own also needs `settings:read` to open the Settings page.
 
 ---
 
