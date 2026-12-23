@@ -19,7 +19,7 @@ The **Information** page (sidebar → Information, route `/system`) shows how th
 | **Data** | `/system?tab=data` | The disk and the database |
 | **Support** | `/system?tab=support` | Known problems, reporting a problem, the logs |
 
-A tab with something wrong on it carries the number of problems. **Refresh** reads the figures of every tab again; print state diagnostics, queue leftovers, known problems and log files also have a button of their own. The figures refresh on their own as well. A person sees only what their rights allow – see [Permissions](#permissions).
+A tab with something wrong on it carries the number of problems. **Refresh** reads the figures of every tab and the known problems again; it does not read print state diagnostics, queue leftovers and log files, which have buttons of their own. The figures refresh on their own as well. A person sees only what their rights allow – see [Permissions](#permissions).
 
 The storage breakdown and **Optimize Database** are in **Settings → General**, and so is the [update checker](#update-checker).
 
