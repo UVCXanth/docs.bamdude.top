@@ -287,12 +287,15 @@ A fault of severity *Fatal* or *Serious* is sent through the `printer_error` not
 - **A flicker is not repeated.** A fault that disappears and comes back within 10 minutes is not announced again — unless the print state changed in between (the print was resumed, for example), or the fault was gone for 10 minutes or longer.
 - **After a restart of BamDude**, faults it already announced stay quiet if the printer is still reporting them. A partial status update leaves the record in place until the printer reports the fault source. A report can confirm that a fault cleared even if the rest of the printer card looks the same, including when a new print starts. The clear still counts when another report brings back the same code immediately afterward.
 - **The code is the one on the printer's screen.** A fault from the printer's HMS list is named by its full four-group code — `0500-0600-0002-0070` — in the notification title and in a queue job's failure reason. A `print_error` keeps its short `XXXX_XXXX` form.
+- **The description is in the system language** (**Settings → General → Language and formats → System language**), as in every text the whole farm reads: the notification, a queue job's failure reason and a [downtime](/features/downtime/) record. The HMS dialog follows the language of your browser's interface.
 
 ### Where the descriptions come from
 
-Descriptions are Bambu's own — the whole catalogue, around 8 400 codes across
-sixteen models, the H3C and the P3C from Bambu Studio 02.09, not a selection —
-and they are looked up **per printer model**. The same code can name
+Descriptions are Bambu's own — the whole catalogue, around 8 600 codes across
+sixteen models, not a selection: what Bambu Studio ships, with the current
+wording from Bambu's own service on top. A code Bambu has retired keeps its
+text, since a printer on older firmware can still report it. Descriptions are
+looked up **per printer model**. The same code can name
 a different mechanism on a different machine: on an X2D `0300_401F` says the
 *right* hotend is missing, and that machine has two.
 
@@ -315,12 +318,12 @@ Click a button and BamDude sends the matching MQTT command, then waits for the p
 
 :::note[Refreshing the descriptions]
 The description catalogue ships as JSON under `backend/app/data/hms/`, one
-file per printer model. Re-import it from a fresh BambuStudio checkout with
-`python scripts/import_hms_catalogue.py --bs-checkout <dir>`, then run
-`python scripts/translate_hms_catalogue.py --export` to collect any new
-strings for translation, and `--import` to lay them out. `--import` writes
-`uk/` from the work file alone — seed it from the existing translations
-first (see `backend/app/data/hms/README.md`).
+file per printer model.
+`python scripts/import_hms_catalogue.py --bs-checkout <dir>` adds what a
+BambuStudio checkout and Bambu's service know and we do not, and takes the service's current wording; it removes no code. Then
+`python scripts/translate_hms_catalogue.py --export` collects the strings that
+need a translation, and `--import` lays them out beside the existing ones (see
+`backend/app/data/hms/README.md`).
 :::
 
 :::note[Refreshing the catalog]
