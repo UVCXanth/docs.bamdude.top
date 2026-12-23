@@ -56,7 +56,7 @@ The label role is **off unless you turn it on** — a Bridge installed only for 
 From there it polls your server's label queue: BamDude renders the label to a 1-bit raster the moment you queue it (what you saw in the preview is what prints — even hours later), Bridge claims the job, prints, and reports back. See [Spool Labels](/features/labels/) for the server side.
 
 - **The device is adopted by a human, not by the key.** A freshly seen printer shows up on the server disabled; you enable it in **Settings → Filament → Marking**. An API key proves the bridge is yours — it does not decide that the printer behind it may receive your labels.
-- **The template is the truth, the cassette is the gate.** A design prints at exactly its own size or is refused — never scaled: fractionally scaling a 1-bit raster silently breaks barcode ratios.
+- **The template is the truth, the cassette is the gate.** A design prints at exactly its own size or is refused — never scaled: fractionally scaling a 1-bit raster silently breaks barcode ratios. BamDude draws it at the printer's own resolution: 300 dpi for an M2_H, 203 dpi for the other supported models.
 - **Out of paper pauses, it doesn't fail.** A job waits for you to drop a new roll in — that's a ten-second fix, not an error state.
 - **Cassette sizes are asked once, server-side.** No Niimbot tag reports its size in millimetres; Bridge shows the barcode, and BamDude asks you once per cassette it hasn't seen. There is deliberately no size field in Bridge — a size that can be set in two places becomes two sizes.
 
@@ -70,6 +70,13 @@ While it runs, nothing else can open the printer and the error is a bare "Access
 <summary>The printer shows in Bridge but never prints anything</summary>
 
 It is probably not **adopted** on the server yet — a new device arrives disabled by design. Enable it in **Settings → Filament → Marking** on the BamDude side.
+
+</details>
+
+<details>
+<summary>"This API key is not valid"</summary>
+
+The key was deleted, or it was made before BamDude 0.7.4: that upgrade [retired every older key](/features/api-keys/). Create a new one with the two scopes above and paste it into Bridge.
 
 </details>
 
