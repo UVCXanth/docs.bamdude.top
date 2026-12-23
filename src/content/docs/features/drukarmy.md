@@ -32,9 +32,9 @@ Open **Libraries** in the sidebar and pick the **PrintArmy** tab. The list is Pr
 - **Sections** – Engineering, Medical, Mock-ups, International and Quality control, with the number of requests in each where PrintArmy counts them.
 - **Search and sorting** – search by the request's number, the product's code or Ukrainian name, or the code of whoever created the request; sort by urgency, creation date, what is left, or deadline.
 - **Filters** – material, printer type, model size, difficulty, nozzle, colour, region, *Only with my quality check passed* and *Only without post-processing*. On a narrow screen they open with the **Filters** button.
-- **Requests for you** – above the list: the requests for your groups, for the models or makers of your printers, and the ones PrintArmy has pinned for everyone.
+- **Requests for you** – above the list: the requests for your groups, for the models or makers of your printers, and the ones PrintArmy has pinned for everyone. They are not repeated in the list below.
 
-A card shows the picture, the urgency, the day it is needed around, how many pieces are needed and the smallest number you can take, with the filament that number needs. The day is a guide, not a limit: a request whose day has passed is still open. The bar shows how far the request is: shipped, printed, taken, and still free. Click the picture or the name for everything else: more pictures, the print parameters, the description and the instruction files. The files open on PrintArmy's site, so sign in there in the same browser first.
+The list grows as you scroll it. A card shows the picture, the urgency, the priority PrintArmy gave the request (*Increased*, *High* or *Highest*, also the colour of the card's frame), the day it is needed around, how many pieces are needed and the smallest number you can take, with the filament that number needs. The day is a guide, not a limit: a request whose day has passed is still open. The bar shows how far the request is: shipped, printed, taken, and still free. Click the picture or the name for everything else: more pictures, the print parameters, the description and the instruction files. The files open on PrintArmy's site, so sign in there in the same browser first.
 
 To take a request, press **Open on PrintArmy**.
 
