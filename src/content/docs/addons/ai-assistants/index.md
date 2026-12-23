@@ -38,6 +38,7 @@ BamDude builds no report itself. It gives the assistant typed reads, and the ski
 | Read | What it gives | Rights of the key's owner |
 | --- | --- | --- |
 | `bamdude_list_prints`, `bamdude_get_print`, `bamdude_aggregate_prints` | Print rows with status, times, filament, energy, wear and total cost; totals grouped by up to three of printer, day, week, month, year, material, colour, file, plate, product, order, customer, status and user | printers, all archives and statistics read |
+| `bamdude_get_printer_economics` | For each printer that is not archived: the value and hours left, depreciation per hour, the rate without depreciation, how many smart plugs are bound now, and for how many of the prints that ended in a period of up to 31 days filament, energy and wear are recorded; today's electricity price if the key may read settings | printers, all archives, statistics and smart plugs read (the price also settings read) |
 | `bamdude_list_spools`, `bamdude_aggregate_spool_usage` | Spools with their remaining weight; filament use grouped by spool, material, brand, colour, printer and period | inventory read (use also printers read) |
 | `bamdude_list_products`, `bamdude_get_product` | Catalogue products with SKUs, parts and plates | products read |
 | `bamdude_list_orders`, `bamdude_get_order`, `bamdude_aggregate_orders` | Orders with the order card's cost, price and margin; totals by month, customer, status or stage | orders and all archives read; a key limited to some printers cannot read orders |
