@@ -110,6 +110,8 @@ The same authenticated `/api/v1/metrics` endpoint also exports the following **g
 | `bamdude_print_cost_window_amount` | Recorded costs in your configured currency by `window` and `component`. |
 | `bamdude_print_cost_window_prints` | Ended print attempts by `window`. |
 | `bamdude_print_cost_window_known_prints` | Attempts with a recorded amount by `window` and `component`, including an explicit zero. |
+| `bamdude_print_output_window_prints` | Completed plates by `window` and `review` (`checked` or `unchecked`). |
+| `bamdude_print_output_window_estimated_grams` | Estimated usable filament by `window` and `review`. Each item gets an equal share of the plate's filament, including supports. Recorded defects reduce that share. Unchecked output is provisional. A missing estimate on any plate makes the group `NaN`. |
 | `bamdude_production_snapshot_timestamp_seconds` | UTC collection time. Multiple SQL reads are not an immutable production snapshot. |
 
 Print costs cover the last 24 hours, 7 days and 30 days (`24h`, `7d`, `30d`) by recorded finish time. Failed and cancelled prints count. Trashed prints, calibrations and failed dispatches do not. Choose `total` or the breakdown (`filament`, `energy`, `wear`). Adding both counts costs twice. The total includes estimates and counts a print with at least one known cost. If no value is known, the amount is `NaN`. Compare the count for each component with the number of attempts to see what the archive covers.
