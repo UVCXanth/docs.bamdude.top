@@ -116,7 +116,7 @@ Switch response compression off for BamDude's requests on that proxy.
 
 ## :material-view-grid-outline: Browsing { #browsing }
 
-**Libraries** in the sidebar opens the **Model libraries** page; it holds one tab per source — **MakerWorld** and **Manyfold**. A tab is shown to users who hold that source's permission, and the tab strip appears when you have more than one. The Manyfold tab is there once Manyfold is connected and switched on; before that it is shown only to users who can change the settings, with the note *Manyfold is not connected*.
+**Libraries** in the sidebar opens the **Model libraries** page; it holds one tab per source — **MakerWorld**, **Manyfold** and [**DrukArmy**](/features/drukarmy/#requests). A tab is shown to users who hold that source's permission, and the tab strip appears when you have more than one. The Manyfold tab is there once Manyfold is connected and switched on; before that it is shown only to users who can change the settings, with the note *Manyfold is not connected*.
 
 | On the tab | What it does |
 |------------|--------------|
@@ -273,6 +273,6 @@ A refusal carries an `error` code and a `message`; the status is `400`, `404`, `
 ## :material-link-variant: Related { #related }
 
 - [File Manager](/features/file-manager/) — where imported files land.
-- [MakerWorld import](/features/makerworld/) — the other tab of **Model libraries**.
+- [MakerWorld import](/features/makerworld/) — another tab of **Model libraries**.
 - [Slicer API](/features/slicer-api/) — slice an imported model on the server.
 - [API keys](/features/api-keys/) — scopes for automated access.

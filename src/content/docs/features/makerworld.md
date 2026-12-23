@@ -7,7 +7,7 @@ Paste a [MakerWorld](https://makerworld.com/) model URL into BamDude, pick a pla
 
 The integration is **paste-driven**, not search-driven: the public `design/search` endpoint returns empty results from server-originated requests, so duplicating MakerWorld's catalog inside BamDude isn't viable. The actual discovery pattern users already follow — Reddit links, YouTube descriptions, shared chats — fits a paste-first flow cleanly without that limitation.
 
-MakerWorld is a tab of the **Model libraries** page: open **Libraries** in the sidebar and pick the **MakerWorld** tab. The tab strip is shown when you can use more than one source; with MakerWorld alone the page opens straight on it. Links and bookmarks to `/makerworld` open this tab. The other tab, **Manyfold**, browses a self-hosted model library — see [Manyfold library](/features/manyfold/).
+MakerWorld is a tab of the **Model libraries** page: open **Libraries** in the sidebar and pick the **MakerWorld** tab. The tab strip is shown when you can use more than one source; with MakerWorld alone the page opens straight on it. Links and bookmarks to `/makerworld` open this tab. The other tabs are **Manyfold**, a self-hosted model library — see [Manyfold library](/features/manyfold/) — and **DrukArmy**, the print requests of the volunteer community — see [DrukArmy](/features/drukarmy/#requests).
 
 The MakerWorld tab splits into two underline-style tabs of its own:
 
@@ -276,6 +276,6 @@ The same `…/design-service/instance/{id}/f3mf` path on the `makerworld.com` ho
 ## :material-link-variant: Related
 
 - [File Manager](/features/file-manager/) — where MakerWorld imports land. The provenance badge column is documented there.
-- [Manyfold library](/features/manyfold/) — the other tab of **Model libraries**: browse a self-hosted Manyfold and import its files.
+- [Manyfold library](/features/manyfold/) — another tab of **Model libraries**: browse a self-hosted Manyfold and import its files.
 - [Slicer API](/features/slicer-api/) — pair MakerWorld imports with server-side slicing if a plate isn't pre-sliced for your printer model.
 - [Bambu Cloud setup](/features/authentication/) — required once before the first download.

@@ -248,6 +248,7 @@ Endpoint-и за stream-токен-шлюзом (щоб його отримат�
 | `GET /printers/{id}/camera-cover` | `printers:read` — обкладинка поточного завдання з локального архіву (ніколи не ініціює FTP-вибірку) |
 | `GET /makerworld/thumbnail?url=...` | `makerworld:view` |
 | `GET /model-sources/manyfold/models/{model_id}/preview` | `manyfold:view` |
+| `GET /drukarmy/pictures/{key}` | `drukarmy:auth` |
 
 Публічні, без токена: `GET /notifications/photos/{file}` (копія одного фото, на яку посилається сповіщення, для сервісів, що тягнуть без облікових даних, — адресу неможливо вгадати, і вона перестає працювати через 3 дні), `GET /external-links/{id}/icon` і `GET /auth/oidc/providers/{id}/icon` (сторінка входу). Токен Cam Wall, оверлею чи кіоску не відкриває жодного медіа-endpoint-а.
 

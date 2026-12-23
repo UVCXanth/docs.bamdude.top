@@ -248,6 +248,7 @@ The **media token** is minted by any signed-in user with `POST /auth/media-token
 | `GET /printers/{id}/camera-cover` | `printers:read` — the current job's cover, served from the local archive (never triggers an FTP fetch) |
 | `GET /makerworld/thumbnail?url=...` | `makerworld:view` |
 | `GET /model-sources/manyfold/models/{model_id}/preview` | `manyfold:view` |
+| `GET /drukarmy/pictures/{key}` | `drukarmy:auth` |
 
 Public, no token: `GET /notifications/photos/{file}` (the copy of one photo that a notification links to, for services that fetch without credentials — the address is unguessable and stops working after 3 days), `GET /external-links/{id}/icon` and `GET /auth/oidc/providers/{id}/icon` (the sign-in page). A Cam Wall, overlay or kiosk token opens no media endpoint.
 
