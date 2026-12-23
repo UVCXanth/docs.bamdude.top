@@ -237,28 +237,28 @@ Always on. Permission groups per user, TOTP and email 2FA, OIDC single sign-on, 
 ## :material-heart: Where this came from
 
 BamDude grew out of a volunteer workshop. Its author volunteers with
-[**DrukArmy**](https://drukarmy.org.ua/ua/about-us) — Ukraine's largest volunteer 3D-printing effort
+[**PrintArmy**](https://drukarmy.org.ua/ua/about-us) — Ukraine's largest volunteer 3D-printing effort
 for the front line — printing, and running the FPV direction as senior curator.
 
 Batches, deadlines and a farm that has to keep moving around the clock do not fit any off-the-shelf
 tool, so every feature here earned its place on a real order first. That is also why Ukrainian is a
 first-class locale rather than an afterthought.
 
-[:material-account-plus: Join DrukArmy](https://app.drukarmy.org.ua/inv/ujnv7w8i){ .md-button }
+[:material-account-plus: Join PrintArmy](https://app.drukarmy.org.ua/inv/ujnv7w8i){ .md-button }
 
 ## :material-handshake: Partners
 
 <div class="grid cards">
 
--   ![DrukArmy](/assets/partners/drukarmy.png){ width="64" style="background:#fff;border-radius:12px;padding:6px;float:right;margin-left:12px" }
+-   ![PrintArmy](/assets/partners/drukarmy.png){ width="64" style="background:#fff;border-radius:12px;padding:6px;float:right;margin-left:12px" }
 
-    **[DrukArmy](https://drukarmy.org.ua/ua)**
+    **[PrintArmy](https://drukarmy.org.ua/ua)**
 
     ---
 
     Ukraine's largest volunteer 3D-printing community, printing for the front line. BamDude was born in this workshop — and if you have a printer, there is useful work waiting for it.
 
-    [:material-account-plus: Join DrukArmy](https://app.drukarmy.org.ua/inv/ujnv7w8i)
+    [:material-account-plus: Join PrintArmy](https://app.drukarmy.org.ua/inv/ujnv7w8i)
 
 -   ![Dragons of Defense](/assets/partners/dragons.png){ width="64" style="border-radius:12px;float:right;margin-left:12px" }
 

@@ -257,9 +257,9 @@ Has no settings key: an administrator connects the installation on the **Kotushk
 |---|---|---|
 | `KOTUSHKIN_API_BASE` | `https://kotushkin.com` | The Kotushkin site and API. A connection belongs to the address that issued it and is sent nowhere else: after this changes, an administrator connects again. |
 
-### DrukArmy
+### PrintArmy
 
-Has no settings key: each person connects their own account on the **DrukArmy** card under *Settings → Network* – see [DrukArmy](/features/drukarmy/).
+Has no settings key: each person connects their own account on the **PrintArmy** card under *Settings → Network* – see [PrintArmy](/features/drukarmy/).
 
 ### Manyfold
 

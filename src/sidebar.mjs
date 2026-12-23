@@ -274,7 +274,7 @@ export default [
 						}
 					},
 					{
-						"label": "DrukArmy",
+						"label": "PrintArmy",
 						"slug": "features/drukarmy",
 						"translations": {
 							"uk": "ДрукАрмія"

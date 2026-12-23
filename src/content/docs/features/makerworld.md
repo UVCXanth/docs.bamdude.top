@@ -7,7 +7,7 @@ Paste a [MakerWorld](https://makerworld.com/) model URL into BamDude, pick a pla
 
 The integration is **paste-driven**, not search-driven: the public `design/search` endpoint returns empty results from server-originated requests, so duplicating MakerWorld's catalog inside BamDude isn't viable. The actual discovery pattern users already follow — Reddit links, YouTube descriptions, shared chats — fits a paste-first flow cleanly without that limitation.
 
-MakerWorld is a tab of the **Model libraries** page: open **Libraries** in the sidebar and pick the **MakerWorld** tab. The tab strip is shown when you can use more than one source; with MakerWorld alone the page opens straight on it. Links and bookmarks to `/makerworld` open this tab. The other tabs are **Manyfold**, a self-hosted model library — see [Manyfold library](/features/manyfold/) — and **DrukArmy**, the print requests of the volunteer community — see [DrukArmy](/features/drukarmy/#requests).
+MakerWorld is a tab of the **Model libraries** page: open **Libraries** in the sidebar and pick the **MakerWorld** tab. The tab strip is shown when you can use more than one source; with MakerWorld alone the page opens straight on it. Links and bookmarks to `/makerworld` open this tab. The other tabs are **Manyfold**, a self-hosted model library — see [Manyfold library](/features/manyfold/) — and **PrintArmy**, the print requests of the volunteer community — see [PrintArmy](/features/drukarmy/#requests).
 
 The MakerWorld tab splits into two underline-style tabs of its own:
 

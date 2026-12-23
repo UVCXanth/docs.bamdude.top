@@ -113,7 +113,7 @@ Browse and search a self-hosted Manyfold model library and import its files into
 
 <div class="feature-card">
 
-### [:material-hand-heart: DrukArmy](/features/drukarmy/)
+### [:material-hand-heart: PrintArmy](/features/drukarmy/)
 Connect your own account of the Ukrainian volunteer 3D-printing community and search its print requests.
 
 </div>

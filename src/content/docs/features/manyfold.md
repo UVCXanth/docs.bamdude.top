@@ -116,7 +116,7 @@ Switch response compression off for BamDude's requests on that proxy.
 
 ## :material-view-grid-outline: Browsing { #browsing }
 
-**Libraries** in the sidebar opens the **Model libraries** page; it holds one tab per source — **MakerWorld**, **Manyfold** and [**DrukArmy**](/features/drukarmy/#requests). A tab is shown to users who hold that source's permission, and the tab strip appears when you have more than one. The Manyfold tab is there once Manyfold is connected and switched on; before that it is shown only to users who can change the settings, with the note *Manyfold is not connected*.
+**Libraries** in the sidebar opens the **Model libraries** page; it holds one tab per source — **MakerWorld**, **Manyfold** and [**PrintArmy**](/features/drukarmy/#requests). A tab is shown to users who hold that source's permission, and the tab strip appears when you have more than one. The Manyfold tab is there once Manyfold is connected and switched on; before that it is shown only to users who can change the settings, with the note *Manyfold is not connected*.
 
 | On the tab | What it does |
 |------------|--------------|
