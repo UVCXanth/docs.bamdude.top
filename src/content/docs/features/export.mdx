@@ -88,6 +88,7 @@ These are the default fields emitted for every archive row. You can narrow the s
 | `printer_id` | Printer ID | FK to `printers.id` |
 | `project_name` | Project | Joined from `projects.name` |
 | `filament_type` | Filament Type | PLA, PETG, ABS, … |
+| `filament_color` | Filament Colour | The colours of the print's filaments |
 | `filament_used_grams` | Filament (g) | Grams consumed (sum across spools) |
 | `print_time_seconds` | Print Time (s) | Wall-clock duration |
 | `layer_height` | Layer Height (mm) | Slicer setting |
@@ -106,6 +107,8 @@ These are the default fields emitted for every archive row. You can narrow the s
 | `started_at` | Started At | ISO 8601 UTC |
 | `completed_at` | Completed At | ISO 8601 UTC |
 | `created_at` | Created At | ISO 8601 UTC |
+| `created_by_username` | Started By | The person who started the print; empty when nobody is known |
+| `queue_item_id` | Queue Item ID | The number of the queue job that printed it; empty for a print the queue did not start |
 
 :::note[Energy columns]
 `energy_kwh` isn't in the default `fields` set — pass it explicitly via `?fields=...` if you need it in the same export. It is populated only for archives whose printer has a [smart plug](/features/smart-plugs/) with kWh metering.

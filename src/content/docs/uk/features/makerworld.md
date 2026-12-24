@@ -18,6 +18,18 @@ MakerWorld — це вкладка сторінки **Бібліотеки мо�
 
 ---
 
+## :material-share-variant: Відкрити надіслане посилання { #share-link }
+
+Посилання на модель може прийти ззовні, без копіювання та вставляння. BamDude відкриває вкладку MakerWorld з уже розібраною моделлю; **нічого не імпортується, доки ви не натиснете кнопку**.
+
+- **Android** — встановіть BamDude як застосунок ([як](/uk/getting-started/mobile/#share-to-bamdude)), натисніть **Поділитися** на сторінці моделі й виберіть BamDude. Потрібен HTTPS.
+- **iPhone та iPad** — iOS не показує вебзастосунки в меню «Поділитися»; те саме робить [швидка команда](/uk/getting-started/mobile/#share-to-bamdude).
+- **Будь-який інший інструмент** — відкрийте `https://<ваш BamDude>/model-sources?url=<посилання>`, закодувавши посилання для URL. Воно може бути й усередині тексту: `?text=…`.
+
+Якщо ви не ввійшли, BamDude відкриє посилання після входу. Потрібне право `makerworld:view`.
+
+---
+
 ## :material-cloud-download: Як це працює
 
 ```
@@ -241,6 +253,7 @@ Bambu Cloud bearer-и експайряться приблизно через 90 
 |---|---|---|---|
 | `/api/v1/makerworld/status` | GET | `makerworld:view` | `has_cloud_token`, `can_download` і `sign_in_expired` — збережений токен, який Bambu відхилив (`can_download` тоді `false`). |
 | `/api/v1/makerworld/resolve` | POST | `makerworld:view` | URL → дизайн + список плит + плоский already-imported ID-список + per-variant dedupe-мапа (`already_imported_by_profile_id`). |
+| `/api/v1/makerworld/library-status` | POST | `makerworld:view` | Які моделі вже є в бібліотеці. Тіло `{"model_ids": [123, 456]}`, щонайбільше 200; відповідь дає для кожного id номери його файлів у бібліотеці, які може бачити той, хто питає, або порожній список: `{"123": [17], "456": []}`. Читається лише з бази, MakerWorld не запитується. |
 | `/api/v1/makerworld/import` | POST | `makerworld:import` | Завантажити конкретну плиту (`profile_id`) у бібліотеку. Записує рядок meta + обкладинки поряд з 3MF. Непридатна відповідь MakerWorld — це `502` з [її повідомленням](#unusable-answer), і нічого не записується. Необов'язковий `source_type` називає постачальника моделей (типове значення — `makerworld`, і лише його цей маршрут приймає: Manyfold має [власні маршрути](/uk/features/manyfold/#developer-reference)); будь-яке інше — `400` ще до будь-якого запису. |
 | `/api/v1/makerworld/imports` | GET | `makerworld:view` | Server-paginated сітка для вкладки History. Query-параметри: `page`, `per_page` (1–200, типово 24), `search` (ім'я файла, назва або автор з meta), `sort_by` (`date-desc` / `date-asc` / `name-asc` / `name-desc`). Повертає стандартний envelope `{data, meta:{total, current_page, per_page, last_page}}`. |
 | `/api/v1/makerworld/imports/{id}/meta` | GET | `makerworld:view` + файл бібліотеки видимий для того, хто питає | Зафіксований рядок meta-таблиці (title / author / license / sliced-for / compatibility / materials). `404` для файла, якого той, хто питає, не бачить, файла в кошику або файла без метаданих MakerWorld. |

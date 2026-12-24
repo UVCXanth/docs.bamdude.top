@@ -273,7 +273,7 @@ There are four recovery triggers — no periodic polling, so short prints aren't
 1. **Startup sweep** — on server start, every `status='printing' AND file_path=''` archive is retried once. Runs as `asyncio.create_task` so the FastAPI lifespan isn't blocked.
 2. **Printer reconnect** — `PrinterManager.connect_printer` fires `retry_printer_archives(printer_id)` after a successful connection.
 3. **`on_print_complete` last-chance** — right before SD cleanup runs at print end, BamDude tries one more download. The file is still on SD and the printer is no longer busy writing — highest-probability success window.
-4. **Manual** — `POST /api/v1/archives/{id}/retry-download`. The frontend exposes a "Retry 3MF download" menu item on the archive card, visible only when `file_path` is empty.
+4. **Manual** — `POST /api/v1/archives/{id}/retry-download`. The archive's menu, on the card and in the list, has **Retry 3MF download** while `file_path` is empty; it needs `archives:update_all`.
 
 A recovered file must be the plate that was printed: a candidate whose sliced plates do not include the archive's own plate is discarded, never attached. It matters after the print-start download refused a file for holding another plate than the one running — the retries come back with the same stale name that fetched it. When that happens the row keeps the project's name (renamed to the running plate when the name carries a plate number), not `plate_1` from the G-code path.
 
@@ -289,6 +289,18 @@ While the row has no file yet:
 - **The filament weight may be missing** — without the 3MF it comes only from the built-in inventory's measured spool drop, and only for slots with a spool assigned. If the file never arrives, type the figure in **Edit archive → Filament used (g)**: statistics, cost and order figures read it, and **no spool is debited** — it is the archive's number, not an inventory movement. A cost that was empty, or was the farm rate applied to the old figure, follows the new one; a cost from spool tracking stays.
 
 When the file lands, `ArchiveService.attach_3mf_to_archive()` fills the existing row in place: copies the file to a fresh archive dir, reparses the 3MF, extracts the thumbnail, fills `content_hash` / `print_name` / `bed_type` / all metadata fields, backfills `cost` / `quantity`, finishes the [swap declaration](/features/swap-mode/#a-files-own-swap-sequence) only for an external print still waiting for one — from the name of the file that actually downloaded; an archive that already has a declaration keeps it — and clears the `no_3mf_available` flag and its reason. `plate_index` is backfilled only when the row doesn't already carry one — a row created at print start takes it from live MQTT state, which knows which plate is actually running, and a multi-plate container cannot overrule that.
+
+#### Give the file yourself { #attach-print-file }
+
+When the printer no longer has the file, or keeps it under another name, choose **Attach print file** in the archive's menu and pick the sliced 3MF that was printed. The archive fills in exactly as if the file had been found on the printer: preview, weight, cost and reprint, from the plate the print ran. It works for an archive whose printer has been deleted, too. An archive that had its file before – the file was removed by the archive clean-up, or the archive came back from a Git backup without it – takes only that same file, and its name, weight and cost stay as they are.
+
+- The file must be sliced (contain G-code) and hold the plate the archive printed. When BamDude does not know the plate of an archive that never had its file, give a file with that one plate alone.
+- An archive that already has its file keeps it; the item is shown only while the file is missing.
+- It needs the right to edit the archive: `archives:update_own` for your own prints, `archives:update_all` for any.
+
+Over the API it is `POST /api/v1/archives/{id}/print-file` with the file in the form field `file`.
+
+This is not **Upload Source 3MF**: that one keeps the project beside the archive and changes nothing in it.
 
 :::tip[Archives-page banner — why a print has no 3MF]
 When a print of the last 30 days was left without its 3MF, the Archives page shows a dismissible banner that says **why**, because the fix depends on it. BamDude records the reason at every failed fetch, and the banner speaks to the most urgent one, linking the matching troubleshooting entry:
@@ -693,6 +705,7 @@ The **build-plate icon** sits next to the printer / model name and reflects the 
 | :material-download: | Download the 3MF file. Disabled if `file_path` is empty. |
 | :material-pencil: | Edit archive details (tags, notes, order and line, filament used, defects, status, photos). The printer is not among them — it is a fixed fact of the print. |
 | :material-cloud-download: | Retry 3MF download. Only visible when `file_path = ""`. |
+| :material-file-upload: | [Attach print file](#attach-print-file). Only visible when `file_path = ""`. |
 
 **Printing from an archive needs the right to reprint it.** **Reprint**, **Schedule** — to a printer's queue or to the Auto-Queue — and **Slice** all make new print work from the archive, so each asks `archives:reprint_own` for your own prints or `archives:reprint_all` for any, beside its own permission (`queue:create` for queueing, `library:upload` for slicing). Reading the archive is not enough. With the default groups, Operators and Administrators can do this for any archive they can see.
 
