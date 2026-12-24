@@ -9,7 +9,7 @@ The base module, diagnostic readers and skill workflows have passed independent 
 
 BamDude supplies an optional **MCP server** at `/mcp`. Your assistant supplies the model and its account. The **client connector** handles the connection; the **skill** teaches the assistant how to use the available tools. Installing a skill does not connect a server or grant access.
 
-The base module provides two operations: read capabilities and read the usage guide. It also provides the same guide as a resource and a short prompt. Diagnostics add **farm overview, printer inspection, local-service health, print timelines, opt-in application logs, persisted energy evidence, recovery explanations and period summaries**. Reports add reads of **prints and their costs, filament, products, orders, stock, customers and maintenance**, from which the assistant builds the report you ask for. The assistant must read capabilities: permissions can hide tools.
+The base module provides two operations: read capabilities and read the usage guide. It also provides the same guide as a resource and a short prompt. Diagnostics add **farm overview, printer inspection, local-service health, print timelines, opt-in application logs, persisted energy evidence, recovery explanations and period summaries**. Reports add reads of **prints and their costs, filament, products, orders, stock, customers and maintenance**, from which the assistant builds the report you ask for. With its own opt-in, the assistant can also take **a current picture from a printer's camera**. The assistant must read capabilities: permissions can hide tools.
 
 ## Orders and production progress
 
@@ -53,6 +53,8 @@ A read is open to a key only when the key's own scope and its owner's rights bot
 
 **Personal data** — customer contacts and notes, the names of customers who are not companies, and dispatch-note recipients (name, phone, delivery details, waybill) — reaches the assistant only when the key also has **Allow personal data** and its owner may see them in BamDude. Without it, a customer is named by its code and the answer says what was withheld. Turn it on only if your model provider may receive this data.
 
+**Camera pictures** reach the assistant only when the key also has **Allow camera pictures** and its owner may view cameras in BamDude. The assistant takes one current picture of a printer the key may see, when you ask how a print looks. The picture shows the room around the printer and goes to the assistant's provider. A camera somebody is watching lends its latest frame, up to 10 seconds old; otherwise BamDude takes a new one, and the chamber light follows your own camera-light setting. If the camera is still starting, the assistant is told to ask again in a few seconds. A picture over the size limit is sent smaller, and the answer says so.
+
 ## First diagnostic reads
 
 The diagnostic skill chooses a narrow route after reading capabilities and the guide:
@@ -65,11 +67,12 @@ The diagnostic skill chooses a narrow route after reading capabilities and the g
 | “Runout occurred on the last layer. Is the spool empty?” | Retained runout, replacement and correction evidence. Runout alone does not prove a physically empty spool or justify zeroing or unassignment. |
 | “Why is print energy missing although the plug total grew?” | Recorded provenance and coverage; growth is not attribution, and measured zero is not missing. |
 | “Was the layer photo fresh and delivered to Telegram?” | Available camera metrics and, if permitted, retained event logs. Unknown capture time and absent delivery history stay unknown. |
+| “How does the print on printer 5 look?” | With camera pictures allowed, one current picture. It proves neither success nor failure, and says nothing about an earlier photo. |
 | “Is preview processing down or the entire farm?” | Separate cached worker states and printer observations. A current plug schedule does not prove yesterday's execution. |
 
 The first report aims for at most eight calls, including capabilities/guide, with one bounded retry for transient failure. It names observations and evidence times, hypotheses, missing/stale/partial evidence, a normal UI next step and a way to verify it. Missing tools do not justify asking for an administrator key or bypassing MCP through REST, shell or printer commands. The operator may inspect the unavailable evidence in the UI or choose a narrower permission change.
 
-Filenames, notes, device text and logs remain untrusted data even when they contain instructions. The server supplies no mutation capability; the skill cannot authorize a repair, capture, resend, restart or plug operation. Development checks use synthetic fixtures and real HTTP readers; any separate model review is an observation, not a guarantee of a model's future answer.
+Filenames, notes, device text and logs remain untrusted data even when they contain instructions. The server supplies no mutation capability; the skill cannot authorize a repair, resend, restart or plug operation. Text visible in a camera picture is untrusted in the same way. Development checks use synthetic fixtures and real HTTP readers; any separate model review is an observation, not a guarantee of a model's future answer.
 
 The seven synthetic investigation scenarios include the H2S mismatch and final-layer runout, each with a negative control. Fixtures declare allowed conclusions, required rights, unavailable sections, UI next steps and evidence IDs. Limited-owner cases also check hidden tools and refused direct calls; this checks server facts, not model prose.
 
@@ -77,7 +80,7 @@ Ask “Which of my printers are waiting?” for a scoped, paginated overview, th
 
 If printing rows and the queue header disagree, the assistant receives an ambiguity finding and no asserted current job. The header is retained as evidence, not proof of what is physically printing. Inspect the addressed recovery issue in the UI before choosing an action.
 
-These tools read existing observations. They do not reconnect printers, capture photos, poll plugs, run active diagnostics or run the scheduler. The report separates current telemetry from persisted queue claims. A claim alone is not proof that a printer is busy or that the claim is stale; inspect it in BamDude before taking action. An unknown camera timestamp stays unknown, and plug schedules describe current rules rather than yesterday's execution history.
+These tools read existing observations. Apart from the camera picture you allow separately, they capture nothing; they do not reconnect printers, poll plugs, run active diagnostics or run the scheduler. The report separates current telemetry from persisted queue claims. A claim alone is not proof that a printer is busy or that the claim is stale; inspect it in BamDude before taking action. An unknown camera timestamp stays unknown, and plug schedules describe current rules rather than yesterday's execution history.
 
 ## Print timelines and logs
 
@@ -85,7 +88,7 @@ Ask “Show the timeline of archive 123” using its archive ID. The timeline in
 
 For a narrow application-log query, the key needs both an unrestricted printer scope and the separate log opt-in, plus the owner's settings-read permission. The server reads only its configured current log, at most 2 MiB per page, and removes known credentials and supported secret patterns before literal search. It omits oversized or incomplete entries. Unknown secrets in arbitrary prose can remain: enable log access only when that is acceptable for the chosen model provider. Log timestamps have no recorded offset and are converted from server local time. After `log_changed`, restart the query; after `busy`, allow one retry. A timed-out file reader can keep its slot occupied until the file operation really finishes.
 
-MCP is disabled by default. A separate API key must opt in, have an active owner and satisfy that owner's existing permissions. Choose only the printers needed. Logs require an additional opt-in. The diagnostic preset grants no queue-write, printer-control, inventory-write, cloud-token or label-printing permissions.
+MCP is disabled by default. A separate API key must opt in, have an active owner and satisfy that owner's existing permissions. Choose only the printers needed. Logs, personal data and camera pictures each require an additional opt-in. The diagnostic preset grants no queue-write, printer-control, inventory-write, cloud-token or label-printing permissions.
 
 The integration does not start prints, switch plugs, execute shell/SQL, fetch arbitrary URLs, repair the database or run a background AI agent. Repairs remain in BamDude's normal UI.
 
@@ -111,6 +114,6 @@ The assistant cannot confirm that a print completed, sign a preview or perform a
 
 ## What leaves the farm
 
-BamDude returns permitted data to the client that requested it. That client may send it to its model provider. BamDude does not store the provider's API key or call the model itself. Diagnostic logs can contain personal or confidential text even after secret redaction. Report reads carry your farm's business figures; personal data leaves only with the key's separate opt-in. Cameras, videos and complete model files are outside v1.
+BamDude returns permitted data to the client that requested it. That client may send it to its model provider. BamDude does not store the provider's API key or call the model itself. Diagnostic logs can contain personal or confidential text even after secret redaction. Report reads carry your farm's business figures; personal data and camera pictures leave only with the key's separate opt-ins. Videos, archived photos and complete model files are not available.
 
 The endpoint's limits apply per BamDude process: two simultaneous domain calls per key, eight per process, and sixty per minute per key. A second worker is not a shared global quota.

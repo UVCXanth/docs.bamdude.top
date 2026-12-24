@@ -35,7 +35,7 @@ Do not rename a ZIP to MCPB or assume a package works in every client. Claude De
 
 ## 4. Create a separate key
 
-Give the key a recognizable name. Select the printers it may read, or explicitly choose **All printers, including future additions**. The diagnostic preset enables status reading and MCP, with actions and log access off. Keep the log checkbox off unless your investigation requires logs and your own permissions allow them. Keep **Also allow personal data** off unless your reports need customer contacts, the names of private customers or dispatch-note recipients: they go to the assistant's provider.
+Give the key a recognizable name. Select the printers it may read, or explicitly choose **All printers, including future additions**. The diagnostic preset enables status reading and MCP, with actions and log access off. Keep the log checkbox off unless your investigation requires logs and your own permissions allow them. Keep **Also allow personal data** off unless your reports need customer contacts, the names of private customers or dispatch-note recipients: they go to the assistant's provider. Keep **Also allow camera pictures** off unless the assistant should look at your printers: a picture shows the room around the printer and goes to the same provider.
 
 Click **Create diagnostic key**. Copy the key while it is shown: it cannot be recovered later. Enter it in the client's secret configuration, never in chat, a URL or a downloaded package. Dismiss the one-time display after copying. If it is lost or exposed, revoke it and create another one.
 

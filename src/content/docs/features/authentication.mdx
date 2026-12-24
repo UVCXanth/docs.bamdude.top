@@ -617,6 +617,7 @@ The optional variables carry the same defaults they have in the UI:
 | `BAMDUDE_OIDC_REQUIRE_EMAIL_VERIFIED` | `true` |
 | `BAMDUDE_OIDC_ICON_URL` | *(empty)* |
 | `BAMDUDE_OIDC_AUTOLOGIN` | `false` |
+| `BAMDUDE_OIDC_AUTOLOGIN_REMEMBER` | `false` |
 | `BAMDUDE_OIDC_DEFAULT_GROUP` | *(unset — falls back to the UI default)* |
 | `BAMDUDE_OIDC_GROUP_CLAIM` | `groups` |
 | `BAMDUDE_OIDC_GROUP_MAPPING` | *(unset — no group sync)*. A JSON object: IdP group → **exact** BamDude group name, e.g. `{"farm-admins": "Administrators", "farm-ops": "Operators"}` |
@@ -652,6 +653,7 @@ Everything above is also documented in `.env.example`.
 For a team that lives entirely inside its IdP, BamDude can skip the password form:
 
 - **Autologin** -- a per-provider toggle (only one provider can carry it -- enabling it on one clears it on every other) that redirects unauthenticated visitors straight to that IdP's authorize URL on page load, as long as that provider stays enabled. A deep link is preserved across the SSO round-trip, so a bookmarked `/archives/42` lands back where it started after login. The authorize-URL fetch is raced against a 5-second timeout; on timeout or error BamDude falls back to the normal login page and shows a banner explaining why autologin didn't fire.
+- **Keep autologin sign-ins** -- under **Autologin** on the same provider, off by default. Autologin has no **Remember me** box to tick, so its sign-in ends when the tab or app is closed; with this on it lasts as long as **Remember me** does. Leave it off on shared computers.
 - **Disable local username/password login** -- a companion switch (Settings -> Users) that hides the password form entirely so only OIDC works. It is lockout-guarded: you can't turn it on unless **at least one OIDC provider is enabled** *and* **your own account is OIDC-linked** -- otherwise you'd lock yourself out.
 
 :::tip[Recovery when SSO is down]
