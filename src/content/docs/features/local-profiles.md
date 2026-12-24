@@ -87,7 +87,8 @@ If GitHub is unreachable when a preset needs its parent, the import doesn't fail
 | `name` | `name` from the JSON |
 | `preset_type` | `filament` / `process` / `printer` (auto-classified) |
 | `source` | `orcaslicer` (file import) or `manual` (created via the UI) |
-| `filament_type` / `filament_vendor` | Extracted on filament presets |
+| `filament_type` | Extracted on filament presets; a preset that names no material takes it from its name |
+| `filament_vendor` | The vendor saved in a filament preset, its parent's included; empty when there is none, never guessed from the name |
 | `nozzle_temp_min` / `nozzle_temp_max` | Range from `nozzle_temperature` array |
 | `pressure_advance` | K factor (string for OrcaSlicer compatibility) |
 | `default_filament_colour` | Hex like `#FF6633` |
