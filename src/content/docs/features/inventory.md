@@ -49,7 +49,7 @@ Click **ID**, **Lot**, **Purchased**, **Location**, **Label**, **Net** or **Rema
 
 | Field | Notes |
 |---|---|
-| Brand / vendor | Free-form, but BamDude auto-completes against vendors it has seen before. |
+| Brand / vendor | Pick from the list or type your own. |
 | Material | PLA, PETG, ABS, ASA, TPU, PA, PC, … (matches Bambu's list, but accepts custom values). |
 | Colour | Hex picker — the colour catalog (below) suggests names. |
 | Weight | Net weight in grams. Bambu spools default to 1000 g; AMS-HT cardboard core is ~250 g. |
@@ -144,7 +144,7 @@ The "+ Add Spool" form has two tabs. The first one — Filament Info — covers 
 |---|---|
 | **Filament family** | Search-and-select the family (built-in catalog + your cloud/local/custom families — see [Filament Families](/features/filament-families/)). Selecting one auto-fills *Material* and *Brand*. |
 | **Material** | PLA, PETG, ABS, ASA, TPU, PA, PC, … — accepts custom values, see [Custom materials](#custom-materials). |
-| **Brand** | Filament manufacturer; auto-completes from previously-seen brands. |
+| **Brand** | Filament manufacturer. The list has the brands of the colour catalogue, a few common ones and those of your slicer presets; each is listed once, spelled as in the colour catalogue. Your own preset counts by the vendor saved in it, not by its name. You can also type a brand that is not there. |
 | **Subtype** | Basic, Matte, Silk, HF, Metal, CF, … |
 | **Label Weight** | Net weight as printed on the spool (default 1000 g; AMS-HT cardboard core ~250 g). |
 | **Quantity (bulk)** | 1–100 spools created in one operation. Useful for "I bought a 5-pack of PLA" scenarios — every spool shares the same material / colour / weight / cost (lots can differ, see **Lot** + auto-numbering below). |
