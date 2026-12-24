@@ -154,7 +154,7 @@ Type `{lot}` when no such key exists and the label prints the characters `{lot}`
 
 A **sheet** is paper: page size, how many cells across and down, the margins and the gaps. It says how big a cell is and **nothing about what goes in one** — printing takes a sheet plus a design that fits the cell. That separation is what lets any label print on any stock.
 
-**Settings → Filament → Marking → Sheets of stickers** holds them. Two Avery layouts ship with BamDude; they are ordinary rows you can correct or delete, and you can draw your own, on A4, A5 or US Letter. **Delete** asks first; deleting a shipped sheet takes it out of the list, and an API call that asks for it by its shipped name goes back to the geometry BamDude ships.
+**Settings → Filament → Marking → Sheets of stickers** holds them. Two Avery layouts ship with BamDude; they are ordinary rows you can correct or delete, and you can draw your own, on A4, A5, US Letter or 4 × 6 inches (the page of shipping-label printers). **Delete** asks first; deleting a shipped sheet takes it out of the list, and an API call that asks for it by its shipped name goes back to the geometry BamDude ships.
 
 The editor checks the geometry while you type. When you pause, the draft is sent to the server (*Checking the grid…*), and every problem comes back as a sentence under the fields — *"The grid is 215.9mm wide but A4 is 210.0mm – reduce the columns, the cell width, the gap or the left margin."* **Save** is unavailable while a problem is listed, and a save is checked by the same rules. A sheet takes at most 50 cells across and 100 down, a cell is at least 5 mm on each side, and the grid — margin, cells and the gaps between them — has to fit its page, give or take 0.5 mm; the full list is under [Limits](#limits).
 
@@ -320,7 +320,7 @@ Returns a PDF stream. Up to 500 labels per request, printed in the order the IDs
 |---|---|
 | `template_id` | A design from the catalogue. |
 | `sheet_id` | Paper to lay it out on. On its own — with no `template_id` — it builds a design to fit the cell. |
-| `template` | One of six names this endpoint has always accepted, resolved against the designs that ship with BamDude. Cannot be combined with `sheet_id`: two of those names *are* sheets, so that would answer "which paper" twice. |
+| `template` | One of eight names (`ams_holder_74x33`, `ams_holder_75x55`, `box_40x30`, `box_62x29`, `dymo_11352`, `dymo_99012`, `avery_l7160`, `avery_5160`), resolved against the designs that ship with BamDude. Cannot be combined with `sheet_id`: two of those names *are* sheets, so that would answer "which paper" twice. |
 | `starting_position` | With a sheet: the first free cell, 1-based, row by row (default 1). Refused off a sheet and past the sheet's last cell. |
 | `monochrome` | Drops the colour swatch. The hex line still carries the colour. |
 | `display_name` | Optional per spool. Omit it and the server composes the same name the Inventory page shows — a label printed by an API key must read like one printed from the browser. |
