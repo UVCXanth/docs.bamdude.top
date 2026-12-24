@@ -241,6 +241,8 @@ A print keeps the cost it was booked with. When a spool's price was entered wron
 
 The recorded usage in the selection is priced again at each spool's current price, and each print's cost moves by exactly the difference — another spool's share of the same print stays as it was recorded. Filament weights and energy are never touched. Usage records whose spool has been deleted keep their cost.
 
+A print that carried only an estimate at the default filament cost — booked before its spool had a price, or off a spool priced 0 — gets that part of the estimate replaced, not added to. If the default has changed since the print, the estimate cannot be told from a cost you typed: run **Recalculate Costs** afterwards.
+
 Re-pricing needs the same permission as **Recalculate Costs** (`archives:update_all`) and works with the built-in inventory only; it is not available in Spoolman mode.
 
 :::note[Reprint cost behaviour]
