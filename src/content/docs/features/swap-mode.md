@@ -261,7 +261,8 @@ Inspect the swap mechanism and the plate, clear the plate if it needs it, then r
 that ran stays in the queue with its reason: with plate confirmation on, confirming the plate removes it; with it off,
 remove it yourself. Likewise a
 print whose file declares its own sequence clears the plate only for a proven, completed print — never one
-BamDude matched only by its name, and never an order with auto-eject, which keeps its own plate handling.
+BamDude matched only by its name, and never an order with auto-eject, which keeps its own plate handling. Restarting
+BamDude during such a print changes nothing, as long as the printer reports back the job id BamDude sent with it.
 
 Updating BamDude does not automatically execute old swaps already recorded as held after completion.
 
