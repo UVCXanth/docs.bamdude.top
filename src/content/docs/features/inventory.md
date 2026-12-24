@@ -9,15 +9,19 @@ Use this page if you want to track filament without standing up a separate Spool
 
 ## :material-view-dashboard: Inventory overview
 
-The Inventory page opens with five summary cards above the spool list, each click-through to a filtered view:
+The Inventory page opens with five summary cards above the spool list:
 
 | Card | What it shows |
 |---|---|
 | **Total Inventory** | Count of spools + total weight in kg across the whole inventory. |
 | **Total Consumed** | Grams consumed across all spools since tracking started — or, for a spool whose counter was reset, since that [reset](#reset-counter). Pairs with [Stats](/features/stats/) for per-period views. |
-| **By Material** | Donut chart broken down by filament type (PLA, PETG, ABS, …). Click a wedge to filter the spool list to that material. |
+| **By Material** | The remaining weight of the materials you have most of. **By color** opens the [stock by color](#stock-by-color). |
 | **In Printer** | How many spools are currently loaded across all AMS units on all printers (sum of slot assignments). |
-| **Low Stock** | Count of spools below either the global `low_stock_threshold` or their per-spool override (whichever is stricter). Click to filter to just the low-stock list — pairs with the `filament_low` notification. |
+| **Low Stock** | Count of spools below their own low-stock threshold, or below the global `low_stock_threshold` where a spool has none. The pencil changes the global one. |
+
+### Stock by color {#stock-by-color}
+
+**By color** on the **By Material** card opens a table of what is left of each color: material with subtype, color, spools and remaining weight. Archived spools are not counted. The spools of one color are added up whatever their brand, and hovering the color names the brands. A spool without a color name is listed by its hex code. The material with the most left comes first, then its colors by weight. The table works with the built-in inventory and with Spoolman.
 
 ### Filtering, search, and view modes
 
@@ -624,14 +628,16 @@ Find a specific spool in a closet of 50 partials by sticking a label on each one
 
 Once a design is chosen, the dialog shows a **Preview** — the label of the first selected spool, drawn from its real data — before anything is printed. **Print** opens the PDF in a new tab; **Save as PNG** next to it downloads the same labels as pictures at 203, 300 or 600 dpi, one PNG for one spool or a ZIP for several. The designs and sheets themselves are drawn under **Settings → Filament → Marking**. Details, limits and the label printer route: [Spool and order labels](/features/labels/), [Saving labels as pictures](/features/labels/#saving-labels-as-pictures). The new-spool form can also [print each new spool's label](/features/labels/#print-after-saving) on a label printer as it saves.
 
-Six pre-built templates:
+Eight pre-built templates:
 
 | Template | Size | Sheet | Notes |
 |---|---|---|---|
 | **AMS holder (74 × 33)** | 74 × 33 mm | One per page | `ams_holder_74x33`. Fits popular Makerworld AMS Filament Label Holder inserts. Large enough for the full layout — swatch on the left, QR on the right, multi-line text in the middle (brand, material, hex, spool ID). |
 | **AMS holder (75 × 55)** | 75 × 55 mm | One per page | `ams_holder_75x55`. Taller AMS-holder variant; same full layout (swatch + QR + multi-line text) with more vertical room. |
 | **Box 40 × 30** | 40 × 30 mm | One per page | Common DK / Brother roll size; fits between the AMS holder and the 62×29 box label. Roomy enough for swatch + QR + full text column including hex code — good for filament-bag and storage-bin labels. |
-| **Box label** | 62 × 29 mm | One per page | Sized for Brother PT/QL and Dymo small-label stock. Carries QR + storage location. |
+| **Box label** | 62 × 29 mm | One per page | `box_62x29`. The size of Brother's DK-11209. Carries QR + storage location. |
+| **DYMO 11352** | 54 × 25 mm | One per page | `dymo_11352`. DYMO LabelWriter return-address labels, printed through the DYMO driver. |
+| **DYMO 99012** | 89 × 36 mm | One per page | `dymo_99012`. DYMO LabelWriter large address labels, printed through the DYMO driver. |
 | **Avery L7160** | 38.1 × 63.5 mm | A4, 21 per sheet | EU sheet stock. Carries QR. |
 | **Avery 5160** | 25.4 × 66.7 mm | US Letter, 30 per sheet | US sheet stock. Carries QR. |
 
