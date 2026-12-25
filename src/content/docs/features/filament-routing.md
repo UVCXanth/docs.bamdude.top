@@ -85,6 +85,9 @@ file was sliced for, as Bambu Studio does:
   unloaded input, an AMS 3P slot, a slot whose hotend already holds filament it
   cannot unload; picked by hand in the dialog it is used, and the dialog says
   the PrintTool needs a hand;
+- a job in a queue does not start on an AMS 3P slot whose filament is not in its
+  PrintTool, picked by hand or not: it waits, names the slot, and starts by
+  itself once the filament is fed in. **Print now** is sent with the notice;
 - two channels may take the same slot;
 - two different sources on one PrintTool (its rack slot or input and a slot of
   its bound AMS) are allowed, with a warning: the print will stop for a manual
@@ -176,6 +179,7 @@ To slice and tune a mixed-colour project, see [the Slice dialog](/features/slice
 The server checks the source and routing before preparation and again immediately before sending the start command. If the spool, printer connection, file, or ownership of the pending job changes, an attempt can be deferred.
 
 - A queued job returns to waiting with a reason. Check that reason, the printer's reported feed state, and the saved requirements.
+- A printer that has just connected names the spools in its AMS one by one. A queued job a spool not named yet could change waits for it, for a minute at most – it is not refused, and not sent to a slot of another colour. **Print now** is judged at once by what the printer has named.
 - A refused **Print Now** attempt does not create a hidden future print.
 - Preparation that never starts a print is excluded from print and production totals, and the original source file is retained.
 

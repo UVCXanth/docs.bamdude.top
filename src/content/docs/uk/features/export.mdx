@@ -89,6 +89,7 @@ Excel на Windows правильно читає UTF-8 CSV подвійним к
 | `printer_id` | Printer ID | Посилання на `printers.id` |
 | `project_name` | Project | З `projects.name` |
 | `filament_type` | Filament Type | PLA, PETG, ABS, … |
+| `filament_color` | Filament Colour | Кольори філаментів друку |
 | `filament_used_grams` | Filament (g) | Витрачені грами (сума по котушках) |
 | `print_time_seconds` | Print Time (s) | Тривалість |
 | `layer_height` | Layer Height (mm) | Налаштування слайсера |
@@ -107,6 +108,8 @@ Excel на Windows правильно читає UTF-8 CSV подвійним к
 | `started_at` | Started At | ISO 8601 UTC |
 | `completed_at` | Completed At | ISO 8601 UTC |
 | `created_at` | Created At | ISO 8601 UTC |
+| `created_by_username` | Started By | Хто запустив друк; порожньо, коли невідомо |
+| `queue_item_id` | Queue Item ID | Номер завдання черги, яким його надруковано; порожньо для друку не з черги |
 
 :::note[Колонки енергії]
 `energy_kwh` не входить у `fields` за замовчуванням — передайте його явно через `?fields=...`, якщо потрібен у тому ж експорті. Заповнюється лише для архівів, чий принтер має [розумну розетку](/uk/features/smart-plugs/) з лічильником кВт·год.

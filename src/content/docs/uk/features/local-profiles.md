@@ -87,7 +87,8 @@ Presets без `inherits` імпортуються повністю offline. Pre
 | `name` | `name` з JSON |
 | `preset_type` | `filament` / `process` / `printer` (auto-classified) |
 | `source` | `orcaslicer` (file import) або `manual` (створено через UI) |
-| `filament_type` / `filament_vendor` | Витягнуто на filament-presets |
+| `filament_type` | Витягнуто з профілю філаменту; якщо матеріалу в ньому немає, його взято з назви, складений – цілим: *PETG-CF* – це не PETG |
+| `filament_vendor` | Виробник, збережений у профілі філаменту або в його батьківському; якщо його немає, поле порожнє – з назви виробник не вгадується |
 | `nozzle_temp_min` / `nozzle_temp_max` | Range з `nozzle_temperature` array |
 | `pressure_advance` | K-factor (string для OrcaSlicer-сумісності) |
 | `default_filament_colour` | Hex типу `#FF6633` |

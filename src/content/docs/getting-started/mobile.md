@@ -58,6 +58,15 @@ Whenever the browser offers the install, the foot of BamDude's sidebar shows an 
 
 ---
 
+## :material-share-variant: Share to BamDude { #share-to-bamdude }
+
+Found a model on MakerWorld on your phone? Share it straight to BamDude: it opens on [Model libraries](/features/makerworld/#share-link) with the model resolved, ready to import.
+
+- **Android** — once BamDude is installed from Chrome or Edge over HTTPS, it appears in the system **Share** sheet. If it was installed before it could take links, the phone adds it there after the browser next refreshes the installed app; reinstalling does it at once.
+- **iPhone and iPad** — iOS does not list web apps in the share sheet, so make a Shortcut once: in **Shortcuts** create a new one, turn on **Show in Share Sheet** and let it accept **URLs**; add **URL Encode** with the *Shortcut Input*, then **Open URLs** with `https://<your BamDude>/model-sources?url=` followed by the *URL Encoded Text*.
+
+---
+
 ## :material-lock: HTTPS prerequisite
 
 PWA features (install prompt on Chromium, service worker, offline cache) require **HTTPS or `localhost`**. If you only access BamDude over plain HTTP at e.g. `http://192.168.1.50:8000`:

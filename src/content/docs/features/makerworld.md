@@ -18,6 +18,18 @@ The active tab persists in `localStorage`.
 
 ---
 
+## :material-share-variant: Open a shared link { #share-link }
+
+A model link can come from outside, without copying and pasting it. BamDude opens the MakerWorld tab with the model already resolved; **nothing is imported until you press the button**.
+
+- **Android** — install BamDude as an app ([how](/getting-started/mobile/#share-to-bamdude)), then **Share** a model page and choose BamDude. It needs HTTPS.
+- **iPhone and iPad** — iOS does not offer web apps in its share sheet; a [Shortcut](/getting-started/mobile/#share-to-bamdude) does the same.
+- **Any other tool** — open `https://<your BamDude>/model-sources?url=<link>`, with the link URL-encoded. The link may also be inside a text: `?text=…`.
+
+If you are signed out, BamDude opens the link after you sign in. It needs `makerworld:view`.
+
+---
+
 ## :material-cloud-download: How it works
 
 ```
@@ -241,6 +253,7 @@ Credentials live on the **Profiles** page (Bambu Cloud sign-in); the CDN host al
 |---|---|---|---|
 | `/api/v1/makerworld/status` | GET | `makerworld:view` | `has_cloud_token`, `can_download`, and `sign_in_expired` — a stored token Bambu has rejected (`can_download` is then `false`). |
 | `/api/v1/makerworld/resolve` | POST | `makerworld:view` | Resolve URL → design + plate list + flat already-imported IDs + per-variant dedupe map (`already_imported_by_profile_id`). |
+| `/api/v1/makerworld/library-status` | POST | `makerworld:view` | Which models the library already holds. Body `{"model_ids": [123, 456]}`, at most 200; the answer maps every asked id to the ids of its library files the caller may see, an empty list when there are none: `{"123": [17], "456": []}`. Read from the database alone, MakerWorld is not asked. |
 | `/api/v1/makerworld/import` | POST | `makerworld:import` | Download a specific plate (`profile_id`) into the library. Writes the meta row + cover images alongside the 3MF. An unusable answer from MakerWorld is a `502` with [its message](#unusable-answer) and writes nothing. Optional `source_type` names the model provider (default `makerworld`, the only value this route accepts — Manyfold has [its own routes](/features/manyfold/#developer-reference)); any other value is a `400` before anything is written. |
 | `/api/v1/makerworld/imports` | GET | `makerworld:view` | Server-paginated grid for the History tab. Query params: `page`, `per_page` (1–200, default 24), `search` (filename, meta title or author), `sort_by` (`date-desc` / `date-asc` / `name-asc` / `name-desc`). Returns the standard `{data, meta:{total, current_page, per_page, last_page}}` envelope. |
 | `/api/v1/makerworld/imports/{id}/meta` | GET | `makerworld:view` + the library file is visible to the caller | The captured meta-table row (title / author / license / sliced-for / compatibility / materials). `404` for a file the caller cannot see, a file in the trash, or one without MakerWorld metadata. |

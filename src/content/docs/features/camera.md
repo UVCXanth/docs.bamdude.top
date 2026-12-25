@@ -221,8 +221,10 @@ BamDude enforces that on two axes:
 
 - **Background capture vs a viewer.** While anyone is watching the live view, every background consumer — layer timelapse, finish photo, AI failure detection, the plate check, notification snapshots — **reuses the live view's frame** instead of opening its own connection. This is true for the built-in printer camera, and **external cameras publish their frames the same way** — otherwise watching an external camera during a print would mean the layer timelapse records almost nothing and the finish photo arrives empty.
 - **Background capture vs background capture.** With nobody watching, each consumer would correctly conclude it is competing with no one — and then open its own connection at the same moment as the next one. Two captures 207 ms apart are enough to knock over a running camera-wall stream. So **simultaneous captures share one connection:** the first opens it, the rest wait for the same frame.
-- **A single picture vs a viewer.** A snapshot request, the camera test, a notification photo and a Telegram photo are answered with the live view's frame while somebody is watching — a printer's camera and a standalone one alike — never by a second connection. A view that is still starting has no frame to lend yet: for that moment a snapshot answers *busy — try again in a moment* (HTTP `503` with `Retry-After`), and the camera test says the camera is in use by its live view.
+- **A single picture vs a viewer.** A snapshot request, the camera test, a notification photo and a Telegram photo are answered with the live view's frame while somebody is watching — a printer's camera and a standalone one alike — never by a second connection. A view that is still starting has no frame to lend yet: the request waits up to 10 seconds for the first one, and if none comes a snapshot answers *busy — try again in a moment* (HTTP `503` with `Retry-After`), and the camera test says the camera is in use by its live view.
 - **A camera with its own Snapshot URL.** An external camera that has a **Snapshot URL (optional)** filled in is the exception to borrowing the viewer's frame: snapshots, notification photos, finish photos, layer-timelapse frames and the plate check take the still from that address even while somebody is watching the stream. It is a plain HTTP request beside the stream, not a second reader of it. Only when the still cannot be fetched is the live view's frame used instead. AI failure detection (Obico) keeps taking the live view's frame while somebody is watching.
+
+- **A viewer vs a picture being taken.** A live view opened while a single picture is being taken waits for it to finish, for at most 15 seconds, before it connects. A connection opened beside it would get no frames, and the view would stay blank.
 
 :::note[It coalesces; it does not cache]
 A capture that arrives *after* the shared one finished still takes a fresh
@@ -546,6 +548,7 @@ Higher frame rates consume more network bandwidth and server resources — for a
 BamDude properly cleans up camera streams to prevent orphaned `ffmpeg` processes:
 
 - **Window close** — stream stops automatically.
+- **Closing a view** — the server ends that view's own stream, also in Safari, which keeps the connection open after the picture is gone. Other viewers of the camera are not touched.
 - **Tab hidden** — stream pauses to save resources.
 - **Page unload** — `ffmpeg` process terminated.
 - **Refresh** — old stream stopped, new one started.

@@ -395,6 +395,13 @@ input — shows that spool, marked **Ext**, as Bambu Studio does; its menu,
 *Configure slot* and spool assignment act on the input. A slot holding a spool
 the printer cannot read still shows **?**.
 
+A tagged spool reported on an input – one that feeds its hotend from a dryer slot
+through the bypass inlet – is recognised by its tag as a spool in an AMS slot is:
+it is assigned or added to the inventory by itself, or BamDude asks about an
+unknown one and names the input (`Ext-8`). The buttons that sync with Spoolman or
+take the weights from the AMS cover it too. A spool without a tag on an input is
+assigned by hand.
+
 The AMS 3H dries the slots of its drying zone, and an AMS 3P its drying module
 when one is fitted (slots 1 and 3) — see
 [Remote AMS Drying](#remote-ams-drying). A

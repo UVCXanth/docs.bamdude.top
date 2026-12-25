@@ -180,7 +180,7 @@ Older Spoolman versions work through `extra.tag` alone.
 After every sync (auto or manual) BamDude shows a result panel:
 
 - **Synced count** — number of spools successfully synced.
-- **Skipped spools** — list of spools that couldn't sync, with a per-row reason (e.g. "Non-Bambu Lab spool", "No matching material in Spoolman", "Manual unlink in effect"). Each skipped row shows its location, color swatch, and the reason text.
+- **Skipped spools** — list of spools that couldn't sync, with a per-row reason: *no RFID tag and no assigned spool*, or *not in Spoolman, and new spools are not added automatically* (with **Auto-add unknown RFID spools** off). Each skipped row shows its location, color swatch, and the reason text.
 - **Errors** — any HTTP / network / data errors encountered during the run.
 
 :::note[Bambu Lab RFID detection]
@@ -367,6 +367,7 @@ Spoolman gives the number of a deleted spool to the next spool it creates, and a
 - **An assignment whose number now names another spool — or a spool deleted in Spoolman — is not charged.** The print sends **Filament not charged: spool changed** (through the *Missing spool assignment* notification), and the slot's assignment and that number's K-profile links made for the other spool are removed. While the printer's print is still being accounted, the assignment stays until the print ends, and that print's own record is checked at its end.
 - **A 3D Filament Profiles link whose number now names another spool** is not shown, and is removed. Deleting the spool removes its link too.
 - **Sync** moves an assignment to the spool whose tag is in the tray. For a tray without a tag it only checks the assignment against the spool its number names now.
+- **A reel swapped straight for one with an RFID tag takes the old spool out of the slot.** BamDude remembers the tag the slot read when the spool was assigned to it, or that it read none. When the slot reads another tag, the assignment goes – by itself with automatic sync, or with **Sync** – so the new reel's prints are not charged to the spool before it; a tag Spoolman does not know brings the usual question about a new spool. A spool you assign on purpose to a slot with such a tag stays. One you assigned before the AMS had read the tag looks like a swap and goes when the tag is read: assign it again, and it stays. A reel without a tag, or with one the AMS cannot read, tells BamDude nothing: change that assignment by hand. A swap made during a print is settled once that print is charged – with **Manual Only** sync, when you pressed **Sync** during the print.
 - **Assignments and links made before this check** are trusted the first time they are read and remembered from then on.
 - **A 404 from a reverse proxy** in front of a restarting Spoolman is Spoolman not answering, not a deleted spool: nothing is removed.
 

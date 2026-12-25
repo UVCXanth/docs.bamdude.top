@@ -197,6 +197,8 @@ pushed — a new preset based on one becomes that family's child) and **standard
 presets narrowed to your farm's printer models** rather than the full list for
 every machine Bambu makes.
 
+**Upload** in the preset window, or a `.json` file dropped on it, fills the form from a preset file. The base you picked stays the preset's parent unless the file names a parent of its own; the window then shows that one after **Inherits from**. You can pick or change the base after the upload too: it changes only the parent, and the values stay. A preset pasted into the **JSON** tab is read the same way. When Bambu Cloud refuses a preset, the message carries the reason Bambu gave, or the HTTP status with its answer.
+
 The tab also carries a **Create filament** button — Bambu Studio's Create
 Filament dialog, with the family born directly in the cloud. See
 [Filament Families](/features/filament-families/#creating-your-own-filament).
