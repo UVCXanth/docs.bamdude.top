@@ -323,7 +323,7 @@ On models whose firmware supports it — the **X2D** and the **H2** family (H2D,
 
 Defaults are remembered **per operator and per printer model**: the toggles you set in the Print dialog can be saved as that pair's profile, and the dialog loads it next time you queue for that model. An admin sees every saved profile under **Settings → Printing → Saved Print Profiles**, can edit or delete any of them, can copy one operator's profile to another (handy when onboarding), and can set the per-model **System** row that applies to anyone with no profile of their own. Whatever you change in the dialog for one job trumps all of it, for that job only.
 
-A job added through the API – from a script or a slicer plugin – takes the same saved profile for every option the request leaves out; with an API key it is the profile of the key's owner. An option the request names stands.
+A job added through the API – from a script or a slicer plugin – takes the same saved profile for every option the request leaves out; with an API key it is the profile of the key's owner. An option the request names stands. The swap macros are such options too: on a printer in Swap Mode, a job that takes them from the profile is refused when its file's [swap declaration](/features/swap-mode/#a-files-own-swap-sequence) is unknown, as in the dialog. Send `"execute_swap_macros": false` to print it without them, or declare the file.
 
 ### Auto-print G-code injection
 
